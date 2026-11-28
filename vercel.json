@@ -1,4 +1,4 @@
 {
   "framework": "nextjs",
-  "buildCommand": "node scripts/copy-static.mjs && next build"
+  "buildCommand": "npm run build"
 }

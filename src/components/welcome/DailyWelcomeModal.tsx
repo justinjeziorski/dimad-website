@@ -60,44 +60,55 @@ type QuoteView = {
 
 type Toast = { id: number; text: string };
 
-declare global {
-  interface Window {
-    DIMAD_GOALS?: {
-      itemsFor: (horizon: string, date: Date) => Array<{
-        id: string;
-        text: string;
-        done?: boolean;
-        recurring?: boolean;
-      }>;
-      isDone: (goal: { id: string; done?: boolean; donePeriods?: Record<string, boolean> }, key: string) => boolean;
-      periodStart: (horizon: string, date: Date) => string;
-      setDone: (horizon: string, id: string, done: boolean, periodKey?: string) => void;
-      spawnGoal: (horizon: string, fields: Record<string, unknown>) => void;
-      persist: (state?: unknown) => void;
-      state: () => { goals: Record<string, unknown[]> };
-      openComposer: () => void;
-      showComposer?: (edit: boolean) => void;
-      _composerHorizon?: string;
-      _composerDate?: Date;
-      render?: () => void;
-      escape?: (s: string) => string;
-    };
-    DIMAD_CAL?: {
-      load?: () => Array<{
-        id?: string;
-        title?: string;
-        date?: string;
-        startTime?: string;
-        time?: string;
-        allDay?: boolean;
-        cancelled?: boolean;
-      }>;
-    };
-    DAILY_QUOTE?: {
-      pick?: () => { q?: string; quote?: string; a?: string; author?: string; context?: string } | null;
-      html?: () => string;
-    };
-  }
+type DimadGoalsApi = {
+  itemsFor: (horizon: string, date: Date) => Array<{
+    id: string;
+    text: string;
+    done?: boolean;
+    recurring?: boolean;
+  }>;
+  isDone: (goal: { id: string; done?: boolean; donePeriods?: Record<string, boolean> }, key: string) => boolean;
+  periodStart: (horizon: string, date: Date) => string;
+  setDone: (horizon: string, id: string, done: boolean, periodKey?: string) => void;
+  spawnGoal: (horizon: string, fields: Record<string, unknown>) => void;
+  persist: (state?: unknown) => void;
+  state: () => { goals: Record<string, unknown[]> };
+  openComposer: () => void;
+  showComposer?: (edit: boolean) => void;
+  _composerHorizon?: string;
+  _composerDate?: Date;
+  render?: () => void;
+  escape?: (s: string) => string;
+};
+
+type DimadCalApi = {
+  load?: () => Array<{
+    id?: string;
+    title?: string;
+    date?: string;
+    startTime?: string;
+    time?: string;
+    allDay?: boolean;
+    cancelled?: boolean;
+  }>;
+};
+
+type DailyQuoteApi = {
+  pick?: () => { q?: string; quote?: string; a?: string; author?: string; context?: string } | null;
+  html?: () => string;
+  fetchToday?: () => Promise<unknown>;
+};
+
+function goalsApi(): DimadGoalsApi | undefined {
+  return (window as Window & { DIMAD_GOALS?: DimadGoalsApi }).DIMAD_GOALS;
+}
+
+function calApi(): DimadCalApi | undefined {
+  return (window as Window & { DIMAD_CAL?: DimadCalApi }).DIMAD_CAL;
+}
+
+function quoteApi(): DailyQuoteApi | undefined {
+  return (window as Window & { DAILY_QUOTE?: DailyQuoteApi }).DAILY_QUOTE;
 }
 
 function formatTodayLong(d = new Date()): string {
@@ -116,7 +127,7 @@ function todayKey(d = new Date()): string {
 
 function readQuote(): QuoteView {
   try {
-    const picked = window.DAILY_QUOTE?.pick?.();
+    const picked = quoteApi()?.pick?.();
     if (picked) {
       return {
         quote: String(picked.quote || picked.q || "").trim() || "Build quietly. Ship daily.",
@@ -134,7 +145,7 @@ function readQuote(): QuoteView {
 }
 
 function readTodayGoals(): GoalRow[] {
-  const g = window.DIMAD_GOALS;
+  const g = goalsApi();
   if (!g?.itemsFor || !g.periodStart || !g.isDone) return [];
   const now = new Date();
   const key = g.periodStart("daily", now);
@@ -147,7 +158,7 @@ function readTodayGoals(): GoalRow[] {
 }
 
 function readTodayAgenda(): AgendaRow[] {
-  const load = window.DIMAD_CAL?.load;
+  const load = calApi()?.load;
   if (typeof load !== "function") return [];
   const key = todayKey();
   const rows = (load() || [])
@@ -228,9 +239,7 @@ export function DailyWelcomeModal({
     let cancelled = false;
     (async () => {
       try {
-        const dq = window.DAILY_QUOTE as
-          | { fetchToday?: () => Promise<unknown>; pick?: () => QuoteView | null }
-          | undefined;
+        const dq = quoteApi();
         if (dq?.fetchToday) await dq.fetchToday();
         else {
           const res = await fetch("/api/quotes/daily", { credentials: "include" });
@@ -305,7 +314,7 @@ export function DailyWelcomeModal({
   const refreshGoals = useCallback(() => {
     setGoals(readTodayGoals());
     try {
-      window.DIMAD_GOALS?.render?.();
+      goalsApi()?.render?.();
     } catch {
       /* ignore */
     }
@@ -313,7 +322,7 @@ export function DailyWelcomeModal({
 
   const toggleGoal = useCallback(
     (goal: GoalRow) => {
-      const g = window.DIMAD_GOALS;
+      const g = goalsApi();
       if (!g?.setDone || !g.periodStart) return;
       const key = g.periodStart("daily", new Date());
       const nextDone = !goal.done;
@@ -326,7 +335,7 @@ export function DailyWelcomeModal({
 
   const saveTodayOnly = useCallback(
     (text: string) => {
-      const g = window.DIMAD_GOALS;
+      const g = goalsApi();
       if (!g?.spawnGoal || !g.periodStart || !g.persist || !g.state) return;
       const start = g.periodStart("daily", new Date());
       g.spawnGoal("daily", {
@@ -345,7 +354,7 @@ export function DailyWelcomeModal({
   );
 
   const openRecurringComposer = useCallback((text: string) => {
-    const g = window.DIMAD_GOALS;
+    const g = goalsApi();
     if (!g?.openComposer) {
       saveTodayOnly(text);
       return;

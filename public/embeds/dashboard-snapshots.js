@@ -229,7 +229,7 @@ Error generating stack: `+e.message+`
     background: color-mix(in srgb, var(--snap-gold) 18%, transparent);
   }
   .dimad-snap-chain-icon { flex-shrink: 0; display: block; }
-  /* Beat `.dimad-snap*{position:relative}` so the sheet covers the card. */
+  /* Beat .dimad-snap * { position: relative } so the sheet covers the card. */
   .dimad-snap .dimad-snap-connected-overlay {
     position: absolute;
     left: 0; right: 0; top: 0; bottom: 0;
