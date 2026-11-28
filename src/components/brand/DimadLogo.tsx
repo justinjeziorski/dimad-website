@@ -63,11 +63,10 @@ export function DimadLogo({
       {variant === "full" ? (
         <div
           style={{
-            fontFamily:
-              'ui-rounded, "Avenir Next", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif',
-            fontWeight: 800,
+            fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
+            fontWeight: 900,
             fontSize: "clamp(1.65rem, 4.2vw, 2.05rem)",
-            letterSpacing: "-0.045em",
+            letterSpacing: "0.04em",
             color,
             lineHeight: 1,
             textTransform: "lowercase",

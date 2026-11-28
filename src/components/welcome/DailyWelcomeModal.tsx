@@ -22,6 +22,13 @@ import {
   seedDemoPointsDelta,
   writeLastLoginPoints
 } from "@/lib/welcome/pointsSnapshot";
+import {
+  formatFocusHms,
+  isFocusTimerRunning,
+  readTodayFocusSeconds,
+  readWeeklyTimesheet,
+  type WeekDayRow
+} from "@/lib/welcome/focusTimesheet";
 
 export type WelcomePhase = "loading" | "briefing" | "leaving";
 
@@ -31,6 +38,7 @@ export type DailyWelcomeModalProps = {
   syncStatus?: string;
   syncTone?: "syncing" | "ready" | "partial";
   progress?: number | null;
+  /** @deprecated Prefer live timer state from focusTimesheet. */
   needsClockIn?: boolean;
   onClockIn: () => void;
   onDismiss: () => void;
@@ -228,6 +236,9 @@ export function DailyWelcomeModal({
   const [pointsDelta, setPointsDelta] = useState(0);
   const [deltaPulseKey, setDeltaPulseKey] = useState(0);
   const [rollToken, setRollToken] = useState(0);
+  const [weekRows, setWeekRows] = useState<WeekDayRow[]>(() => readWeeklyTimesheet());
+  const [todaySeconds, setTodaySeconds] = useState(() => readTodayFocusSeconds());
+  const [clockedIn, setClockedIn] = useState(() => isFocusTimerRunning());
   const streak = readStreakDays();
   const snapshotWritten = useRef(false);
 
@@ -269,6 +280,9 @@ export function DailyWelcomeModal({
     if (phase !== "briefing") return;
     setGoals(readTodayGoals());
     setAgenda(readTodayAgenda());
+    setWeekRows(readWeeklyTimesheet());
+    setTodaySeconds(readTodayFocusSeconds());
+    setClockedIn(isFocusTimerRunning());
 
     // Sandbox: 18,400 → 18,550 (+150). Falls through to real delta when demo is off.
     const seeded = seedDemoPointsDelta(150);
@@ -282,6 +296,18 @@ export function DailyWelcomeModal({
     setRollToken((n) => n + 1);
     setDeltaPulseKey((n) => n + 1);
     snapshotWritten.current = false;
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "briefing") return;
+    const tick = () => {
+      setWeekRows(readWeeklyTimesheet());
+      setTodaySeconds(readTodayFocusSeconds());
+      setClockedIn(isFocusTimerRunning());
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
   }, [phase]);
 
   useEffect(() => {
@@ -412,7 +438,10 @@ export function DailyWelcomeModal({
           <div className="dw-logo-pulse">
             <DimadLogo variant="full" color="#f5b942" />
           </div>
-          <p className="dw-kicker">DIMADOS</p>
+          <p className="dw-brand-kicker dimad-wordmark" aria-label="dimad OS">
+            <span className="dimad-wordmark__name">dimad</span>
+            <span className="dimad-wordmark__os">OS</span>
+          </p>
           <p className="dw-status" id="welcome-loading-status">
             {loadingStatus}
           </p>
@@ -429,18 +458,18 @@ export function DailyWelcomeModal({
               }
             />
           </div>
-          {syncStatus ? (
-            <p
-              className={`dw-sync${syncTone === "ready" ? " is-ready" : syncTone === "partial" ? " is-partial" : ""}`}
-              id="welcome-sync-status"
-            >
-              {syncStatus}
-            </p>
-          ) : null}
         </div>
       ) : (
         <div className="dw-briefing-shell">
           <div className="dw-card" role="dialog" aria-labelledby="dw-greeting">
+            <button
+              type="button"
+              className="dw-close"
+              aria-label="Close without clocking in or out"
+              onClick={onDismiss}
+            >
+              ×
+            </button>
             <PointsToastStack toasts={toasts} />
 
             <header className="dw-card-head">
@@ -557,18 +586,34 @@ export function DailyWelcomeModal({
               </section>
             </div>
 
-            {syncStatus ? (
-              <p
-                className={`dw-sync${syncTone === "ready" ? " is-ready" : syncTone === "partial" ? " is-partial" : ""}`}
-                id="welcome-sync-status"
-              >
-                {syncStatus}
-              </p>
-            ) : null}
+            <section className="dw-timesheet" aria-label="Weekly timesheet">
+              <div className="dw-timesheet-head">
+                <div className="dw-col-label">Weekly Timesheet</div>
+                <div className={`dw-today-ticker${clockedIn ? " is-live" : ""}`}>
+                  <span className="dw-today-label">Today</span>
+                  <span className="dw-today-value tabular">{formatFocusHms(todaySeconds)}</span>
+                  {clockedIn ? <span className="dw-live-dot" aria-hidden="true" /> : null}
+                </div>
+              </div>
+              <ul className="dw-week-grid">
+                {weekRows.map((row) => (
+                  <li key={row.key} className={row.isToday ? "is-today" : undefined}>
+                    <span className="dw-week-day">{row.short}</span>
+                    <span className="dw-week-time tabular">
+                      {row.isToday ? formatFocusHms(todaySeconds) : formatFocusHms(row.seconds)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
 
             <div className="dw-actions">
-              <button type="button" className="dw-primary" onClick={onClockIn}>
-                {needsClockIn ? "Clock In" : "Enter Dashboard"}
+              <button
+                type="button"
+                className={`dw-primary${clockedIn ? " is-out" : ""}`}
+                onClick={onClockIn}
+              >
+                {clockedIn ? "Clock Out" : "Clock In"}
               </button>
               <button
                 type="button"
@@ -579,16 +624,12 @@ export function DailyWelcomeModal({
               >
                 ?
               </button>
-              {!needsClockIn ? (
-                <button type="button" className="dw-ghost" onClick={onDismiss}>
-                  Dismiss
-                </button>
-              ) : null}
             </div>
             {clockHelpOpen ? (
               <p className="dw-help-copy">
                 Starts your live focus timer to log your work session. Stay clocked in to hit time
-                milestones and earn points automatically.
+                milestones and earn points automatically. Use the × to close without changing your
+                clock state.
               </p>
             ) : null}
           </div>
@@ -669,19 +710,13 @@ const WELCOME_CSS = `
     position: relative;
     z-index: 1;
   }
-  .dw-overlay.is-loading {
-    background:
-      radial-gradient(ellipse at 50% 30%, rgba(245, 185, 66, 0.18), transparent 52%),
-      rgba(6, 9, 17, 0.72);
-    backdrop-filter: grayscale(0.75) saturate(0.65) brightness(0.72) blur(1px);
-    -webkit-backdrop-filter: grayscale(0.75) saturate(0.65) brightness(0.72) blur(1px);
-  }
+  .dw-overlay.is-loading,
   .dw-overlay.is-briefing {
     background:
-      radial-gradient(ellipse at 50% 0%, rgba(245, 185, 66, 0.14), transparent 45%),
-      rgba(6, 9, 17, 0.58);
-    backdrop-filter: grayscale(0.4) saturate(0.85) brightness(0.8) blur(2px);
-    -webkit-backdrop-filter: grayscale(0.4) saturate(0.85) brightness(0.8) blur(2px);
+      radial-gradient(ellipse at 50% 28%, rgba(245, 185, 66, 0.2), transparent 50%),
+      #060911;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   @keyframes dw-glow-breathe {
     0%, 100% { opacity: 0.75; transform: scale(1); }
@@ -712,6 +747,18 @@ const WELCOME_CSS = `
     font-weight: 700;
     font-family: "JetBrains Mono", ui-monospace, monospace;
   }
+  .dw-brand-kicker.dimad-wordmark {
+    margin: 0;
+    font-size: 12px;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    text-transform: none;
+    color: inherit;
+  }
+  .dw-brand-kicker .dimad-wordmark__name { color: #f1f5f9; }
+  .dw-brand-kicker .dimad-wordmark__os { color: #f5b942; }
   .dw-status {
     margin: 0.2rem 0 0;
     font-size: 12px;
@@ -774,6 +821,7 @@ const WELCOME_CSS = `
     justify-content: space-between;
     gap: 1rem;
     flex-wrap: wrap;
+    padding-right: 1.75rem;
   }
   .dw-greeting-row {
     display: flex;
@@ -996,6 +1044,120 @@ const WELCOME_CSS = `
     cursor: pointer;
   }
   .dw-save-goal:disabled { opacity: 0.45; cursor: not-allowed; }
+  .dw-close {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.75rem;
+    width: 1.85rem;
+    height: 1.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    background: transparent;
+    color: #94a3b8;
+    font: inherit;
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+  }
+  .dw-close:hover {
+    color: #f1f5f9;
+    border-color: rgba(245, 185, 66, 0.4);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .dw-timesheet {
+    margin-top: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: #080c16;
+    border-radius: 0.85rem;
+    padding: 0.8rem 0.85rem 0.9rem;
+  }
+  .dw-timesheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.65rem;
+  }
+  .dw-timesheet-head .dw-col-label { margin-bottom: 0; }
+  .dw-today-ticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid rgba(245, 185, 66, 0.28);
+    background: rgba(245, 185, 66, 0.08);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .dw-today-ticker.is-live {
+    border-color: rgba(52, 211, 153, 0.4);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.18);
+  }
+  .dw-today-label {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+  .dw-today-value {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f5b942;
+  }
+  .dw-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #34d399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+    animation: dw-logo-pulse 1.6s ease-in-out infinite;
+  }
+  .dw-week-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+  .dw-week-grid li {
+    display: grid;
+    gap: 0.2rem;
+    justify-items: center;
+    padding: 0.45rem 0.2rem;
+    border-radius: 0.55rem;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: rgba(6, 9, 17, 0.65);
+  }
+  .dw-week-grid li.is-today {
+    border-color: rgba(245, 185, 66, 0.45);
+    background: rgba(245, 185, 66, 0.08);
+  }
+  .dw-week-day {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #64748b;
+    font-weight: 700;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+  }
+  .dw-week-grid li.is-today .dw-week-day { color: #f5b942; }
+  .dw-week-time {
+    font-size: 10px;
+    font-weight: 700;
+    color: #cbd5e1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 640px) {
+    .dw-week-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
   .dw-actions {
     display: flex;
     align-items: center;
@@ -1017,6 +1179,15 @@ const WELCOME_CSS = `
     letter-spacing: 0.02em;
   }
   .dw-primary:hover { background: #fbbf24; }
+  .dw-primary.is-out {
+    background: #e11d48;
+    color: #fff;
+    border: 0;
+  }
+  .dw-primary.is-out:hover {
+    background: #be123c;
+    color: #fff;
+  }
   .dw-help {
     width: 1.35rem;
     height: 1.35rem;

@@ -1,4 +1,9 @@
 let timerInterval = null, isTimerRunning = false, weeklyLoggedSeconds = 14.5 * 3600;
+function setTimerRunning(next) {
+  isTimerRunning = !!next;
+  try { window.isTimerRunning = isTimerRunning; } catch (err) { /* ignore */ }
+}
+try { window.isTimerRunning = false; } catch (err) { /* ignore */ }
 let currentActiveMode = 'entrepreneur';
 
 const VIEW_FILES = [
@@ -90,7 +95,7 @@ async function loadViews() {
   const container = document.getElementById('view-container');
   try {
     const fragments = await Promise.all(VIEW_FILES.map(async (id) => {
-      const res = await fetch(new URL(`../views/${id}.html?v=cc-layout-1`, window.location.href), { cache: 'no-store' });
+      const res = await fetch(new URL(`../views/${id}.html?v=milestone-tracker-1`, window.location.href), { cache: 'no-store' });
       if (!res.ok) throw new Error(`Failed to load views/${id}.html (${res.status})`);
       return res.text();
     }));
@@ -172,7 +177,7 @@ async function mountYerevanHeader() {
 }
 
 /** Daily Briefing welcome island + animated header points. */
-const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=3';
+const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=9';
 let _dailyWelcomeScriptPromise = null;
 
 function ensureDailyWelcomeBundle() {
@@ -5066,11 +5071,17 @@ const FOCUS_TIMER = {
     return this.seedLog(this.applyRollover(state));
   },
 
-  persist(state) {
+  persist(state, opts = {}) {
     const log = this.normalizeLog(state.log);
     log[state.dayKey] = state.dailySeconds;
+    const membershipStart = state.membershipStart || '';
+    if (membershipStart) {
+      Object.keys(log).forEach((key) => {
+        if (key < membershipStart) delete log[key];
+      });
+    }
     const keys = Object.keys(log).sort();
-    if (keys.length > 400) keys.slice(0, keys.length - 400).forEach((key) => { delete log[key]; });
+    if (keys.length > 800) keys.slice(0, keys.length - 800).forEach((key) => { delete log[key]; });
     localStorage.setItem(this.storageKey, JSON.stringify({
       weeklySeconds: state.weeklySeconds,
       dailySeconds: state.dailySeconds,
@@ -5078,11 +5089,12 @@ const FOCUS_TIMER = {
       weekKey: state.weekKey,
       log,
       clockInDay: state.clockInDay || '',
-      clockInDays: this.normalizeDays(state.clockInDays),
-      membershipStart: state.membershipStart || '',
+      clockInDays: this.normalizeDays(state.clockInDays).filter((key) => !membershipStart || key >= membershipStart),
+      membershipStart,
       claimedMilestones: Array.isArray(state.claimedMilestones) ? state.claimedMilestones : [],
       claimedYearStart: state.claimedYearStart || ''
     }));
+    if (typeof FOCUS_CLOUD !== 'undefined') FOCUS_CLOUD.schedulePush({ ...state, log, membershipStart }, opts);
   },
 
   applyRollover(state) {
@@ -5134,10 +5146,45 @@ const FOCUS_TIMER = {
     const btn = document.getElementById('btn-timer-pause');
     if (!btn) return;
     btn.classList.remove('hidden');
-    btn.textContent = isTimerRunning ? 'Clock Out' : 'Clock In';
+    const icon = btn.querySelector('i');
+    const text = btn.querySelector('span');
+    if (text) text.textContent = 'Clock In/Out';
+    if (icon) icon.className = 'fa-solid fa-clock text-[8px]';
+    btn.title = isTimerRunning
+      ? 'Open briefing to clock out'
+      : 'Open briefing to clock in';
     btn.className = isTimerRunning
-      ? 'bg-transparent hover:bg-rose-500/10 text-rose-300 px-2 py-0.5 rounded-full text-[9px] font-semibold border border-rose-400/35 transition-all whitespace-nowrap'
-      : 'bg-transparent hover:bg-brand-gold/10 text-brand-gold px-2 py-0.5 rounded-full text-[9px] font-semibold border border-gold-soft transition-all whitespace-nowrap';
+      ? 'hidden sm:inline-flex items-center gap-1.5 bg-transparent hover:bg-rose-500/10 border border-rose-400/35 px-2.5 py-1 rounded-full text-rose-300 text-[10px] font-semibold transition-all whitespace-nowrap'
+      : 'hidden sm:inline-flex items-center gap-1.5 bg-transparent hover:bg-brand-gold/10 border border-gold-soft px-2.5 py-1 rounded-full text-brand-gold text-[10px] font-semibold transition-all whitespace-nowrap';
+  },
+
+  /** Mean seconds for completed prior days in the focus log. */
+  dailyAverageSeconds(state) {
+    const today = this.dayKey();
+    const log = this.normalizeLog(state.log);
+    const values = Object.keys(log)
+      .filter((key) => key !== today)
+      .map((key) => Math.max(0, Number(log[key]) || 0))
+      .filter((sec) => sec > 0);
+    if (!values.length) return DAILY_GOAL_SECONDS;
+    return Math.round(values.reduce((sum, n) => sum + n, 0) / values.length);
+  },
+
+  /** Mean total seconds across completed prior weeks in the focus log. */
+  weeklyAverageSeconds(state) {
+    const currentWeek = this.weekKey();
+    const log = this.normalizeLog(state.log);
+    const buckets = {};
+    Object.keys(log).forEach((key) => {
+      const week = this.weekKey(this.parseDayKey(key));
+      if (week === currentWeek) return;
+      buckets[week] = (buckets[week] || 0) + Math.max(0, Number(log[key]) || 0);
+    });
+    const values = Object.keys(buckets)
+      .map((week) => buckets[week])
+      .filter((sec) => sec > 0);
+    if (!values.length) return WEEKLY_GOAL_SECONDS;
+    return Math.round(values.reduce((sum, n) => sum + n, 0) / values.length);
   },
 
   render() {
@@ -5146,10 +5193,12 @@ const FOCUS_TIMER = {
     const weekBar = document.getElementById('weekly-progress-bar');
     const dayText = document.getElementById('daily-progress-text');
     const dayBar = document.getElementById('daily-progress-bar');
-    if (weekText) weekText.innerText = `${formatHms(state.weeklySeconds)} / ${formatHms(WEEKLY_GOAL_SECONDS)}`;
-    if (weekBar) weekBar.style.width = `${Math.min(100, (state.weeklySeconds / WEEKLY_GOAL_SECONDS) * 100)}%`;
-    if (dayText) dayText.innerText = `${formatHms(state.dailySeconds)} / ${formatHms(DAILY_GOAL_SECONDS)}`;
-    if (dayBar) dayBar.style.width = `${Math.min(100, (state.dailySeconds / DAILY_GOAL_SECONDS) * 100)}%`;
+    const weekAvg = Math.max(1, this.weeklyAverageSeconds(state));
+    const dayAvg = Math.max(1, this.dailyAverageSeconds(state));
+    if (weekText) weekText.innerText = `${formatHms(state.weeklySeconds)} / avg ${formatHms(weekAvg)}`;
+    if (weekBar) weekBar.style.width = `${Math.min(100, (state.weeklySeconds / weekAvg) * 100)}%`;
+    if (dayText) dayText.innerText = `${formatHms(state.dailySeconds)} / avg ${formatHms(dayAvg)}`;
+    if (dayBar) dayBar.style.width = `${Math.min(100, (state.dailySeconds / dayAvg) * 100)}%`;
     this.syncPauseButton();
     if (typeof FOCUS_LOG !== 'undefined') FOCUS_LOG.render();
     if (typeof DAILY_QUOTE !== 'undefined') DAILY_QUOTE.render();
@@ -5169,7 +5218,7 @@ const FOCUS_TIMER = {
     clearTimeout(this.midnightTimer);
     this.midnightTimer = setTimeout(() => {
       if (isTimerRunning) {
-        isTimerRunning = false;
+        setTimerRunning(false);
         clearInterval(timerInterval);
       }
       const state = this.snapshot();
@@ -5187,17 +5236,24 @@ const FOCUS_TIMER = {
     if (typeof CLOCK_IN !== 'undefined') {
       const next = CLOCK_IN.ensureMembership(this.snapshot());
       this.syncGlobals(next);
-      this.persist(next);
+      this.persist(next, { force: true });
     }
     this.render();
     this.scheduleMidnightReset();
     if (typeof CLOCK_IN !== 'undefined') CLOCK_IN.prompt();
+    if (typeof FOCUS_CLOUD !== 'undefined') FOCUS_CLOUD.pull();
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         const next = this.snapshot();
         this.persist(next);
         this.render();
+        if (typeof FOCUS_CLOUD !== 'undefined') FOCUS_CLOUD.pull();
+      } else if (typeof FOCUS_CLOUD !== 'undefined') {
+        FOCUS_CLOUD.schedulePush(this.snapshot(), { force: true });
       }
+    });
+    window.addEventListener('pagehide', () => {
+      if (typeof FOCUS_CLOUD !== 'undefined') FOCUS_CLOUD.schedulePush(this.snapshot(), { force: true });
     });
   }
 };
@@ -5208,14 +5264,14 @@ function renderWeeklyProgress() {
 
 function startFocusTimer() {
   if (isTimerRunning) return;
-  isTimerRunning = true;
+  setTimerRunning(true);
   timerInterval = setInterval(() => FOCUS_TIMER.tick(), 1000);
   FOCUS_TIMER.syncPauseButton();
 }
 
 function pauseFocusTimer() {
   if (!isTimerRunning) return;
-  isTimerRunning = false;
+  setTimerRunning(false);
   clearInterval(timerInterval);
   FOCUS_TIMER.persist(FOCUS_TIMER.snapshot());
   FOCUS_TIMER.syncPauseButton();
@@ -5654,12 +5710,16 @@ const DIMAD_WELCOME = {
   },
 
   enter() {
-    if (this.needsClockIn) {
+    // Toggle focus from the briefing primary action.
+    if (isTimerRunning) {
+      pauseFocusTimer();
+    } else {
       const today = FOCUS_TIMER.dayKey();
-      CLOCK_IN.registerDay(today);
+      if (typeof CLOCK_IN !== 'undefined' && CLOCK_IN.registerDay) CLOCK_IN.registerDay(today);
       try { sessionStorage.setItem(CLOCK_IN.sessionKey, today); } catch (err) { /* skip */ }
-      if (!isTimerRunning) startFocusTimer();
+      startFocusTimer();
     }
+    this.needsClockIn = this.needsDailyClockIn();
     if (typeof DIMAD_GOALS !== 'undefined' && this.dueGoals.length) {
       DIMAD_GOALS._nudgeDue = this.dueGoals.slice();
       DIMAD_GOALS.dismissNudge();
@@ -5834,15 +5894,542 @@ const CLOCK_IN = {
   }
 };
 
+const FOCUS_CLOUD = {
+  syncTimer: null,
+  pulling: false,
+  lastPushAt: 0,
+  lastPushSig: '',
+
+  mergeLogs(a, b) {
+    const out = { ...(a || {}) };
+    Object.keys(b || {}).forEach((key) => {
+      out[key] = Math.max(out[key] || 0, b[key] || 0);
+    });
+    return FOCUS_TIMER.normalizeLog(out);
+  },
+
+  signature(state) {
+    const log = FOCUS_TIMER.normalizeLog(state.log || {});
+    return `${state.membershipStart || ''}|${Object.keys(log).sort().map((k) => `${k}:${log[k]}`).join(',')}`;
+  },
+
+  schedulePush(state, opts = {}) {
+    const snap = state || FOCUS_TIMER.snapshot();
+    if (opts.force) {
+      clearTimeout(this.syncTimer);
+      this.push(snap);
+      return;
+    }
+    const now = Date.now();
+    if (now - this.lastPushAt >= 60000) {
+      clearTimeout(this.syncTimer);
+      this.push(snap);
+      return;
+    }
+    clearTimeout(this.syncTimer);
+    this.syncTimer = setTimeout(() => this.push(FOCUS_TIMER.snapshot()), 4500);
+  },
+
+  async push(state) {
+    try {
+      const token = await resolveDimadIdToken();
+      if (!token) return;
+      const payload = {
+        membershipStart: state.membershipStart || '',
+        log: FOCUS_TIMER.normalizeLog(state.log || {}),
+        merge: true
+      };
+      const sig = this.signature(payload);
+      if (sig === this.lastPushSig && Date.now() - this.lastPushAt < 15000) return;
+      const res = await fetch('/api/focus/hours', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      this.lastPushAt = Date.now();
+      this.lastPushSig = this.signature({ membershipStart: data.membershipStart || payload.membershipStart, log: data.log || payload.log });
+    } catch (err) { /* offline / auth */ }
+  },
+
+  async pull() {
+    if (this.pulling) return;
+    this.pulling = true;
+    try {
+      const token = await resolveDimadIdToken();
+      if (!token) return;
+      const res = await fetch('/api/focus/hours', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store'
+      });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      if (!data || !data.ok) return;
+      const local = FOCUS_TIMER.snapshot();
+      const cloudLog = FOCUS_TIMER.normalizeLog(data.log || {});
+      const mergedLog = this.mergeLogs(local.log, cloudLog);
+      let membershipStart = local.membershipStart || '';
+      const cloudStart = data.membershipStart ? String(data.membershipStart) : '';
+      if (cloudStart && (!membershipStart || cloudStart < membershipStart)) membershipStart = cloudStart;
+      if (!membershipStart) {
+        const keys = Object.keys(mergedLog).sort();
+        membershipStart = keys[0] || FOCUS_TIMER.dayKey();
+      }
+      if (membershipStart) {
+        Object.keys(mergedLog).forEach((key) => {
+          if (key < membershipStart) delete mergedLog[key];
+        });
+      }
+      const next = {
+        ...local,
+        membershipStart,
+        log: mergedLog,
+        dailySeconds: Math.max(local.dailySeconds || 0, mergedLog[FOCUS_TIMER.dayKey()] || 0)
+      };
+      next.log[FOCUS_TIMER.dayKey()] = next.dailySeconds;
+      if (typeof CLOCK_IN !== 'undefined') {
+        const user = CLOCK_IN.readUser();
+        if (!user.membershipStart || (membershipStart && membershipStart < user.membershipStart)) {
+          user.membershipStart = membershipStart;
+          CLOCK_IN.writeUser(user);
+        }
+        CLOCK_IN.ensureMembership(next);
+      }
+      FOCUS_TIMER.syncGlobals(next);
+      FOCUS_TIMER.persist(next);
+      FOCUS_TIMER.render();
+      if (Object.keys(cloudLog).length === 0 || this.signature(next) !== this.signature({ membershipStart: cloudStart, log: cloudLog })) {
+        this.schedulePush(next, { force: true });
+      }
+    } catch (err) { /* offline / auth */ }
+    finally {
+      this.pulling = false;
+    }
+  }
+};
+
 const FOCUS_LOG = {
   lastChartAt: 0,
   lastTrendAt: 0,
   trendDirty: true,
-  trendMode: 'daily',
+  viewMode: 'timesheet',
+  period: 'week',
+  cursorKey: '',
 
   fmtDate(key) {
     const d = FOCUS_TIMER.parseDayKey(key);
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  },
+
+  fmtHours(sec) {
+    const n = Math.max(0, Math.floor(sec || 0));
+    if (n < 60) return `${n}s`;
+    if (n < 3600) return `${Math.round(n / 60)}m`;
+    const h = n / 3600;
+    if (h < 10) return `${h.toFixed(1)}h`;
+    return `${Math.round(h)}h`;
+  },
+
+  fmtHms(sec) {
+    const n = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(n / 3600);
+    const m = Math.floor((n % 3600) / 60);
+    const s = n % 60;
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  },
+
+  membershipStart(state) {
+    return state.membershipStart || (typeof CLOCK_IN !== 'undefined' && CLOCK_IN.readUser().membershipStart) || FOCUS_TIMER.dayKey();
+  },
+
+  ensureCursor(state) {
+    const today = FOCUS_TIMER.dayKey();
+    const start = this.membershipStart(state);
+    if (!this.cursorKey || this.cursorKey < start) this.cursorKey = today < start ? start : today;
+    if (this.cursorKey > today) this.cursorKey = today;
+  },
+
+  periodBounds(state) {
+    this.ensureCursor(state);
+    const start = this.membershipStart(state);
+    const today = FOCUS_TIMER.dayKey();
+    const cursor = FOCUS_TIMER.parseDayKey(this.cursorKey);
+    if (this.period === 'day') {
+      const key = FOCUS_TIMER.dayKey(cursor);
+      const next = new Date(cursor);
+      next.setDate(next.getDate() + 1);
+      return { from: key, to: FOCUS_TIMER.dayKey(next), label: this.fmtDate(key) };
+    }
+    if (this.period === 'month') {
+      const fromDate = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+      const toDate = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+      let from = FOCUS_TIMER.dayKey(fromDate);
+      let to = FOCUS_TIMER.dayKey(toDate);
+      if (from < start) from = start;
+      if (to > today) {
+        const t = FOCUS_TIMER.parseDayKey(today);
+        t.setDate(t.getDate() + 1);
+        to = FOCUS_TIMER.dayKey(t);
+      }
+      return {
+        from,
+        to,
+        label: fromDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+      };
+    }
+    if (this.period === 'year') {
+      const fromDate = new Date(cursor.getFullYear(), 0, 1);
+      const toDate = new Date(cursor.getFullYear() + 1, 0, 1);
+      let from = FOCUS_TIMER.dayKey(fromDate);
+      let to = FOCUS_TIMER.dayKey(toDate);
+      if (from < start) from = start;
+      if (to > today) {
+        const t = FOCUS_TIMER.parseDayKey(today);
+        t.setDate(t.getDate() + 1);
+        to = FOCUS_TIMER.dayKey(t);
+      }
+      return { from, to, label: String(cursor.getFullYear()) };
+    }
+    const weekStart = FOCUS_TIMER.weekKey(cursor);
+    const weekDate = FOCUS_TIMER.parseDayKey(weekStart);
+    const weekEnd = new Date(weekDate);
+    weekEnd.setDate(weekEnd.getDate() + 7);
+    let from = weekStart;
+    let to = FOCUS_TIMER.dayKey(weekEnd);
+    if (from < start) from = start;
+    if (to > today) {
+      const t = FOCUS_TIMER.parseDayKey(today);
+      t.setDate(t.getDate() + 1);
+      to = FOCUS_TIMER.dayKey(t);
+    }
+    const endLabel = new Date(weekDate);
+    endLabel.setDate(endLabel.getDate() + 6);
+    return {
+      from,
+      to,
+      label: `${weekDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${endLabel.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+    };
+  },
+
+  setView(mode) {
+    this.viewMode = mode === 'graph' ? 'graph' : 'timesheet';
+    this.trendDirty = true;
+    this.render();
+  },
+
+  setPeriod(period) {
+    this.period = ['day', 'week', 'month', 'year'].includes(period) ? period : 'week';
+    this.trendDirty = true;
+    this.lastChartAt = 0;
+    this.render();
+  },
+
+  /** @deprecated use setPeriod */
+  setTrend(mode) {
+    if (mode === 'daily') this.setPeriod('day');
+    else if (mode === 'weekly') this.setPeriod('week');
+    else if (mode === 'yearly') this.setPeriod('year');
+    else this.setPeriod('week');
+  },
+
+  shiftPeriod(dir) {
+    const state = FOCUS_TIMER.snapshot();
+    this.ensureCursor(state);
+    const start = this.membershipStart(state);
+    const today = FOCUS_TIMER.dayKey();
+    const cursor = FOCUS_TIMER.parseDayKey(this.cursorKey);
+    if (this.period === 'day') cursor.setDate(cursor.getDate() + dir);
+    else if (this.period === 'week') cursor.setDate(cursor.getDate() + (dir * 7));
+    else if (this.period === 'month') cursor.setMonth(cursor.getMonth() + dir);
+    else cursor.setFullYear(cursor.getFullYear() + dir);
+    let next = FOCUS_TIMER.dayKey(cursor);
+    if (next < start) next = start;
+    if (next > today) next = today;
+    this.cursorKey = next;
+    this.trendDirty = true;
+    this.render();
+  },
+
+  daySeconds(state, key) {
+    const start = this.membershipStart(state);
+    if (key < start) return 0;
+    if (key === FOCUS_TIMER.dayKey()) return Math.max(0, state.dailySeconds || 0);
+    return Math.max(0, (state.log && state.log[key]) || 0);
+  },
+
+  rangeSeconds(state, from, to) {
+    let total = 0;
+    const startDate = FOCUS_TIMER.parseDayKey(from);
+    for (let i = 0; i < 400; i += 1) {
+      const d = new Date(startDate);
+      d.setDate(startDate.getDate() + i);
+      const key = FOCUS_TIMER.dayKey(d);
+      if (key >= to) break;
+      total += this.daySeconds(state, key);
+    }
+    return total;
+  },
+
+  syncViewTabs() {
+    ['timesheet', 'graph'].forEach((mode) => {
+      const btn = document.getElementById(`focus-view-${mode}`);
+      if (!btn) return;
+      const on = this.viewMode === mode;
+      btn.className = `px-2.5 py-1 text-[10px] font-bold ${mode === 'timesheet' ? '' : 'border-l border-slate-800 '}${on ? 'text-brand-gold bg-amber-500/10' : 'text-slate-400 hover:text-slate-200'}`;
+    });
+    ['day', 'week', 'month', 'year'].forEach((period, i) => {
+      const btn = document.getElementById(`focus-period-${period}`);
+      if (!btn) return;
+      const on = this.period === period;
+      btn.className = `px-2 py-1 text-[10px] font-bold ${i ? 'border-l border-slate-800 ' : ''}${on ? 'text-brand-gold bg-amber-500/10' : 'text-slate-400 hover:text-slate-200'}`;
+    });
+    const sheet = document.getElementById('focus-hours-timesheet');
+    const graph = document.getElementById('focus-hours-graph');
+    if (sheet) sheet.classList.toggle('hidden', this.viewMode !== 'timesheet');
+    if (graph) graph.classList.toggle('hidden', this.viewMode !== 'graph');
+  },
+
+  updateNav(state, bounds, total) {
+    const labelEl = document.getElementById('focus-period-label');
+    const totalEl = document.getElementById('focus-period-total');
+    const memEl = document.getElementById('focus-hours-membership');
+    const start = this.membershipStart(state);
+    if (labelEl) labelEl.textContent = bounds.label;
+    if (totalEl) totalEl.textContent = this.fmtHours(total);
+    if (memEl) memEl.textContent = `Membership since ${this.fmtDate(start)} · history locked to this date`;
+    const prev = document.getElementById('focus-period-prev');
+    const next = document.getElementById('focus-period-next');
+    const today = FOCUS_TIMER.dayKey();
+    if (prev) prev.disabled = this.cursorKey <= start;
+    if (next) next.disabled = this.cursorKey >= today;
+    if (prev) prev.classList.toggle('opacity-40', prev.disabled);
+    if (next) next.classList.toggle('opacity-40', next.disabled);
+  },
+
+  renderTimesheet(state, bounds) {
+    const root = document.getElementById('focus-hours-timesheet');
+    if (!root) return;
+    const today = FOCUS_TIMER.dayKey();
+    const start = this.membershipStart(state);
+    if (this.period === 'day') {
+      const key = bounds.from;
+      const sec = this.daySeconds(state, key);
+      const active = key === today;
+      root.innerHTML = `<div class="rounded-xl border ${active ? 'border-amber-500/50 bg-amber-500/10' : 'border-slate-800 bg-brand-black/50'} px-4 py-5 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500">${key === today ? 'Today' : this.fmtDate(key)}</div>
+        <div class="mt-2 text-3xl font-black font-mono text-brand-gold tabular">${this.fmtHms(sec)}</div>
+        <div class="mt-1 text-[11px] text-slate-400">${this.fmtHours(sec)} logged</div>
+      </div>`;
+      return;
+    }
+    if (this.period === 'week') {
+      const weekStart = FOCUS_TIMER.weekKey(FOCUS_TIMER.parseDayKey(this.cursorKey));
+      const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const cells = labels.map((short, i) => {
+        const d = FOCUS_TIMER.parseDayKey(weekStart);
+        d.setDate(d.getDate() + i);
+        const key = FOCUS_TIMER.dayKey(d);
+        const before = key < start;
+        const after = key > today;
+        const sec = before || after ? 0 : this.daySeconds(state, key);
+        const isToday = key === today;
+        return `<li class="rounded-lg border px-2 py-2.5 text-center ${isToday ? 'border-amber-500/45 bg-amber-500/10' : 'border-slate-800 bg-brand-black/40'} ${before || after ? 'opacity-35' : ''}">
+          <span class="block text-[10px] font-bold uppercase tracking-wide ${isToday ? 'text-brand-gold' : 'text-slate-500'}">${short}</span>
+          <span class="mt-1 block text-[12px] font-black font-mono tabular ${sec ? 'text-brand-gold' : 'text-slate-600'}">${before || after ? '—' : this.fmtHms(sec)}</span>
+        </li>`;
+      }).join('');
+      root.innerHTML = `<ul class="grid grid-cols-7 gap-1.5">${cells}</ul>`;
+      return;
+    }
+    if (this.period === 'month') {
+      const cursor = FOCUS_TIMER.parseDayKey(this.cursorKey);
+      const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+      const startPad = (first.getDay() + 6) % 7;
+      const daysInMonth = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
+      const head = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        .map((d) => `<div class="text-center text-[9px] font-bold uppercase tracking-wider text-slate-600 py-1">${d}</div>`)
+        .join('');
+      const cells = [];
+      for (let i = 0; i < startPad; i += 1) cells.push('<div></div>');
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const d = new Date(cursor.getFullYear(), cursor.getMonth(), day);
+        const key = FOCUS_TIMER.dayKey(d);
+        const locked = key < start || key > today;
+        const sec = locked ? 0 : this.daySeconds(state, key);
+        const isToday = key === today;
+        cells.push(`<div class="min-h-[52px] rounded-lg border px-1.5 py-1.5 ${isToday ? 'border-amber-500/45 bg-amber-500/10' : 'border-slate-800/80 bg-brand-black/30'} ${locked ? 'opacity-30' : ''}">
+          <div class="text-[10px] font-bold ${isToday ? 'text-brand-gold' : 'text-slate-400'}">${day}</div>
+          <div class="mt-1 text-[10px] font-mono font-bold tabular ${sec ? 'text-brand-gold' : 'text-slate-700'}">${locked ? '' : (sec ? this.fmtHours(sec) : '—')}</div>
+        </div>`);
+      }
+      root.innerHTML = `<div class="grid grid-cols-7 gap-1">${head}${cells.join('')}</div>`;
+      return;
+    }
+    const cursor = FOCUS_TIMER.parseDayKey(this.cursorKey);
+    const months = Array.from({ length: 12 }, (_, i) => {
+      const month = new Date(cursor.getFullYear(), i, 1);
+      const next = new Date(cursor.getFullYear(), i + 1, 1);
+      let from = FOCUS_TIMER.dayKey(month);
+      let to = FOCUS_TIMER.dayKey(next);
+      if (to <= start || from > today) {
+        return { label: month.toLocaleDateString('en-US', { month: 'short' }), sec: 0, locked: true, from };
+      }
+      if (from < start) from = start;
+      if (to > today) {
+        const t = FOCUS_TIMER.parseDayKey(today);
+        t.setDate(t.getDate() + 1);
+        to = FOCUS_TIMER.dayKey(t);
+      }
+      return {
+        label: month.toLocaleDateString('en-US', { month: 'short' }),
+        sec: this.rangeSeconds(state, from, to),
+        locked: false,
+        from
+      };
+    });
+    root.innerHTML = `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${months.map((m) => `
+      <button type="button" ${m.locked ? 'disabled' : `onclick="FOCUS_LOG.jumpToMonth('${m.from}')"`}
+        class="rounded-lg border px-2.5 py-3 text-left transition-colors ${m.locked ? 'border-slate-900 bg-slate-950/40 opacity-40' : 'border-slate-800 bg-brand-black/50 hover:border-amber-500/40'}">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${m.label}</div>
+        <div class="mt-1 text-sm font-black font-mono tabular ${m.sec ? 'text-brand-gold' : 'text-slate-600'}">${m.locked ? '—' : this.fmtHours(m.sec)}</div>
+      </button>`).join('')}</div>`;
+  },
+
+  jumpToMonth(key) {
+    this.cursorKey = key;
+    this.period = 'month';
+    this.trendDirty = true;
+    this.render();
+  },
+
+  updateTrendStats(state) {
+    const today = FOCUS_TIMER.dayKey();
+    const start = this.membershipStart(state);
+    const weekStart = FOCUS_TIMER.weekKey();
+    const weekEndDate = FOCUS_TIMER.parseDayKey(weekStart);
+    weekEndDate.setDate(weekEndDate.getDate() + 7);
+    const tomorrow = FOCUS_TIMER.parseDayKey(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const todayEl = document.getElementById('focus-trend-today');
+    const weekEl = document.getElementById('focus-trend-week');
+    const yearEl = document.getElementById('focus-trend-year');
+    if (todayEl) todayEl.textContent = this.fmtHours(this.daySeconds(state, today));
+    if (weekEl) weekEl.textContent = this.fmtHours(this.rangeSeconds(state, weekStart < start ? start : weekStart, FOCUS_TIMER.dayKey(weekEndDate)));
+    if (yearEl) yearEl.textContent = this.fmtHours(this.rangeSeconds(state, start, FOCUS_TIMER.dayKey(tomorrow)));
+  },
+
+  trendSeries(state, bounds) {
+    const start = this.membershipStart(state);
+    const today = FOCUS_TIMER.dayKey();
+    if (this.period === 'week' || this.period === 'day') {
+      const weekStart = this.period === 'day'
+        ? FOCUS_TIMER.weekKey(FOCUS_TIMER.parseDayKey(bounds.from))
+        : FOCUS_TIMER.weekKey(FOCUS_TIMER.parseDayKey(this.cursorKey));
+      return Array.from({ length: 7 }, (_, i) => {
+        const d = FOCUS_TIMER.parseDayKey(weekStart);
+        d.setDate(d.getDate() + i);
+        const key = FOCUS_TIMER.dayKey(d);
+        return {
+          key,
+          label: d.toLocaleDateString('en-US', { weekday: 'narrow' }),
+          seconds: key < start || key > today ? 0 : this.daySeconds(state, key),
+          hint: this.fmtDate(key)
+        };
+      });
+    }
+    if (this.period === 'month') {
+      const cursor = FOCUS_TIMER.parseDayKey(this.cursorKey);
+      const daysInMonth = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
+      return Array.from({ length: daysInMonth }, (_, i) => {
+        const d = new Date(cursor.getFullYear(), cursor.getMonth(), i + 1);
+        const key = FOCUS_TIMER.dayKey(d);
+        return {
+          key,
+          label: String(i + 1),
+          seconds: key < start || key > today ? 0 : this.daySeconds(state, key),
+          hint: this.fmtDate(key)
+        };
+      });
+    }
+    return Array.from({ length: 12 }, (_, i) => {
+      const cursor = FOCUS_TIMER.parseDayKey(this.cursorKey);
+      const month = new Date(cursor.getFullYear(), i, 1);
+      const next = new Date(cursor.getFullYear(), i + 1, 1);
+      let from = FOCUS_TIMER.dayKey(month);
+      let to = FOCUS_TIMER.dayKey(next);
+      if (to <= start || from > today) {
+        return { key: from, label: month.toLocaleDateString('en-US', { month: 'short' }), seconds: 0, hint: month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) };
+      }
+      if (from < start) from = start;
+      if (to > today) {
+        const t = FOCUS_TIMER.parseDayKey(today);
+        t.setDate(t.getDate() + 1);
+        to = FOCUS_TIMER.dayKey(t);
+      }
+      return {
+        key: from,
+        label: month.toLocaleDateString('en-US', { month: 'short' }),
+        seconds: this.rangeSeconds(state, from, to),
+        hint: month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+      };
+    });
+  },
+
+  drawTrend(state, bounds) {
+    const svg = document.getElementById('focus-trend-chart');
+    if (!svg) return;
+    this.lastTrendAt = Date.now();
+    this.trendDirty = false;
+    const series = this.trendSeries(state, bounds);
+    const goal = this.period === 'year' ? MONTHLY_GOAL_SECONDS : this.period === 'week' || this.period === 'day' ? DAILY_GOAL_SECONDS : DAILY_GOAL_SECONDS;
+    const maxSec = Math.max(goal, ...series.map((item) => item.seconds), 1);
+    const x0 = 44;
+    const x1 = 886;
+    const y0 = 16;
+    const y1 = 136;
+    const bw = x1 - x0;
+    const bh = y1 - y0;
+    const slot = bw / Math.max(1, series.length);
+    const barW = Math.max(4, Math.min(28, slot * 0.58));
+    const points = series.map((item, i) => {
+      const x = x0 + i * slot + slot / 2;
+      const h = (item.seconds / maxSec) * bh;
+      return { ...item, x, y: y1 - h, h };
+    });
+    const line = points.map((pt, i) => `${i ? 'L' : 'M'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
+    const goalY = y1 - (goal / maxSec) * bh;
+    const labelEvery = series.length > 16 ? Math.ceil(series.length / 10) : 1;
+    const bars = points.map((pt) => {
+      const on = pt.seconds > 0;
+      const x = pt.x - barW / 2;
+      return `<rect x="${x.toFixed(1)}" y="${pt.y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(pt.h, on ? 2 : 0).toFixed(1)}" rx="3" fill="${on ? '#F59E0B' : '#1E293B'}" opacity="${on ? '0.92' : '0.7'}">
+        <title>${pt.hint}: ${this.fmtHours(pt.seconds)}</title>
+      </rect>`;
+    }).join('');
+    const labels = points.map((pt, i) => (i % labelEvery === 0 || i === points.length - 1)
+      ? `<text x="${pt.x.toFixed(1)}" y="154" text-anchor="middle" fill="#64748B" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace">${pt.label}</text>`
+      : '').join('');
+    const ticks = [0, 0.5, 1].map((ratio) => {
+      const y = y1 - ratio * bh;
+      const sec = maxSec * ratio;
+      return `<line x1="${x0}" y1="${y.toFixed(1)}" x2="${x1}" y2="${y.toFixed(1)}" stroke="#1E293B" stroke-width="1"/>
+        <text x="40" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748B" font-size="8" font-family="JetBrains Mono, monospace">${this.fmtHours(sec)}</text>`;
+    }).join('');
+    svg.innerHTML = `
+      ${ticks}
+      <line x1="${x0}" y1="${goalY.toFixed(1)}" x2="${x1}" y2="${goalY.toFixed(1)}" stroke="#F59E0B" stroke-opacity="0.35" stroke-dasharray="4 4"/>
+      ${bars}
+      <path d="${line}" fill="none" stroke="#FDE68A" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+      ${points.map((pt) => pt.seconds ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="2.6" fill="#FDE68A" stroke="#F59E0B" stroke-width="1"/>` : '').join('')}
+      ${labels}
+    `;
   },
 
   render() {
@@ -5864,169 +6451,27 @@ const FOCUS_LOG = {
     if (rangeEl) rangeEl.textContent = `${this.fmtDate(start)} – ${this.fmtDate(end)}`;
     const earnedEl = document.getElementById('focus-log-earned');
     if (earnedEl) earnedEl.textContent = `${earned.toLocaleString()} $DIM`;
-    this.updateTrendStats(state, start, end);
+
+    this.ensureCursor(state);
+    const bounds = this.periodBounds(state);
+    const periodTotal = this.rangeSeconds(state, bounds.from, bounds.to);
+    this.syncViewTabs();
+    this.updateNav(state, bounds, periodTotal);
+    this.updateTrendStats(state);
+
     const chartReady = document.getElementById('focus-log-chart') && document.getElementById('focus-log-chart').children.length;
-    if (now - this.lastChartAt < 4000 && this.lastChartAt && chartReady && !this.trendDirty) {
-      if (now - this.lastTrendAt >= 20000) this.drawTrend(state, start, end);
+    const sheetReady = document.getElementById('focus-hours-timesheet') && document.getElementById('focus-hours-timesheet').children.length;
+    if (now - this.lastChartAt < 2500 && this.lastChartAt && chartReady && sheetReady && !this.trendDirty) {
+      if (this.viewMode === 'graph' && now - this.lastTrendAt >= 20000) this.drawTrend(state, bounds);
       return;
     }
     this.lastChartAt = now;
+    this.trendDirty = false;
+    if (this.viewMode === 'timesheet') this.renderTimesheet(state, bounds);
     this.drawBar(days);
     this.drawHeat(start, end, state.clockInDays || []);
     this.drawMilestones(days, claimed);
-    this.drawTrend(state, start, end);
-  },
-
-  fmtHours(sec) {
-    const n = Math.max(0, Math.floor(sec || 0));
-    if (n < 60) return `${n}s`;
-    if (n < 3600) return `${Math.round(n / 60)}m`;
-    const h = n / 3600;
-    if (h < 10) return `${h.toFixed(1)}h`;
-    return `${Math.round(h)}h`;
-  },
-
-  daySeconds(state, key) {
-    if (key === FOCUS_TIMER.dayKey()) return Math.max(0, state.dailySeconds || 0);
-    return Math.max(0, (state.log && state.log[key]) || 0);
-  },
-
-  rangeSeconds(state, from, to) {
-    let total = 0;
-    const startDate = FOCUS_TIMER.parseDayKey(from);
-    for (let i = 0; i < 400; i += 1) {
-      const d = new Date(startDate);
-      d.setDate(startDate.getDate() + i);
-      const key = FOCUS_TIMER.dayKey(d);
-      if (key >= to) break;
-      total += this.daySeconds(state, key);
-    }
-    return total;
-  },
-
-  setTrend(mode) {
-    this.trendMode = mode === 'weekly' || mode === 'yearly' ? mode : 'daily';
-    this.trendDirty = true;
-    this.lastTrendAt = 0;
-    this.render();
-  },
-
-  syncTrendTabs() {
-    ['daily', 'weekly', 'yearly'].forEach((mode) => {
-      const btn = document.getElementById(`focus-trend-${mode}`);
-      if (!btn) return;
-      const on = this.trendMode === mode;
-      btn.className = `px-2.5 py-1 text-[10px] font-bold ${mode === 'daily' ? '' : 'border-l border-slate-800 '}${on ? 'text-brand-gold bg-amber-500/10' : 'text-slate-400 hover:text-slate-200'}`;
-    });
-  },
-
-  updateTrendStats(state, start, end) {
-    const today = FOCUS_TIMER.dayKey();
-    const weekStart = FOCUS_TIMER.weekKey();
-    const weekEndDate = FOCUS_TIMER.parseDayKey(weekStart);
-    weekEndDate.setDate(weekEndDate.getDate() + 7);
-    const todayEl = document.getElementById('focus-trend-today');
-    const weekEl = document.getElementById('focus-trend-week');
-    const yearEl = document.getElementById('focus-trend-year');
-    if (todayEl) todayEl.textContent = this.fmtHours(this.daySeconds(state, today));
-    if (weekEl) weekEl.textContent = this.fmtHours(this.rangeSeconds(state, weekStart, FOCUS_TIMER.dayKey(weekEndDate)));
-    if (yearEl) yearEl.textContent = this.fmtHours(this.rangeSeconds(state, start, end));
-  },
-
-  trendSeries(state, start, end) {
-    const today = FOCUS_TIMER.dayKey();
-    const todayDate = FOCUS_TIMER.parseDayKey(today);
-    if (this.trendMode === 'weekly') {
-      return Array.from({ length: 12 }, (_, i) => {
-        const cursor = new Date(todayDate);
-        cursor.setDate(cursor.getDate() - ((11 - i) * 7));
-        const weekStart = FOCUS_TIMER.weekKey(cursor);
-        const weekEnd = FOCUS_TIMER.parseDayKey(weekStart);
-        weekEnd.setDate(weekEnd.getDate() + 7);
-        const to = FOCUS_TIMER.dayKey(weekEnd);
-        const d = FOCUS_TIMER.parseDayKey(weekStart);
-        return {
-          key: weekStart,
-          label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-          seconds: this.rangeSeconds(state, weekStart, to),
-          hint: `Week of ${this.fmtDate(weekStart)}`
-        };
-      });
-    }
-    if (this.trendMode === 'yearly') {
-      const yearStart = FOCUS_TIMER.parseDayKey(start);
-      return Array.from({ length: 12 }, (_, i) => {
-        const month = new Date(yearStart.getFullYear(), yearStart.getMonth() + i, 1);
-        const next = new Date(yearStart.getFullYear(), yearStart.getMonth() + i + 1, 1);
-        const from = FOCUS_TIMER.dayKey(month);
-        const to = FOCUS_TIMER.dayKey(next);
-        return {
-          key: from,
-          label: month.toLocaleDateString('en-US', { month: 'short' }),
-          seconds: this.rangeSeconds(state, from, to < end ? to : end),
-          hint: month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-        };
-      });
-    }
-    return Array.from({ length: 14 }, (_, i) => {
-      const d = new Date(todayDate);
-      d.setDate(todayDate.getDate() - (13 - i));
-      const key = FOCUS_TIMER.dayKey(d);
-      return {
-        key,
-        label: String(d.getDate()),
-        seconds: this.daySeconds(state, key),
-        hint: this.fmtDate(key)
-      };
-    });
-  },
-
-  drawTrend(state, start, end) {
-    const svg = document.getElementById('focus-trend-chart');
-    if (!svg) return;
-    this.lastTrendAt = Date.now();
-    this.trendDirty = false;
-    this.syncTrendTabs();
-    const series = this.trendSeries(state, start, end);
-    const goal = this.trendMode === 'weekly' ? WEEKLY_GOAL_SECONDS : this.trendMode === 'yearly' ? MONTHLY_GOAL_SECONDS : DAILY_GOAL_SECONDS;
-    const maxSec = Math.max(goal, ...series.map((item) => item.seconds), 1);
-    const x0 = 44;
-    const x1 = 886;
-    const y0 = 16;
-    const y1 = 136;
-    const bw = x1 - x0;
-    const bh = y1 - y0;
-    const slot = bw / series.length;
-    const barW = Math.max(8, slot * 0.58);
-    const points = series.map((item, i) => {
-      const x = x0 + i * slot + slot / 2;
-      const h = (item.seconds / maxSec) * bh;
-      return { ...item, x, y: y1 - h, h };
-    });
-    const line = points.map((pt, i) => `${i ? 'L' : 'M'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
-    const goalY = y1 - (goal / maxSec) * bh;
-    const bars = points.map((pt) => {
-      const on = pt.seconds > 0;
-      const x = pt.x - barW / 2;
-      return `<rect x="${x.toFixed(1)}" y="${pt.y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(pt.h, on ? 2 : 0).toFixed(1)}" rx="3" fill="${on ? '#F59E0B' : '#1E293B'}" opacity="${on ? '0.92' : '0.7'}">
-        <title>${pt.hint}: ${this.fmtHours(pt.seconds)}</title>
-      </rect>`;
-    }).join('');
-    const labels = points.map((pt) => `<text x="${pt.x.toFixed(1)}" y="154" text-anchor="middle" fill="#64748B" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace">${pt.label}</text>`).join('');
-    const ticks = [0, 0.5, 1].map((ratio) => {
-      const y = y1 - ratio * bh;
-      const sec = maxSec * ratio;
-      return `<line x1="${x0}" y1="${y.toFixed(1)}" x2="${x1}" y2="${y.toFixed(1)}" stroke="#1E293B" stroke-width="1"/>
-        <text x="40" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748B" font-size="8" font-family="JetBrains Mono, monospace">${this.fmtHours(sec)}</text>`;
-    }).join('');
-    svg.innerHTML = `
-      ${ticks}
-      <line x1="${x0}" y1="${goalY.toFixed(1)}" x2="${x1}" y2="${goalY.toFixed(1)}" stroke="#F59E0B" stroke-opacity="0.35" stroke-dasharray="4 4"/>
-      ${bars}
-      <path d="${line}" fill="none" stroke="#FDE68A" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-      ${points.map((pt) => pt.seconds ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="2.6" fill="#FDE68A" stroke="#F59E0B" stroke-width="1"/>` : '').join('')}
-      ${labels}
-    `;
+    if (this.viewMode === 'graph') this.drawTrend(state, bounds);
   },
 
   drawBar(days) {
@@ -6052,7 +6497,6 @@ const FOCUS_LOG = {
       const light = document.documentElement.getAttribute('data-theme') === 'light';
       const stroke = on ? '#FCD34D' : current ? '#F59E0B' : (light ? '#94A3B8' : '#64748B');
       const fillDot = on ? '#F59E0B' : current ? '#B45309' : (light ? '#E8ECF2' : '#0B0F17');
-      // Next milestone stays gold; all other labels go black in light mode for contrast.
       const dayFill = current ? '#F59E0B' : (light ? '#000000' : (on ? '#FDE68A' : '#94A3B8'));
       const dimFill = current ? '#D97706' : (light ? '#000000' : (on ? '#F59E0B' : '#64748B'));
       const weight = major ? '2.2' : mid ? '1.6' : '1.15';
@@ -6120,6 +6564,10 @@ const FOCUS_LOG = {
     }).join('');
   }
 };
+
+window.FOCUS_CLOUD = FOCUS_CLOUD;
+window.FOCUS_LOG = FOCUS_LOG;
+window.FOCUS_TIMER = FOCUS_TIMER;
 
 function syncDimadFbTokenCookie(token) {
   try {
@@ -14402,7 +14850,7 @@ const CONCIERGE = {
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-2 h-2 rounded-full bg-brand-gold animate-pulse shrink-0"></span>
               <div class="min-w-0">
-                <h1 class="font-bold text-[11px] tracking-wider text-slate-100 leading-none">DIMAD<span class="text-brand-gold">OS</span></h1>
+                <h1 class="dimad-wordmark text-[11px] leading-none"><span class="dimad-wordmark__name">dimad</span><span class="dimad-wordmark__os">OS</span></h1>
                 <span class="text-[8px] font-bold tracking-wider text-slate-500 uppercase">Concierge</span>
               </div>
             </div>

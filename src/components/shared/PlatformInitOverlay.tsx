@@ -42,7 +42,10 @@ export default function PlatformInitOverlay({
       }}
     >
       <div style={cardStyle}>
-        <p style={kickerStyle}>DIMADOS</p>
+        <p style={kickerStyle} aria-label="dimad OS">
+          <span style={{ color: "var(--text-primary, #f1f5f9)" }}>dimad</span>
+          <span style={{ color: SNAPSHOT_THEME.gold }}>OS</span>
+        </p>
         <h1 style={titleStyle}>System Synchronization</h1>
         <p style={detailStyle}>{detail}</p>
 
@@ -86,11 +89,13 @@ const cardStyle: CSSProperties = {
 
 const kickerStyle: CSSProperties = {
   margin: 0,
-  fontSize: 10,
-  letterSpacing: "0.22em",
-  textTransform: "uppercase",
-  color: SNAPSHOT_THEME.gold,
-  fontWeight: 700
+  fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
+  fontSize: 12,
+  letterSpacing: "0.08em",
+  textTransform: "none",
+  fontWeight: 900,
+  whiteSpace: "nowrap",
+  lineHeight: 1
 };
 
 const titleStyle: CSSProperties = {

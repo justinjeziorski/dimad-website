@@ -1,5 +1,23 @@
 /* DIMAD OS — semantic theme tokens (dark default, warm-editorial light) */
 
+/* Platform brand wordmark: landing-style lowercase Inter Black + gold OS */
+.dimad-wordmark {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  text-transform: none;
+  line-height: 1;
+  display: inline-flex;
+  align-items: baseline;
+}
+.dimad-wordmark__name {
+  color: var(--text-primary, #f1f5f9);
+}
+.dimad-wordmark__os {
+  color: var(--accent-gold, #f5b942);
+}
+
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;

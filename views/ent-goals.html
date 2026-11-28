@@ -57,6 +57,29 @@
     </button>
   </section>
 
+  <section id="goals-milestone-tracker" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 scroll-mt-4">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
+        <h2 class="page-title">Milestone Tracker</h2>
+        <p class="text-[11px] text-slate-400 mt-0.5">Each Clock In adds one day toward $DIM milestones. Resets on your membership anniversary.</p>
+      </div>
+      <div class="text-right">
+        <p class="text-[10px] font-mono text-slate-500" id="focus-log-range">Membership year</p>
+        <p class="text-[11px] font-mono font-bold text-brand-gold" id="focus-log-earned">0 $DIM</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-3 text-[11px]">
+      <span class="font-mono text-brand-gold font-bold" id="focus-log-hours">0 / 365 days</span>
+      <span class="text-slate-600">·</span>
+      <span class="font-mono text-brand-mint font-bold" id="focus-log-freq">Next 10d · 1,000 $DIM</span>
+    </div>
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-3">
+      <svg id="focus-log-chart" viewBox="0 0 900 130" class="w-full h-36" role="img" aria-label="Year-to-date progress"></svg>
+      <div id="focus-log-dots" class="flex flex-wrap gap-[3px]"></div>
+      <div id="focus-log-milestones" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5"></div>
+    </div>
+  </section>
+
   <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
       <div class="min-w-0 flex-1">
@@ -83,50 +106,58 @@
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
       <div>
         <h2 class="page-title">Focus Log</h2>
-        <p class="text-[11px] text-slate-400 mt-0.5">Each Clock In adds one day toward $DIM milestones. Resets on your membership anniversary.</p>
-      </div>
-      <div class="text-right">
-        <p class="text-[10px] font-mono text-slate-500" id="focus-log-range">Membership year</p>
-        <p class="text-[11px] font-mono font-bold text-brand-gold" id="focus-log-earned">0 $DIM</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Hours tracked from your first Dimad login. History only goes back to the start of your membership.</p>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-3 text-[11px]">
-      <span class="font-mono text-brand-gold font-bold" id="focus-log-hours">0 / 365 days</span>
-      <span class="text-slate-600">·</span>
-      <span class="font-mono text-brand-mint font-bold" id="focus-log-freq">Next 10d · 1,000 $DIM</span>
-    </div>
-    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-3">
-      <svg id="focus-log-chart" viewBox="0 0 900 130" class="w-full h-36" role="img" aria-label="Year-to-date progress"></svg>
-      <div id="focus-log-dots" class="flex flex-wrap gap-[3px]"></div>
-      <div id="focus-log-milestones" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5"></div>
-    </div>
-    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="bg-slate-950 border border-amber-500/25 rounded-xl p-3 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h3 class="text-[11px] font-black text-white uppercase tracking-wide">Login trends</h3>
-          <p class="text-[10px] text-slate-500 mt-0.5">Hours on the clock — daily, weekly, and yearly.</p>
+          <h3 class="text-[11px] font-black text-white uppercase tracking-wide">Focus Hours</h3>
+          <p class="text-[10px] text-slate-500 mt-0.5" id="focus-hours-membership">Synced to your membership start</p>
         </div>
-        <div class="flex rounded-lg border border-slate-800 overflow-hidden self-start">
-          <button type="button" id="focus-trend-daily" onclick="FOCUS_LOG.setTrend('daily')" class="px-2.5 py-1 text-[10px] font-bold text-brand-gold bg-amber-500/10">Daily</button>
-          <button type="button" id="focus-trend-weekly" onclick="FOCUS_LOG.setTrend('weekly')" class="px-2.5 py-1 text-[10px] font-bold text-slate-400 hover:text-slate-200 border-l border-slate-800">Weekly</button>
-          <button type="button" id="focus-trend-yearly" onclick="FOCUS_LOG.setTrend('yearly')" class="px-2.5 py-1 text-[10px] font-bold text-slate-400 hover:text-slate-200 border-l border-slate-800">Yearly</button>
-        </div>
-      </div>
-      <div class="grid grid-cols-3 gap-2">
-        <div class="rounded-lg border border-slate-800 bg-brand-black/60 px-2.5 py-2">
-          <div class="text-[9px] uppercase tracking-wider text-slate-500">Today</div>
-          <div class="text-sm font-black font-mono text-brand-gold" id="focus-trend-today">0h</div>
-        </div>
-        <div class="rounded-lg border border-slate-800 bg-brand-black/60 px-2.5 py-2">
-          <div class="text-[9px] uppercase tracking-wider text-slate-500">This week</div>
-          <div class="text-sm font-black font-mono text-brand-gold" id="focus-trend-week">0h</div>
-        </div>
-        <div class="rounded-lg border border-slate-800 bg-brand-black/60 px-2.5 py-2">
-          <div class="text-[9px] uppercase tracking-wider text-slate-500">This year</div>
-          <div class="text-sm font-black font-mono text-brand-gold" id="focus-trend-year">0h</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex rounded-lg border border-slate-700 overflow-hidden bg-brand-black/40">
+            <button type="button" id="focus-view-timesheet" onclick="FOCUS_LOG.setView('timesheet')" class="px-3 py-1.5 text-[10px] font-bold text-brand-gold bg-amber-500/10">Timesheet</button>
+            <button type="button" id="focus-view-graph" onclick="FOCUS_LOG.setView('graph')" class="px-3 py-1.5 text-[10px] font-bold text-slate-400 hover:text-slate-200 border-l border-slate-700">Graph</button>
+          </div>
+          <div class="flex rounded-lg border border-slate-700 overflow-hidden bg-brand-black/40">
+            <button type="button" id="focus-period-day" onclick="FOCUS_LOG.setPeriod('day')" class="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 hover:text-slate-200">Day</button>
+            <button type="button" id="focus-period-week" onclick="FOCUS_LOG.setPeriod('week')" class="px-2.5 py-1.5 text-[10px] font-bold text-brand-gold bg-amber-500/10 border-l border-slate-700">Week</button>
+            <button type="button" id="focus-period-month" onclick="FOCUS_LOG.setPeriod('month')" class="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 hover:text-slate-200 border-l border-slate-700">Month</button>
+            <button type="button" id="focus-period-year" onclick="FOCUS_LOG.setPeriod('year')" class="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 hover:text-slate-200 border-l border-slate-700">Year</button>
+          </div>
         </div>
       </div>
-      <svg id="focus-trend-chart" viewBox="0 0 900 168" class="w-full h-40" role="img" aria-label="Login hour trends"></svg>
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" id="focus-period-prev" onclick="FOCUS_LOG.shiftPeriod(-1)" class="h-8 w-8 rounded-lg border border-slate-800 text-slate-400 hover:text-white hover:border-slate-600 transition-colors" aria-label="Previous period">
+          <i class="fa-solid fa-chevron-left text-[10px]"></i>
+        </button>
+        <div class="text-center min-w-0">
+          <p class="text-[12px] font-black text-white truncate" id="focus-period-label">This week</p>
+          <p class="text-[10px] font-mono text-brand-gold" id="focus-period-total">0h</p>
+        </div>
+        <button type="button" id="focus-period-next" onclick="FOCUS_LOG.shiftPeriod(1)" class="h-8 w-8 rounded-lg border border-slate-800 text-slate-400 hover:text-white hover:border-slate-600 transition-colors" aria-label="Next period">
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        </button>
+      </div>
+      <div id="focus-hours-timesheet" class="space-y-2"></div>
+      <div id="focus-hours-graph" class="hidden space-y-3">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-lg border border-slate-800 bg-brand-black/60 px-2.5 py-2">
+            <div class="text-[9px] uppercase tracking-wider text-slate-500">Today</div>
+            <div class="text-sm font-black font-mono text-brand-gold" id="focus-trend-today">0h</div>
+          </div>
+          <div class="rounded-lg border border-slate-800 bg-brand-black/60 px-2.5 py-2">
+            <div class="text-[9px] uppercase tracking-wider text-slate-500">This week</div>
+            <div class="text-sm font-black font-mono text-brand-gold" id="focus-trend-week">0h</div>
+          </div>
+          <div class="rounded-lg border border-slate-800 bg-brand-black/60 px-2.5 py-2">
+            <div class="text-[9px] uppercase tracking-wider text-slate-500">Membership</div>
+            <div class="text-sm font-black font-mono text-brand-gold" id="focus-trend-year">0h</div>
+          </div>
+        </div>
+        <svg id="focus-trend-chart" viewBox="0 0 900 168" class="w-full h-40" role="img" aria-label="Focus hour trends"></svg>
+      </div>
     </div>
   </div>
 
