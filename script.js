@@ -171,6 +171,79 @@ async function mountYerevanHeader() {
   }
 }
 
+/** Daily Briefing welcome island + animated header points. */
+const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=3';
+let _dailyWelcomeScriptPromise = null;
+
+function ensureDailyWelcomeBundle() {
+  if (typeof window.__DIMAD_MOUNT_DAILY_WELCOME === 'function') {
+    return Promise.resolve();
+  }
+  if (_dailyWelcomeScriptPromise) return _dailyWelcomeScriptPromise;
+  _dailyWelcomeScriptPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-daily-welcome-bundle]');
+    if (existing) {
+      if (typeof window.__DIMAD_MOUNT_DAILY_WELCOME === 'function') {
+        resolve();
+        return;
+      }
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('daily_welcome_bundle_failed')), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = DAILY_WELCOME_BUNDLE;
+    script.async = true;
+    script.dataset.dailyWelcomeBundle = '1';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('daily_welcome_bundle_failed'));
+    document.head.appendChild(script);
+  });
+  return _dailyWelcomeScriptPromise;
+}
+
+function prefetchDailyWelcomeBundle() {
+  try {
+    if (!document.querySelector('link[data-daily-welcome-preload]')) {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'script';
+      link.href = DAILY_WELCOME_BUNDLE;
+      link.dataset.dailyWelcomePreload = '1';
+      document.head.appendChild(link);
+    }
+  } catch (_) { /* ignore */ }
+  void ensureDailyWelcomeBundle().catch(() => {});
+}
+
+async function mountDailyWelcomeIsland() {
+  const el = document.getElementById('daily-welcome-root');
+  if (!el) return;
+  try {
+    await ensureDailyWelcomeBundle();
+    if (typeof window.__DIMAD_MOUNT_DAILY_WELCOME === 'function') {
+      window.__DIMAD_MOUNT_DAILY_WELCOME(el);
+      el.dataset.reactMounted = '1';
+    }
+  } catch (err) {
+    console.warn('Daily welcome mount failed', err);
+  }
+}
+
+async function mountHeaderPointsIsland() {
+  const el = document.getElementById('dim-balance-root');
+  if (!el || el.dataset.reactMounted === '1') return;
+  try {
+    await ensureDailyWelcomeBundle();
+    if (typeof window.__DIMAD_MOUNT_HEADER_POINTS === 'function') {
+      window.__DIMAD_MOUNT_HEADER_POINTS(el);
+      el.dataset.reactMounted = '1';
+    }
+  } catch (err) {
+    console.warn('Header points mount failed', err);
+  }
+}
+
 /** Native React Revenue / Growth snapshot islands (replaces dashboard iframes). */
 const DASHBOARD_SNAPSHOTS_BUNDLE = '/embeds/dashboard-snapshots.js?v=4';
 let _dashboardSnapshotsScriptPromise = null;
@@ -2220,7 +2293,16 @@ const DIM_ENGINE = {
       el.textContent = balanceLabel;
     });
     const headerBalance = document.getElementById('dim-balance');
-    if (headerBalance) headerBalance.textContent = balanceLabel;
+    const headerRoot = document.getElementById('dim-balance-root');
+    if (headerRoot && headerRoot.dataset.reactMounted === '1') {
+      try {
+        window.dispatchEvent(new CustomEvent('dimad:points-changed', {
+          detail: { balance: this.user.totalDimBalance }
+        }));
+      } catch (err) { /* ignore */ }
+    } else if (headerBalance) {
+      headerBalance.textContent = balanceLabel;
+    }
     document.querySelectorAll('.dim-usd-value').forEach((el) => {
       el.textContent = `$${this.dimToUsd(this.user.totalDimBalance)} USD`;
     });
@@ -5342,12 +5424,43 @@ const DIMAD_WELCOME = {
   _preloadStarted: false,
   _preloadListenerBound: false,
 
+  _bridge() {
+    return window.__DIMAD_DAILY_WELCOME || null;
+  },
+
+  briefingDayKey() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  },
+
+  hasSeenBriefingToday() {
+    try {
+      return localStorage.getItem('dimad_daily_briefing_day') === this.briefingDayKey();
+    } catch (err) {
+      return false;
+    }
+  },
+
+  markBriefingSeen() {
+    try {
+      localStorage.setItem('dimad_daily_briefing_day', this.briefingDayKey());
+    } catch (err) { /* ignore */ }
+  },
+
   setStatus(text) {
+    const bridge = this._bridge();
+    if (bridge && typeof bridge.setStatus === 'function') bridge.setStatus(text);
     const el = document.getElementById('welcome-loading-status');
     if (el) el.textContent = text;
   },
 
   setSyncStatus(status, detail) {
+    const bridge = this._bridge();
+    if (bridge && typeof bridge.setSyncStatus === 'function') {
+      bridge.setSyncStatus(status, detail);
+      return;
+    }
     const el = document.getElementById('welcome-sync-status');
     if (!el) return;
     el.classList.remove('is-ready', 'is-partial');
@@ -5362,12 +5475,17 @@ const DIMAD_WELCOME = {
   },
 
   setPlatformProgress(progress) {
-    const bar = document.querySelector('#dimad-welcome-gate .welcome-bar > span');
+    const bridge = this._bridge();
+    if (bridge && typeof bridge.setPlatformProgress === 'function') {
+      bridge.setPlatformProgress(progress);
+      return;
+    }
+    const bar = document.querySelector('#dimad-welcome-gate .dw-bar > span, #dimad-welcome-gate .welcome-bar > span');
     if (!bar || typeof progress !== 'number') return;
     const pct = Math.max(8, Math.min(100, Math.round(progress * 100)));
     bar.style.width = pct + '%';
     bar.style.animation = 'none';
-    bar.style.background = 'linear-gradient(90deg, #D4AF37 0%, #f0d78c 100%)';
+    bar.style.background = 'linear-gradient(90deg, #D4AF37 0%, #f5b942 50%, #f0d78c 100%)';
   },
 
   onPreloadMessage(event) {
@@ -5430,66 +5548,109 @@ const DIMAD_WELCOME = {
     return FOCUS_TIMER.clockInDay !== today;
   },
 
-  paintGoals() {
-    const root = document.getElementById('welcome-goals');
-    if (!root) return;
-    const due = this.dueGoals || [];
-    if (!due.length || typeof DIMAD_GOALS === 'undefined') {
-      root.innerHTML = '<p class="welcome-empty">No goal reminders due right now. You can still set targets anytime in Goals.</p>';
-      return;
+  ensureGateMount() {
+    let gate = document.getElementById('dimad-welcome-gate');
+    if (!gate) {
+      gate = document.createElement('div');
+      gate.id = 'dimad-welcome-gate';
+      gate.setAttribute('aria-live', 'polite');
+      document.body.prepend(gate);
     }
-    root.innerHTML = due.map((id) => {
-      const h = DIMAD_GOALS.horizons.find((x) => x.id === id);
-      const open = DIMAD_GOALS.itemsFor(id, new Date()).filter((g) => !DIMAD_GOALS.isDone(g, DIMAD_GOALS.periodStart(id, new Date())));
-      const rows = open.slice(0, 4).map((g) => `<li>${DIMAD_GOALS.escape(g.text || 'Untitled target')}</li>`).join('')
-        || '<li>All targets in this horizon are complete.</li>';
-      return `<div class="welcome-goal-block"><div class="label">${DIMAD_GOALS.escape(h ? h.label : id)}</div><ul>${rows}</ul></div>`;
-    }).join('');
+    gate.classList.remove('is-leaving');
+    let root = document.getElementById('daily-welcome-root');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'daily-welcome-root';
+      gate.appendChild(root);
+    }
+    return root;
   },
 
-  showReady() {
-    const gate = document.getElementById('dimad-welcome-gate');
-    if (!gate) {
-      this.finish();
-      return;
-    }
+  async showReady() {
     this.needsClockIn = this.needsDailyClockIn();
     this.dueGoals = (typeof DIMAD_GOALS !== 'undefined' && DIMAD_GOALS.dueReminders)
       ? DIMAD_GOALS.dueReminders()
       : [];
-    if (!this.needsClockIn && !this.dueGoals.length) {
-      this.startWorkspacePreload();
+    this.startWorkspacePreload();
+
+    // Once-per-day briefing; still force if clock-in is owed.
+    if (!this.needsClockIn && this.hasSeenBriefingToday()) {
       this.finish();
       return;
     }
-    this.ready = true;
-    gate.classList.add('is-ready');
-    gate.setAttribute('aria-busy', 'false');
-    const loading = gate.querySelector('[data-welcome-phase="loading"]');
-    const ready = gate.querySelector('[data-welcome-phase="ready"]');
-    if (loading) loading.classList.add('hidden');
-    if (ready) ready.classList.remove('hidden');
 
-    const greet = document.getElementById('welcome-greeting');
-    const quote = document.getElementById('welcome-quote');
-    const sub = document.getElementById('welcome-subcopy');
-    const btn = document.getElementById('welcome-enter-btn');
-    if (greet) greet.textContent = CLOCK_IN.greeting();
-    if (quote) quote.innerHTML = (typeof DAILY_QUOTE !== 'undefined' && DAILY_QUOTE.html) ? DAILY_QUOTE.html() : '';
-    this.paintGoals();
-    this.startWorkspacePreload();
+    try {
+      await mountDailyWelcomeIsland();
+    } catch (err) { /* continue */ }
 
-    if (this.needsClockIn) {
-      if (sub) sub.textContent = 'Clock in and review today\'s targets before you enter Dashboard.';
-      if (btn) btn.textContent = this.dueGoals.length ? 'Clock In & Enter' : 'Clock In & Enter Dashboard';
-    } else {
-      if (sub) {
-        sub.textContent = this.dueGoals.length
-          ? 'You are already clocked in. Review today\'s targets, then enter Dashboard.'
-          : 'Dashboard is ready.';
-      }
-      if (btn) btn.textContent = 'Enter Dashboard';
+    const gate = document.getElementById('dimad-welcome-gate');
+    if (!gate && !this._bridge()) {
+      this.finish();
+      return;
     }
+
+    this.ready = true;
+    this.active = true;
+    document.body.classList.add('welcome-locked', 'welcome-cinematic', 'is-briefing-ready');
+    if (gate) {
+      gate.classList.add('is-ready');
+      gate.setAttribute('aria-busy', 'false');
+    }
+
+    const bridge = this._bridge();
+    if (bridge && typeof bridge.showReady === 'function') {
+      bridge.showReady({ needsClockIn: this.needsClockIn, force: true });
+      return;
+    }
+  },
+
+  /** Sandbox: pin old total, add +amount, reopen briefing → watch 18,400 roll to 18,550. */
+  demoPoints(amount = 150) {
+    try {
+      const add = Math.round(Number(amount) || 150);
+      const eng = (typeof DIM_ENGINE !== 'undefined') ? DIM_ENGINE : null;
+      const prev = (eng && eng.user)
+        ? Number(eng.user.totalDimBalance) || 18400
+        : 18400;
+      localStorage.setItem('dimad_last_login_points', String(prev));
+      localStorage.removeItem('dimad_daily_briefing_day');
+      localStorage.removeItem('dimad_demo_points_delta');
+      try { sessionStorage.removeItem('dimad_demo_points_session'); } catch (e) { /* ignore */ }
+      if (eng && eng.user) {
+        eng.user.totalDimBalance = prev + add;
+        if (eng.updateUI) eng.updateUI();
+      }
+      console.info(`[DIMAD] Demo points: ${prev.toLocaleString()} → ${(prev + add).toLocaleString()} (+${add})`);
+    } catch (err) {
+      console.warn('demoPoints failed', err);
+    }
+    this.reopen();
+  },
+
+  reopen() {
+    this.needsClockIn = this.needsDailyClockIn();
+    this.active = true;
+    this.ready = true;
+    document.body.classList.add('welcome-locked', 'welcome-cinematic', 'is-briefing-ready');
+    const root = this.ensureGateMount();
+    window.__DIMAD_WELCOME_BOOT = { phase: 'briefing', needsClockIn: this.needsClockIn, force: true };
+    const run = () => {
+      if (typeof window.__DIMAD_MOUNT_DAILY_WELCOME === 'function') {
+        window.__DIMAD_MOUNT_DAILY_WELCOME(root);
+        root.dataset.reactMounted = '1';
+      }
+      const kick = () => {
+        const bridge = this._bridge();
+        if (bridge && typeof bridge.reopen === 'function') bridge.reopen();
+        else if (bridge && typeof bridge.showReady === 'function') {
+          bridge.showReady({ needsClockIn: this.needsClockIn, force: true });
+        } else {
+          requestAnimationFrame(kick);
+        }
+      };
+      requestAnimationFrame(kick);
+    };
+    ensureDailyWelcomeBundle().then(run).catch(run);
   },
 
   enter() {
@@ -5516,7 +5677,12 @@ const DIMAD_WELCOME = {
   finish() {
     this.active = false;
     this.ready = false;
-    document.body.classList.remove('welcome-locked');
+    this.markBriefingSeen();
+    document.body.classList.remove('welcome-locked', 'welcome-cinematic', 'is-briefing-ready');
+    const bridge = this._bridge();
+    if (bridge && typeof bridge.finish === 'function' && bridge !== this) {
+      // React bridge finish also removes the gate; avoid double-call loops.
+    }
     const gate = document.getElementById('dimad-welcome-gate');
     if (!gate) return;
     gate.classList.add('is-leaving');
@@ -5528,6 +5694,7 @@ const DIMAD_WELCOME = {
 };
 
 window.DIMAD_WELCOME = DIMAD_WELCOME;
+prefetchDailyWelcomeBundle();
 
 const CLOCK_IN = {
   sessionKey: 'dimad_clockin_session',
@@ -24125,11 +24292,13 @@ window.onload = async function() {
   if (typeof DIMAD_THEME !== 'undefined') DIMAD_THEME.init();
   loadAiChats();
   if (typeof DIMAD_WELCOME !== 'undefined' && DIMAD_WELCOME.active) DIMAD_WELCOME.setStatus('Loading workspace views…');
+  void mountDailyWelcomeIsland();
   await loadViews();
   /* Bundle was prefetched at parse-time; mount as soon as the root exists. */
   void mountYerevanHeader();
   void mountDashboardSnapshots();
   void mountDashboardCalendarIslands();
+  void mountHeaderPointsIsland();
   if (typeof DIMAD_WELCOME !== 'undefined' && DIMAD_WELCOME.active) DIMAD_WELCOME.setStatus('Preparing clocks, goals, and modules…');
   if (typeof WORLD_CLOCKS !== 'undefined') WORLD_CLOCKS.render();
   if (typeof DIMAD_GEO !== 'undefined') DIMAD_GEO.init();
