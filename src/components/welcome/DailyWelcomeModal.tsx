@@ -284,7 +284,7 @@ export function DailyWelcomeModal({
     setTodaySeconds(readTodayFocusSeconds());
     setClockedIn(isFocusTimerRunning());
 
-    // Sandbox: 18,400 → 18,550 (+150). Falls through to real delta when demo is off.
+    // Demo roll is opt-in only (`localStorage.dimad_demo_points_delta=1`).
     const seeded = seedDemoPointsDelta(150);
     const cur = seeded?.current ?? readCurrentPoints();
     const prev =

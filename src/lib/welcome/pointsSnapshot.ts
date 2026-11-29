@@ -119,15 +119,14 @@ export function markBriefingSeenToday(): void {
 }
 
 /**
- * Sandbox helper: locks the visible “old” total, then adds `amount` so the
- * briefing rolls e.g. 18,400 → 18,550 with a +150 pill.
- * Disable with localStorage `dimad_demo_points_delta=0`.
+ * Optional sandbox helper only. Opt-in with localStorage `dimad_demo_points_delta=1`.
+ * Never invents a mock balance in normal product flows.
  */
 export function seedDemoPointsDelta(amount = 150): { previous: number; current: number } | null {
   try {
-    if (localStorage.getItem("dimad_demo_points_delta") === "0") return null;
+    if (localStorage.getItem("dimad_demo_points_delta") !== "1") return null;
   } catch {
-    /* continue */
+    return null;
   }
 
   const eng = (window as Window & {
@@ -137,16 +136,13 @@ export function seedDemoPointsDelta(amount = 150): { previous: number; current: 
     };
   }).DIM_ENGINE;
 
-  // Prefer a stable demo baseline the user recognizes from the UI.
-  let previous = readCurrentPoints() || 18400;
+  let previous = readCurrentPoints();
   try {
     const flagged = sessionStorage.getItem("dimad_demo_points_session");
     if (flagged) {
-      // Already minted this tab session — roll from (current - amount) → current.
       previous = Math.max(0, (Number(eng?.user?.totalDimBalance) || previous) - amount);
     } else {
-      // First briefing this session: pin old total, then credit +amount.
-      previous = Number(eng?.user?.totalDimBalance) || previous || 18400;
+      previous = Number(eng?.user?.totalDimBalance) || previous;
       writeLastLoginPoints(previous);
       if (eng?.user) {
         eng.user.totalDimBalance = previous + amount;
@@ -171,10 +167,7 @@ export function seedDemoPointsDelta(amount = 150): { previous: number; current: 
     previous = Math.max(0, previous - amount);
   }
 
-  const current =
-    Number(eng?.user?.totalDimBalance) ||
-    previous + amount;
-
+  const current = Number(eng?.user?.totalDimBalance) || previous + amount;
   writeLastLoginPoints(previous);
   try {
     localStorage.removeItem(DAILY_BRIEFING_DAY_KEY);
@@ -182,4 +175,20 @@ export function seedDemoPointsDelta(amount = 150): { previous: number; current: 
     /* ignore */
   }
   return { previous, current };
+}
+
+/** Clear leftover demo/mock point keys so UI reflects the real wallet. */
+export function clearDemoPointsArtifacts(): void {
+  try {
+    sessionStorage.removeItem("dimad_demo_points_session");
+  } catch {
+    /* ignore */
+  }
+  try {
+    if (localStorage.getItem("dimad_demo_points_delta") !== "1") {
+      localStorage.removeItem("dimad_demo_points_delta");
+    }
+  } catch {
+    /* ignore */
+  }
 }

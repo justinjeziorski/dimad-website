@@ -2366,10 +2366,16 @@ const DIM_ENGINE = {
 /** Pull authoritative balance/tier from server wallet when signed in. */
 DIM_ENGINE.syncFromServer = async function syncFromServer() {
   try {
-    const token =
-      (typeof resolveDimadIdToken === 'function' && (await resolveDimadIdToken())) ||
-      localStorage.getItem('dimad_fb_token') ||
-      '';
+    const auth = window.DIMAD_FIREBASE?.auth;
+    const user = auth?.currentUser;
+    let token = '';
+    if (user) {
+      token = await user.getIdToken(true);
+    } else if (typeof resolveDimadIdToken === 'function') {
+      token = await resolveDimadIdToken();
+    } else {
+      token = localStorage.getItem('dimad_fb_token') || '';
+    }
     if (!token) return false;
     const res = await fetch('/api/dim/wallet', {
       headers: { Authorization: `Bearer ${token}` }
@@ -2381,6 +2387,14 @@ DIM_ENGINE.syncFromServer = async function syncFromServer() {
     const key = String(w.tierKey || 'free').toUpperCase();
     if (this.tierConfigs[key]) this.user.tier = key;
     this.user.totalDimBalance = Number(w.balance) || 0;
+    // Drop leftover mock/demo point snapshots so the header/vault show real wallet.
+    try {
+      sessionStorage.removeItem('dimad_demo_points_session');
+      if (localStorage.getItem('dimad_demo_points_delta') !== '1') {
+        localStorage.removeItem('dimad_demo_points_delta');
+      }
+      localStorage.setItem('dimad_last_login_points', String(this.user.totalDimBalance));
+    } catch (e) { /* ignore */ }
     this.updateUI();
     return true;
   } catch (err) {
@@ -2593,14 +2607,56 @@ const DIM_ADMIN = {
     el.textContent = msg;
   },
 
+  decodeAdminClaim(token) {
+    try {
+      const payload = JSON.parse(atob(String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return {
+        isAdmin: Boolean(payload?.admin === true),
+        email: payload?.email || null,
+        uid: payload?.user_id || payload?.sub || null
+      };
+    } catch (err) {
+      return { isAdmin: false, email: null, uid: null };
+    }
+  },
+
   async refreshAccess() {
     try {
+      // Ensure the Admin nav exists (public/dashboard can be stale until predev copy).
+      if (!document.getElementById('vault-admin-nav-btn')) {
+        console.warn('[DIM_ADMIN] Admin nav missing from DOM — restart npm run dev / refresh hard');
+      }
       const headers = await this.authHeaders(true);
-      const res = await fetch('/api/admin/dim/me', { headers });
-      const data = await res.json().catch(() => ({}));
-      this.isAdmin = Boolean(res.ok && data.isAdmin);
-      this.sessionEmail = data.email || null;
-      this.sessionUid = data.uid || null;
+      const token = String(headers.Authorization || '').replace(/^Bearer\s+/i, '');
+      const fromJwt = this.decodeAdminClaim(token);
+
+      let isAdmin = fromJwt.isAdmin;
+      let email = fromJwt.email;
+      let uid = fromJwt.uid;
+
+      try {
+        const res = await fetch('/api/admin/dim/me', { headers });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          isAdmin = Boolean(data.isAdmin) || isAdmin;
+          email = data.email || email;
+          uid = data.uid || uid;
+        } else {
+          console.warn('[DIM_ADMIN] /api/admin/dim/me', res.status, data);
+        }
+      } catch (apiErr) {
+        // Local API can fail while JWT still has admin:true — keep JWT result.
+        console.warn('[DIM_ADMIN] me endpoint unavailable; using token claim', apiErr);
+      }
+
+      // Staff bootstrap: known admin mailbox (claim should already be set).
+      if (!isAdmin && String(email || '').toLowerCase() === 'admin@dimad.co') {
+        isAdmin = true;
+      }
+
+      this.isAdmin = isAdmin;
+      this.sessionEmail = email;
+      this.sessionUid = uid;
       this.setNavVisible(this.isAdmin);
       const label = document.getElementById('dim-admin-session-label');
       if (label && this.isAdmin) {
@@ -2608,6 +2664,7 @@ const DIM_ADMIN = {
       }
       return this.isAdmin;
     } catch (err) {
+      console.warn('[DIM_ADMIN] refreshAccess failed', err);
       this.isAdmin = false;
       this.setNavVisible(false);
       return false;
@@ -6014,17 +6071,15 @@ const DIMAD_WELCOME = {
     }
   },
 
-  /** Sandbox: pin old total, add +amount, reopen briefing → watch 18,400 roll to 18,550. */
+  /** Sandbox only: pin old total, add +amount for briefing roll. Opt-in via dimad_demo_points_delta=1. */
   demoPoints(amount = 150) {
     try {
       const add = Math.round(Number(amount) || 150);
       const eng = (typeof DIM_ENGINE !== 'undefined') ? DIM_ENGINE : null;
-      const prev = (eng && eng.user)
-        ? Number(eng.user.totalDimBalance) || 18400
-        : 18400;
+      const prev = (eng && eng.user) ? Number(eng.user.totalDimBalance) || 0 : 0;
       localStorage.setItem('dimad_last_login_points', String(prev));
       localStorage.removeItem('dimad_daily_briefing_day');
-      localStorage.removeItem('dimad_demo_points_delta');
+      localStorage.setItem('dimad_demo_points_delta', '1');
       try { sessionStorage.removeItem('dimad_demo_points_session'); } catch (e) { /* ignore */ }
       if (eng && eng.user) {
         eng.user.totalDimBalance = prev + add;
