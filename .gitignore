@@ -13,3 +13,5 @@ public/assets/
 .env.local
 .env*.local
 
+.vercel
+.env*

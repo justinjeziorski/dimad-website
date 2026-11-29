@@ -817,12 +817,17 @@
         <span>Clock In/Out</span>
       </button>
 
-      <div class="flex items-center space-x-1 bg-brand-gold/10 px-2.5 py-1 rounded-full border border-gold-soft">
+      <button
+        type="button"
+        onclick="openSettingsVaultNav('dim-wallet')"
+        title="Open DIM Wallet"
+        class="flex items-center space-x-1 bg-brand-gold/10 hover:bg-brand-gold/20 px-2.5 py-1 rounded-full border border-gold-soft transition-colors cursor-pointer"
+      >
         <i class="fa-solid fa-coins text-brand-gold text-[10px]"></i>
         <span id="dim-balance" class="text-brand-gold font-bold font-mono tabular-nums whitespace-nowrap text-[10px]">
           <span id="dim-balance-root">0 DIM</span>
         </span>
-      </div>
+      </button>
 
       <div class="relative border-l border-hairline pl-3" id="header-account-menu-root">
         <button
@@ -1345,24 +1350,9 @@
 
       <p id="dim-wallet-notice" class="hidden text-xs font-mono text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-2"></p>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-slate-900 border border-amber-500/20 p-5 rounded-2xl space-y-2 relative overflow-hidden shadow-xl">
-          <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Total Vault Balance</span>
-          <div class="dim-balance-display text-3xl font-black font-mono text-brand-gold">0 DIM</div>
-          <div class="text-xs text-slate-400">Est. Cash Value: <strong class="dim-usd-value text-emerald-400 font-mono">$11.50 USD</strong></div>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-2">
-          <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Max Subscription Offset (50% Cap)</span>
-          <div class="sub-discount-display text-2xl font-bold font-mono text-emerald-400">-$29.50 / mo</div>
-          <div class="text-[11px] text-slate-400">Net Cash Due: <strong class="sub-final-cash text-white font-mono">$29.50 / mo</strong></div>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-2">
-          <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Concierge Travel Value</span>
-          <div class="dim-usd-value text-2xl font-bold font-mono text-amber-300">$11.50 USD</div>
-          <div class="text-[11px] text-slate-400">Applicable toward global flights & hotels</div>
-        </div>
+      <div class="bg-slate-900 border border-amber-500/20 p-5 rounded-2xl space-y-2 relative overflow-hidden shadow-xl max-w-md">
+        <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Total Vault Balance</span>
+        <div class="dim-balance-display text-3xl font-black font-mono text-brand-gold">0 DIM</div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1404,7 +1394,7 @@
       <div class="space-y-4">
         <h3 class="text-base font-bold text-white">Redeem DIM Balance</h3>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-3 flex flex-col justify-between hover:border-amber-500/30 transition">
             <div class="space-y-2">
               <div class="text-xl">✈️</div>
@@ -1413,17 +1403,6 @@
             </div>
             <button type="button" onclick="DIM_ENGINE.redeemConcierge()" class="w-full bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-brand-gold py-2.5 rounded-xl transition">
               Book with Concierge
-            </button>
-          </div>
-
-          <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-3 flex flex-col justify-between hover:border-slate-700 transition">
-            <div class="space-y-2">
-              <div class="text-xl">💳</div>
-              <h4 class="text-sm font-bold text-white">Subscription Tier Offset</h4>
-              <p class="text-xs text-slate-400 leading-relaxed">Apply accumulated DIM to reduce your monthly subscription cost by up to 50% automatically.</p>
-            </div>
-            <button type="button" onclick="DIM_ENGINE.applySubscriptionOffset()" class="w-full bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-emerald-400 py-2.5 rounded-xl transition">
-              Apply 50% Offset
             </button>
           </div>
 
