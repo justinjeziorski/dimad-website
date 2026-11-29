@@ -2303,15 +2303,6 @@ const DIM_ENGINE = {
     const activeTier = this.tierConfigs[this.user.tier];
     const discount = this.getSubscriptionDiscount();
 
-    const freeLockBanner = document.getElementById('free-tier-lock-banner');
-    if (freeLockBanner) {
-      if (!activeTier.canRedeem) {
-        freeLockBanner.classList.remove('hidden');
-      } else {
-        freeLockBanner.classList.add('hidden');
-      }
-    }
-
     document.querySelectorAll('.user-tier-badge').forEach((el) => {
       el.textContent = `${activeTier.name} (${activeTier.multiplier}x Yield)`;
     });
@@ -2396,6 +2387,7 @@ DIM_ENGINE.syncFromServer = async function syncFromServer() {
       localStorage.setItem('dimad_last_login_points', String(this.user.totalDimBalance));
     } catch (e) { /* ignore */ }
     this.updateUI();
+    void window.DIM_POINT_HISTORY?.refresh?.();
     return true;
   } catch (err) {
     console.warn('[DIM] wallet sync failed', err);
@@ -2403,12 +2395,125 @@ DIM_ENGINE.syncFromServer = async function syncFromServer() {
   }
 };
 
+const DIM_POINT_HISTORY = {
+  previewLimit: 10,
+  fullLimit: 50,
+  showingAll: false,
+  items: [],
+
+  escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  },
+
+  labelFor(row) {
+    const reason = String(row.reason || '').trim();
+    if (reason) return reason;
+    const type = String(row.type || '').toUpperCase();
+    if (type === 'DEPOSIT' || type === 'ADJUSTMENT') return 'Manual point deposit';
+    if (type === 'CLOCK_IN') return 'Verified Focus Hours';
+    if (type === 'MILESTONE') return 'Streak Milestone';
+    if (type === 'SPEND') return 'Spend';
+    if (type === 'REFUND') return 'Refund';
+    if (type === 'REVERSAL') return 'Reversal';
+    return type || 'Point update';
+  },
+
+  subtitleFor(row) {
+    const type = String(row.type || '').toUpperCase();
+    if (type === 'DEPOSIT' || type === 'ADJUSTMENT') return 'Manual deposit';
+    if (type === 'CLOCK_IN') return 'Focus earnings';
+    if (type === 'MILESTONE') return 'Milestone reward';
+    return type ? type.replace(/_/g, ' ') : 'Ledger entry';
+  },
+
+  iconFor(row) {
+    const type = String(row.type || '').toUpperCase();
+    if (type === 'DEPOSIT' || type === 'ADJUSTMENT') return '🪙';
+    if (type === 'CLOCK_IN') return '⏱️';
+    if (type === 'MILESTONE') return '🔥';
+    if (type === 'SPEND') return '✈️';
+    return '•';
+  },
+
+  async authHeaders() {
+    const auth = window.DIMAD_FIREBASE?.auth;
+    const user = auth?.currentUser;
+    let token = '';
+    if (user) token = await user.getIdToken(false);
+    else if (typeof resolveDimadIdToken === 'function') token = await resolveDimadIdToken();
+    if (!token) throw new Error('Sign in required');
+    return { Authorization: `Bearer ${token}` };
+  },
+
+  render() {
+    const root = document.getElementById('dim-point-history');
+    if (!root) return;
+    const limit = this.showingAll ? this.fullLimit : this.previewLimit;
+    const rows = (this.items || []).slice(0, limit);
+    if (!rows.length) {
+      root.innerHTML = '<p class="text-[11px] text-slate-500">No point history yet.</p>';
+      return;
+    }
+    root.innerHTML = rows
+      .map((row) => {
+        const amount = Number(row.amount) || 0;
+        const sign = amount > 0 ? '+' : '';
+        const amountClass = amount < 0 ? 'text-rose-300' : 'text-brand-gold';
+        return `<div class="flex justify-between items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="flex items-center space-x-3 min-w-0">
+            <span>${this.iconFor(row)}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-slate-200 truncate">${this.escapeHtml(this.labelFor(row))}</div>
+              <div class="text-[10px] text-slate-500 truncate">${this.escapeHtml(this.subtitleFor(row))}</div>
+            </div>
+          </div>
+          <span class="font-mono font-bold ${amountClass} whitespace-nowrap">${sign}${amount.toLocaleString()} DIM</span>
+        </div>`;
+      })
+      .join('');
+  },
+
+  async refresh() {
+    const root = document.getElementById('dim-point-history');
+    if (root && !(this.items || []).length) {
+      root.innerHTML = '<p class="text-[11px] text-slate-500">Loading point history…</p>';
+    }
+    try {
+      const headers = await this.authHeaders();
+      const limit = this.showingAll ? this.fullLimit : this.previewLimit;
+      const res = await fetch(`/api/dim/transactions?limit=${limit}`, { headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Failed to load history');
+      this.items = Array.isArray(data.items) ? data.items : [];
+      this.render();
+    } catch (err) {
+      if (root) {
+        root.innerHTML = `<p class="text-[11px] text-rose-300">${this.escapeHtml(err?.message || 'Failed to load history')}</p>`;
+      }
+    }
+  },
+
+  viewAll() {
+    this.showingAll = true;
+    void this.refresh();
+  }
+};
+window.DIM_POINT_HISTORY = DIM_POINT_HISTORY;
+
 window.DIM_ENGINE = DIM_ENGINE;
 if (typeof window !== 'undefined') {
   window.addEventListener('dimad:auth-ready', () => {
     void DIM_ENGINE.syncFromServer?.();
+    void DIM_POINT_HISTORY.refresh();
   });
-  setTimeout(() => void DIM_ENGINE.syncFromServer?.(), 1500);
+  setTimeout(() => {
+    void DIM_ENGINE.syncFromServer?.();
+    void DIM_POINT_HISTORY.refresh();
+  }, 1500);
 }
 
 const DIMAD_THEME = {
@@ -2541,6 +2646,65 @@ function openSettingsVaultNav(defaultTab) {
   switchVaultTab(tab);
 }
 
+function closeHeaderAccountMenu() {
+  const menu = document.getElementById('header-account-menu');
+  const btn = document.getElementById('header-account-btn');
+  if (menu) menu.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleHeaderAccountMenu(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  const menu = document.getElementById('header-account-menu');
+  const btn = document.getElementById('header-account-btn');
+  if (!menu || !btn) return;
+  const open = menu.classList.contains('hidden');
+  menu.classList.toggle('hidden', !open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function openProfileFromHeader() {
+  closeHeaderAccountMenu();
+  openSettingsVaultNav('profile');
+}
+
+async function dimadLogout() {
+  closeHeaderAccountMenu();
+  try {
+    const auth = window.DIMAD_FIREBASE?.auth;
+    if (auth?.signOut) await auth.signOut();
+  } catch (err) {
+    console.warn('[dimadLogout] Firebase signOut failed', err);
+  }
+  try {
+    localStorage.removeItem('dimad_user');
+    localStorage.removeItem('dimad_fb_token');
+    localStorage.removeItem('dimad_aurinko');
+    document.cookie = 'dimad_fb_token=; Path=/; Max-Age=0; SameSite=Lax';
+    sessionStorage.removeItem('aurinko_connected');
+  } catch (err) { /* ignore */ }
+  window.location.replace('/login.html');
+}
+
+if (typeof window !== 'undefined' && !window.__dimadHeaderAccountBound) {
+  window.__dimadHeaderAccountBound = true;
+  document.addEventListener('click', (event) => {
+    const root = document.getElementById('header-account-menu-root');
+    if (!root || root.contains(event.target)) return;
+    closeHeaderAccountMenu();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeHeaderAccountMenu();
+  });
+}
+window.toggleHeaderAccountMenu = toggleHeaderAccountMenu;
+window.openProfileFromHeader = openProfileFromHeader;
+window.dimadLogout = dimadLogout;
+window.closeHeaderAccountMenu = closeHeaderAccountMenu;
+
 function closeSettingsVaultNav() {
   const panel = document.getElementById('settings-vault-panel');
   if (!panel) return;
@@ -2567,6 +2731,7 @@ function switchVaultTab(tabName) {
   if (tabName === 'subscription' && typeof DIMAD_AI_USAGE !== 'undefined') DIMAD_AI_USAGE.paint();
   if (tabName === 'appearance' && window.DIMAD_THEME) DIMAD_THEME.syncAppearanceUI();
   if (tabName === 'admin' && window.DIM_ADMIN) void DIM_ADMIN.onShow();
+  if (tabName === 'dim-wallet' && window.DIM_POINT_HISTORY) void DIM_POINT_HISTORY.refresh();
 }
 
 /** Staff admin tools in Settings vault — uses logged-in Firebase session. */
