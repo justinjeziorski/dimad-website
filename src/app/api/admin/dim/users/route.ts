@@ -1,9 +1,9 @@
 import { NextRequest } from "next/server";
-import { getAuth } from "firebase-admin/auth";
-import { getAdminApp, getAdminDb } from "@/lib/firebase/admin";
+import { getAdminDb } from "@/lib/firebase/admin";
 import { requireDimAdmin } from "@/lib/dim/admin-auth";
 import { jsonDimError } from "@/lib/dim/errors";
 import { dimWalletRef, dimMembershipRef } from "@/lib/dim/paths";
+import { getAuthUserByEmail, getAuthUserByUid } from "@/lib/firebase/auth-admin-rest";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,20 +15,22 @@ export async function GET(req: NextRequest) {
     if (!q) return Response.json({ ok: true, users: [] });
 
     let uid = q;
+    let email: string | null = null;
+
     if (q.includes("@")) {
-      try {
-        const user = await getAuth(getAdminApp()).getUserByEmail(q);
-        uid = user.uid;
-      } catch {
-        return Response.json({ ok: true, users: [] });
-      }
+      const user = await getAuthUserByEmail(q);
+      if (!user?.localId) return Response.json({ ok: true, users: [] });
+      uid = user.localId;
+      email = user.email || q;
+    } else {
+      const user = await getAuthUserByUid(uid).catch(() => null);
+      email = user?.email || null;
     }
 
     const db = getAdminDb();
-    const [wallet, membership, authUser] = await Promise.all([
+    const [wallet, membership] = await Promise.all([
       dimWalletRef(db, uid).get(),
-      dimMembershipRef(db, uid).get(),
-      getAuth(getAdminApp()).getUser(uid).catch(() => null)
+      dimMembershipRef(db, uid).get()
     ]);
 
     return Response.json({
@@ -36,7 +38,7 @@ export async function GET(req: NextRequest) {
       users: [
         {
           uid,
-          email: authUser?.email || null,
+          email,
           wallet: wallet.data() || null,
           membership: membership.data() || null
         }

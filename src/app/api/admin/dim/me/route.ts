@@ -1,24 +1,22 @@
 import { NextRequest } from "next/server";
-import { getAuth } from "firebase-admin/auth";
 import { requireFirebaseUser } from "@/lib/auth/session";
-import { getAdminApp } from "@/lib/firebase/admin";
+import { claimsFromVerifiedIdToken, isDimStaff } from "@/lib/dim/admin-auth";
 import { DimError, jsonDimError } from "@/lib/dim/errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Soft check: signed-in user + whether custom claim admin:true is set. */
+/** Soft check: signed-in user + admin claim / staff mailbox from verified ID token. */
 export async function GET(req: NextRequest) {
   try {
     const auth = await requireFirebaseUser(req);
     if ("error" in auth) throw new DimError("UNAUTHENTICATED", "Sign in required", 401);
-    const user = await getAuth(getAdminApp()).getUser(auth.uid);
-    const isAdmin = Boolean(user.customClaims?.admin);
+    const claims = claimsFromVerifiedIdToken(auth.idToken);
     return Response.json({
       ok: true,
-      isAdmin,
+      isAdmin: isDimStaff(claims),
       uid: auth.uid,
-      email: user.email || null
+      email: claims.email || null
     });
   } catch (err) {
     return jsonDimError(err);
