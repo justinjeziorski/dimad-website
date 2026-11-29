@@ -2826,7 +2826,7 @@ const DIM_ADMIN = {
       const headers = await this.authHeaders(false);
       const res = await fetch(`/api/admin/dim/users?query=${encodeURIComponent(q)}`, { headers });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || data.error || 'Search failed');
+      if (!res.ok) throw new Error(data.message || data.error || `Search failed (${res.status})`);
       const user = (data.users || [])[0];
       if (!user) {
         document.getElementById('dim-admin-result').innerHTML =
@@ -2879,7 +2879,7 @@ const DIM_ADMIN = {
         headers
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || data.error || 'Reconcile failed');
+      if (!res.ok) throw new Error(data.message || data.error || `Reconcile failed (${res.status})`);
       const root = document.getElementById('dim-admin-result');
       if (root) {
         root.innerHTML = `<pre class="text-[10px] font-mono text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-4 overflow-auto max-h-80">${this.escapeHtml(JSON.stringify(data, null, 2))}</pre>`;
