@@ -2519,7 +2519,12 @@ function openSettingsVaultNav(defaultTab) {
   panel.classList.remove('hidden');
   panel.classList.add('flex');
   DIM_ENGINE.updateUI();
-  switchVaultTab(defaultTab || 'dim-wallet');
+  void DIM_ADMIN?.refreshAccess?.();
+  let tab = defaultTab || 'dim-wallet';
+  try {
+    if (!defaultTab && String(location.hash || '') === '#settings-admin') tab = 'admin';
+  } catch (err) { /* ignore */ }
+  switchVaultTab(tab);
 }
 
 function closeSettingsVaultNav() {
@@ -2547,6 +2552,301 @@ function switchVaultTab(tabName) {
   }
   if (tabName === 'subscription' && typeof DIMAD_AI_USAGE !== 'undefined') DIMAD_AI_USAGE.paint();
   if (tabName === 'appearance' && window.DIMAD_THEME) DIMAD_THEME.syncAppearanceUI();
+  if (tabName === 'admin' && window.DIM_ADMIN) void DIM_ADMIN.onShow();
+}
+
+/** Staff admin tools in Settings vault — uses logged-in Firebase session. */
+const DIM_ADMIN = {
+  isAdmin: false,
+  sessionEmail: null,
+  sessionUid: null,
+
+  async authHeaders(forceRefresh = false) {
+    const auth = window.DIMAD_FIREBASE?.auth;
+    const user = auth?.currentUser;
+    let token = '';
+    if (user) {
+      token = await user.getIdToken(Boolean(forceRefresh));
+    } else if (typeof resolveDimadIdToken === 'function') {
+      token = await resolveDimadIdToken();
+    }
+    if (!token) throw new Error('Sign in required');
+    if (typeof syncDimadFbTokenCookie === 'function') syncDimadFbTokenCookie(token);
+    return { Authorization: `Bearer ${token}` };
+  },
+
+  setNavVisible(on) {
+    const btn = document.getElementById('vault-admin-nav-btn');
+    if (!btn) return;
+    btn.classList.toggle('hidden', !on);
+  },
+
+  setError(msg) {
+    const el = document.getElementById('dim-admin-error');
+    if (!el) return;
+    if (!msg) {
+      el.classList.add('hidden');
+      el.textContent = '';
+      return;
+    }
+    el.classList.remove('hidden');
+    el.textContent = msg;
+  },
+
+  async refreshAccess() {
+    try {
+      const headers = await this.authHeaders(true);
+      const res = await fetch('/api/admin/dim/me', { headers });
+      const data = await res.json().catch(() => ({}));
+      this.isAdmin = Boolean(res.ok && data.isAdmin);
+      this.sessionEmail = data.email || null;
+      this.sessionUid = data.uid || null;
+      this.setNavVisible(this.isAdmin);
+      const label = document.getElementById('dim-admin-session-label');
+      if (label && this.isAdmin) {
+        label.textContent = `Session · ${this.sessionEmail || this.sessionUid || 'admin'}`;
+      }
+      return this.isAdmin;
+    } catch (err) {
+      this.isAdmin = false;
+      this.setNavVisible(false);
+      return false;
+    }
+  },
+
+  async onShow() {
+    this.setError('');
+    const ok = await this.refreshAccess();
+    if (!ok) {
+      this.setError('Admin access required. Sign in with a staff account.');
+      this.setNavVisible(false);
+      switchVaultTab('settings');
+    }
+  },
+
+  escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  },
+
+  renderUser(user) {
+    const root = document.getElementById('dim-admin-result');
+    if (!root || !user) return;
+    this._lastUser = user;
+    const wallet = user.wallet || {};
+    const membership = user.membership || {};
+    const balance = Number(wallet.dimBalance) || 0;
+    const earned = Number(wallet.lifetimeEarned) || 0;
+    const spent = Number(wallet.lifetimeSpent) || 0;
+    const uid = this.escapeHtml(user.uid);
+    root.innerHTML = `
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-sm font-bold text-white">${this.escapeHtml(user.email || 'No email')}</p>
+            <p class="text-[10px] font-mono text-slate-500 mt-1">${uid}</p>
+          </div>
+          <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-1 rounded-lg border border-amber-500/30 text-amber-300 bg-amber-500/10">
+            ${this.escapeHtml(membership.status || 'none')} · ${this.escapeHtml(membership.tierKey || 'free')}
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[9px] uppercase tracking-wider text-slate-500">Balance</div>
+            <div class="text-sm font-mono font-bold text-brand-gold mt-1">${balance.toLocaleString()} DIM</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[9px] uppercase tracking-wider text-slate-500">Lifetime earned</div>
+            <div class="text-sm font-mono font-bold text-slate-200 mt-1">${earned.toLocaleString()}</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[9px] uppercase tracking-wider text-slate-500">Lifetime spent</div>
+            <div class="text-sm font-mono font-bold text-slate-200 mt-1">${spent.toLocaleString()}</div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-700/80 bg-slate-950/70 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold text-white">Adjust DIM balance</h4>
+            <span class="text-[9px] font-mono text-slate-500 uppercase">Admin only · audited</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="dim-admin-adjust-amount" type="number" step="1" min="1" placeholder="Amount (DIM)"
+              class="sm:w-36 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-amber-400/50" />
+            <input id="dim-admin-adjust-reason" type="text" placeholder="Reason (required)"
+              class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-amber-400/50" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="DIM_ADMIN.adjustPoints('${uid}', 1)"
+              class="px-3.5 py-2 rounded-xl bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold transition">
+              + Add DIM
+            </button>
+            <button type="button" onclick="DIM_ADMIN.adjustPoints('${uid}', -1)"
+              class="px-3.5 py-2 rounded-xl bg-rose-500/90 hover:bg-rose-400 text-slate-950 text-[11px] font-bold transition">
+              − Remove DIM
+            </button>
+          </div>
+          <p id="dim-admin-adjust-status" class="text-[10px] text-slate-500"></p>
+        </div>
+
+        <button type="button" onclick="DIM_ADMIN.loadLedger('${uid}')"
+          class="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2">
+          Load ledger
+        </button>
+        <div id="dim-admin-ledger" class="space-y-2"></div>
+      </div>`;
+  },
+
+  async refreshUser(uid) {
+    const headers = await this.authHeaders(false);
+    const res = await fetch(`/api/admin/dim/users?query=${encodeURIComponent(uid)}`, { headers });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || data.error || 'Refresh failed');
+    const user = (data.users || [])[0];
+    if (!user) throw new Error('User not found after adjust');
+    this.renderUser(user);
+    return user;
+  },
+
+  async adjustPoints(uid, sign) {
+    this.setError('');
+    const status = document.getElementById('dim-admin-adjust-status');
+    const amountEl = document.getElementById('dim-admin-adjust-amount');
+    const reasonEl = document.getElementById('dim-admin-adjust-reason');
+    const rawAmount = Math.abs(Math.trunc(Number(amountEl?.value)));
+    const reason = String(reasonEl?.value || '').trim();
+    if (!Number.isSafeInteger(rawAmount) || rawAmount <= 0) {
+      this.setError('Enter a whole-number DIM amount greater than 0');
+      return;
+    }
+    if (!reason) {
+      this.setError('Reason is required for balance adjustments');
+      return;
+    }
+    const amount = sign < 0 ? -rawAmount : rawAmount;
+    const label = amount > 0 ? `Add ${rawAmount.toLocaleString()} DIM` : `Remove ${rawAmount.toLocaleString()} DIM`;
+    if (!window.confirm(`${label} for this user?\n\nReason: ${reason}`)) return;
+
+    if (status) status.textContent = 'Applying adjustment…';
+    try {
+      const headers = {
+        ...(await this.authHeaders(false)),
+        'Content-Type': 'application/json'
+      };
+      const idempotencyKey = `admin-adjust:${uid}:${Date.now()}:${amount}:${Math.random().toString(36).slice(2, 8)}`;
+      const res = await fetch(`/api/admin/dim/users/${encodeURIComponent(uid)}/adjust`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ amount, reason, idempotencyKey })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Adjust failed');
+      await this.refreshUser(uid);
+      const nextStatus = document.getElementById('dim-admin-adjust-status');
+      if (nextStatus) {
+        const applied = Number(data.result?.amount) || amount;
+        nextStatus.textContent = `Applied ${applied > 0 ? '+' : ''}${applied.toLocaleString()} DIM · ledger updated`;
+      }
+      void this.loadLedger(uid);
+    } catch (err) {
+      this.setError(err?.message || 'Adjust failed');
+      if (status) status.textContent = '';
+    }
+  },
+
+  async search() {
+    this.setError('');
+    const input = document.getElementById('dim-admin-query');
+    const q = String(input?.value || '').trim();
+    if (!q) {
+      this.setError('Enter an email or uid');
+      return;
+    }
+    try {
+      const headers = await this.authHeaders(false);
+      const res = await fetch(`/api/admin/dim/users?query=${encodeURIComponent(q)}`, { headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Search failed');
+      const user = (data.users || [])[0];
+      if (!user) {
+        document.getElementById('dim-admin-result').innerHTML =
+          '<p class="text-xs text-slate-500">No user found.</p>';
+        return;
+      }
+      this.renderUser(user);
+    } catch (err) {
+      this.setError(err?.message || 'Search failed');
+    }
+  },
+
+  async loadLedger(uid) {
+    this.setError('');
+    const box = document.getElementById('dim-admin-ledger');
+    if (box) box.innerHTML = '<p class="text-[11px] text-slate-500">Loading ledger…</p>';
+    try {
+      const headers = await this.authHeaders(false);
+      const res = await fetch(`/api/admin/dim/users/${encodeURIComponent(uid)}/ledger`, { headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Ledger failed');
+      const items = data.items || [];
+      if (!box) return;
+      if (!items.length) {
+        box.innerHTML = '<p class="text-[11px] text-slate-500">No ledger entries.</p>';
+        return;
+      }
+      box.innerHTML = items
+        .slice(0, 25)
+        .map((row) => {
+          const amount = Number(row.amount) || 0;
+          const sign = amount > 0 ? '+' : '';
+          return `<div class="flex items-center justify-between gap-3 text-[11px] font-mono border border-slate-800 rounded-lg px-3 py-2 bg-slate-950/80">
+            <span class="text-slate-400 truncate">${this.escapeHtml(row.type || '')} · ${this.escapeHtml(row.reason || '')}</span>
+            <span class="${amount < 0 ? 'text-rose-300' : 'text-emerald-300'}">${sign}${amount.toLocaleString()}</span>
+          </div>`;
+        })
+        .join('');
+    } catch (err) {
+      this.setError(err?.message || 'Ledger failed');
+    }
+  },
+
+  async runReconcile() {
+    this.setError('');
+    try {
+      const headers = await this.authHeaders(false);
+      const res = await fetch('/api/admin/dim/reconciliation/run', {
+        method: 'POST',
+        headers
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Reconcile failed');
+      const root = document.getElementById('dim-admin-result');
+      if (root) {
+        root.innerHTML = `<pre class="text-[10px] font-mono text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-4 overflow-auto max-h-80">${this.escapeHtml(JSON.stringify(data, null, 2))}</pre>`;
+      }
+    } catch (err) {
+      this.setError(err?.message || 'Reconcile failed');
+    }
+  }
+};
+window.DIM_ADMIN = DIM_ADMIN;
+
+// Reveal Admin tab when a staff session is present
+if (typeof window !== 'undefined') {
+  window.addEventListener('dimad:auth-ready', () => {
+    void DIM_ADMIN.refreshAccess();
+  });
+  setTimeout(() => void DIM_ADMIN.refreshAccess(), 1800);
+  window.addEventListener('DOMContentLoaded', () => {
+    try {
+      if (String(location.hash || '') === '#settings-admin') {
+        setTimeout(() => openSettingsVaultNav('admin'), 600);
+      }
+    } catch (err) { /* ignore */ }
+  });
 }
 
 const DIMAD_INTEGRATIONS = {

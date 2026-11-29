@@ -1271,6 +1271,19 @@
       <button type="button" onclick="switchVaultTab('settings')" class="vault-tab-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition" data-tab="settings">
         <span>⚙️</span> <span>Settings</span>
       </button>
+
+      <button
+        type="button"
+        id="vault-admin-nav-btn"
+        onclick="switchVaultTab('admin')"
+        class="vault-tab-btn hidden w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition"
+        data-tab="admin"
+      >
+        <div class="flex items-center space-x-3">
+          <span>🛡️</span> <span>Admin</span>
+        </div>
+        <span class="text-[9px] font-mono uppercase tracking-wider bg-rose-500/15 text-rose-300 border border-rose-500/30 px-1.5 py-0.5 rounded">Staff</span>
+      </button>
     </nav>
   </aside>
 
@@ -1539,6 +1552,43 @@
       <button type="button" onclick="switchVaultTab('appearance')" class="mt-4 text-xs font-semibold px-3 py-2 rounded-xl border border-gold-soft text-brand-gold hover:bg-brand-gold/10 transition">
         Open Appearance
       </button>
+    </div>
+
+    <div id="vault-tab-admin" class="vault-tab-content hidden space-y-6 max-w-3xl">
+      <div>
+        <h2 class="text-xl font-bold text-white">DIM Admin</h2>
+        <p class="text-xs text-slate-400 mt-1">
+          Signed in as staff. Look up users by email or uid — uses your dashboard session (no token paste).
+        </p>
+        <p id="dim-admin-session-label" class="text-[10px] font-mono text-slate-500 mt-2"></p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input
+          id="dim-admin-query"
+          type="text"
+          placeholder="email or uid"
+          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-amber-400/50"
+          onkeydown="if(event.key==='Enter') DIM_ADMIN.search()"
+        />
+        <button
+          type="button"
+          onclick="DIM_ADMIN.search()"
+          class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition"
+        >
+          Search
+        </button>
+        <button
+          type="button"
+          onclick="DIM_ADMIN.runReconcile()"
+          class="px-4 py-2.5 rounded-xl border border-slate-600 text-slate-200 hover:border-amber-400/40 text-xs font-semibold transition"
+        >
+          Run reconcile
+        </button>
+      </div>
+
+      <p id="dim-admin-error" class="hidden text-xs text-rose-400"></p>
+      <div id="dim-admin-result" class="space-y-4"></div>
     </div>
 
   </main>
