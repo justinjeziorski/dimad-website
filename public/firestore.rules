@@ -21,6 +21,12 @@ service cloud.firestore {
       match /accountability_goals/{goalId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
+      match /financial_ledger/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /platform_cache/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
       match /focus/{docId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
@@ -35,6 +41,54 @@ service cloud.firestore {
           && request.auth.uid == userId
           && (integrationId == "stripe" || integrationId == "shopify" || integrationId == "lemon" || integrationId == "gumroad" || integrationId == "patreon" || integrationId == "mailerlite" || integrationId == "youtube" || integrationId == "x" || integrationId == "plaid");
       }
+
+      // DIM economy — client read-only; all writes via Admin SDK
+      match /dim/{docId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
+      match /dimTransactions/{txnId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
+      match /clockSessions/{sessionId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
+      match /clockDays/{dateId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
+      match /clockMonths/{monthId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
+      match /milestoneClaims/{milestoneKey} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
+    }
+
+    match /dimConfig/{docId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /dimTiers/{tierKey} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /dimMilestones/{milestoneKey} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /adminAuditLog/{id} {
+      allow read, write: if false;
+    }
+    match /reconciliationRuns/{id} {
+      allow read, write: if false;
+    }
+    match /stripeEvents/{id} {
+      allow read, write: if false;
     }
   }
 }

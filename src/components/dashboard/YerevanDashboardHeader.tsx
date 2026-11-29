@@ -40,7 +40,7 @@ import type { CityClockRow, CityQuote } from "@/hooks/useCityDashboardState";
 import { getLocalGreeting } from "@/lib/city/localGreeting";
 import { COUNTRY_TOOLKIT_LIST } from "@/data/city-toolkit/countries";
 import {
-  flagEmojiFromIso2,
+  flagSvgUrlFromIso2,
   isCountryToolkitFallback,
   parseToolkitHello,
   resolveCountryToolkit,
@@ -341,7 +341,7 @@ export default function YerevanDashboardHeader({
     ? effectiveCountry || liveCountryLabel
     : toolkit.country;
   const placeBadge = countryLabel ? `${greetingCity}, ${countryLabel}` : greetingCity;
-  const countryFlag = flagEmojiFromIso2(toolkit.iso2);
+  const countryFlagSrc = flagSvgUrlFromIso2(toolkit.iso2);
   const logisticsTiles = buildLogisticsTiles(toolkit);
   const emergencyTel = toolkit.emergencyNumber.replace(/[^\d+]/g, "") || toolkit.emergencyNumber;
 
@@ -435,19 +435,23 @@ export default function YerevanDashboardHeader({
                 onClick={onOpenCityGuide}
                 className="inline-flex items-center gap-1.5 w-fit px-2.5 py-0.5 rounded-full bg-slate-950/60 backdrop-blur-md border border-white/10 hover:border-amber-400/40 transition"
               >
-                {countryFlag ? (
-                  <span
+                {countryFlagSrc ? (
+                  <img
+                    src={countryFlagSrc}
+                    alt=""
                     aria-hidden="true"
+                    width={16}
+                    height={12}
                     style={{
-                      fontSize: 12,
-                      lineHeight: 1,
+                      width: 16,
+                      height: 12,
+                      objectFit: "cover",
+                      borderRadius: 2,
                       flexShrink: 0,
-                      display: "inline-flex",
-                      alignItems: "center"
+                      display: "block",
+                      boxShadow: "0 0 0 1px rgba(255,255,255,0.18)"
                     }}
-                  >
-                    {countryFlag}
-                  </span>
+                  />
                 ) : null}
                 <span className="text-[10px] font-semibold tracking-wider uppercase text-slate-200 leading-none py-0.5">
                   {placeBadge}

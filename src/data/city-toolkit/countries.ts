@@ -1,7 +1,7 @@
 export interface CountryToolkitEntry {
   id: number;
   country: string;
-  /** ISO 3166-1 alpha-2 for flag emoji / assets */
+  /** ISO 3166-1 alpha-2 for SVG flag assets under /public/flags/{iso2}.svg */
   iso2: string;
   type: "Country" | "Territory";
   nationalLanguage: string;

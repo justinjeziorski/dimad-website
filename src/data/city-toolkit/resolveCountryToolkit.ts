@@ -55,12 +55,28 @@ export const FALLBACK_COUNTRY_TOOLKIT: CountryToolkitEntry = {
   airalo: false
 };
 
-/** Convert ISO 3166-1 alpha-2 to a regional-indicator flag emoji. */
-export function flagEmojiFromIso2(iso2?: string | null): string {
+/** Normalize ISO 3166-1 alpha-2; empty when invalid. */
+export function normalizeIso2(iso2?: string | null): string {
   const code = String(iso2 ?? "")
     .trim()
     .toUpperCase();
-  if (!/^[A-Z]{2}$/.test(code)) return "";
+  return /^[A-Z]{2}$/.test(code) ? code : "";
+}
+
+/**
+ * Local SVG flag path for an ISO 3166-1 alpha-2 code.
+ * Assets live in /public/flags/{iso2}.svg (lowercase).
+ */
+export function flagSvgUrlFromIso2(iso2?: string | null): string {
+  const code = normalizeIso2(iso2);
+  if (!code) return "";
+  return `/flags/${code.toLowerCase()}.svg`;
+}
+
+/** @deprecated Prefer flagSvgUrlFromIso2 — emoji flags fail on many Windows fonts. */
+export function flagEmojiFromIso2(iso2?: string | null): string {
+  const code = normalizeIso2(iso2);
+  if (!code) return "";
   const A = 0x1f1e6;
   return String.fromCodePoint(
     A + (code.charCodeAt(0) - 65),

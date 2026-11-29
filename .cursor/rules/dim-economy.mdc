@@ -1,0 +1,19 @@
+---
+description: DIM point economy invariants (wallet, ledger, clock-in, milestones, membership)
+globs: src/lib/dim/**,src/config/dim-defaults.ts,src/app/api/dim/**,src/app/api/admin/dim/**,src/app/api/stripe/**,src/app/api/cron/**,src/app/api/membership/**
+alwaysApply: false
+---
+
+# DIM economy invariants
+
+- DIM amounts are integers only (`Number.isSafeInteger`). No floats. **$1.00 = 1,600 DIM** (1 cent = 16 DIM; `dimToCents = floor(dim / 16)`).
+- Only `wallet-service.ts` may write `dimBalance`, `lifetimeEarned`, `lifetimeSpent` or create ledger docs. Never update or delete a ledger doc.
+- Every point-changing operation needs an idempotency key, used as the ledger doc ID. A replay is a no-op that returns the original result.
+- All DIM writes happen server-side with the Firebase Admin SDK in a Firestore transaction (reads first, then writes). Clients never write DIM data.
+- User identity comes from the verified Firebase ID token, never from request bodies. Never trust client timestamps.
+- Spend must be atomic and can never produce a negative balance. Reversals floor at zero.
+- Clock-in: 16 hours per day (57,600 seconds) per local date, split sessions at local midnight (DST-safe), monthly cap = days in month × 57,600. Session time never counts past `lastFocusedAt + 60` minutes. Rate is snapshotted at clock-in. Payout = `floor(creditedSeconds × ratePerHour / 3600)`, once per session.
+- Milestones are fixed amounts, never multiplied by tier, and awarded at most once per user.
+- Tier prices, deposits, multipliers, wallet limits and milestone values live in Firestore config (seeded from `src/config/dim-defaults.ts`), never hardcoded in business logic.
+- Cron and webhook routes verify their secrets. Admin routes verify the admin custom claim.
+- Do not add features outside the DIM spec. Record ambiguities in `DIM_DECISIONS.md`.

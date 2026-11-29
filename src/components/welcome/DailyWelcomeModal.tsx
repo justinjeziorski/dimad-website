@@ -503,7 +503,7 @@ export function DailyWelcomeModal({
                     from={rollFrom}
                     delayMs={700}
                     durationMs={1800}
-                    suffix=" $DIM"
+                    suffix=" DIM"
                   />
                 </div>
               </div>

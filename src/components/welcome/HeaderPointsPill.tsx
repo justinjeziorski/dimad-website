@@ -5,7 +5,7 @@ import { AnimatedPoints } from "@/components/welcome/AnimatedPoints";
 import { readCurrentPoints } from "@/lib/welcome/pointsSnapshot";
 
 /**
- * Animated $DIM balance for the glass header momentum pill.
+ * Animated DIM balance for the glass header momentum pill.
  * Listens for `dimad:points-changed` so mint/clock-in updates roll live.
  */
 export function HeaderPointsPill() {
@@ -42,7 +42,7 @@ export function HeaderPointsPill() {
       from={from}
       delayMs={80}
       durationMs={650}
-      suffix=" $DIM"
+      suffix=" DIM"
       compact
     />
   );

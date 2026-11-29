@@ -1995,11 +1995,15 @@ function closeDimDriveNav() {
 }
 
 function resolveDimTier() {
-  const raw = String(localStorage.getItem('dimad_tier') || 'PRO').toUpperCase();
-  if (raw === 'FREE' || raw === 'EXPLORE' || raw === 'PRO' || raw === 'EXECUTIVE') return raw;
-  if (raw === 'PROFESSIONAL' || raw === 'PREMIUM') return 'PRO';
-  if (raw === 'VIP' || raw === 'UNLIMITED' || raw === 'VIP UNLIMITED' || raw === 'VIP_UNLIMITED') return 'EXECUTIVE';
-  return 'PRO';
+  // Canonical keys: FREE | LAUNCH | PREMIUM | SOVEREIGN (legacy aliases kept)
+  const raw = String(localStorage.getItem('dimad_tier') || 'FREE').toUpperCase();
+  if (raw === 'FREE' || raw === 'NONE') return 'FREE';
+  if (raw === 'LAUNCH' || raw === 'EXPLORE') return 'LAUNCH';
+  if (raw === 'PREMIUM' || raw === 'PRO' || raw === 'PROFESSIONAL') return 'PREMIUM';
+  if (raw === 'SOVEREIGN' || raw === 'EXECUTIVE' || raw === 'VIP' || raw === 'UNLIMITED' || raw === 'VIP UNLIMITED' || raw === 'VIP_UNLIMITED') {
+    return 'SOVEREIGN';
+  }
+  return 'FREE';
 }
 
 function loadAiQuota() {
@@ -2130,19 +2134,25 @@ const DIMAD_AI_USAGE = {
 };
 window.DIMAD_AI_USAGE = DIMAD_AI_USAGE;
 
-// DIMAD OS: $DIM ECONOMICS — 16,000 $DIM = $10.00 USD ($1 $DIM = $0.000625)
+// DIMAD OS: dimad Points ECONOMICS — source of truth: src/config/dim-defaults.ts (+ Firestore)
+// Peg: 1,600 DIM = $1.00 USD. Hourly = baseDimPerHour (4) × multiplier.
 const DIM_ENGINE = {
   peg: {
     tokensPerDollar: 1600
   },
 
+  /** Mirrors src/config/dim-defaults.ts — edit that file + re-seed Firestore for production. */
   tierConfigs: {
     FREE: {
-      name: 'Free Account',
+      name: 'Free (no plan)',
       price: 0,
-      multiplier: 1.00,
+      priceUsdCents: 0,
+      multiplier: 1,
+      baseDimPerHour: 4,
+      hourlyRate: 4,
       canRedeem: false,
       monthlyDeposit: 0,
+      walletLimit: 100000,
       maxDiscountCapUsd: 0,
       maxDiscountCapDim: 0,
       aiModelTier: 'Gemini Flash',
@@ -2150,39 +2160,51 @@ const DIM_ENGINE = {
       aiLimitMax: 50,
       aiFallbackModel: null
     },
-    EXPLORE: {
-      name: 'Explore Tier ($9/mo)',
+    LAUNCH: {
+      name: 'Launch ($9/mo)',
       price: 9,
-      multiplier: 1.00,
+      priceUsdCents: 900,
+      multiplier: 1,
+      baseDimPerHour: 4,
+      hourlyRate: 4,
       canRedeem: true,
-      monthlyDeposit: 1500,
-      maxDiscountCapUsd: 4.50,
+      monthlyDeposit: 1000,
+      walletLimit: 100000,
+      maxDiscountCapUsd: 4.5,
       maxDiscountCapDim: 7200,
       aiModelTier: 'Standard Production Models',
       aiLimitType: 'weekly',
       aiLimitMax: 1000,
       aiFallbackModel: 'Gemini Flash'
     },
-    PRO: {
-      name: 'Premium Tier ($59/mo)',
-      price: 59,
-      multiplier: 1.15,
+    PREMIUM: {
+      name: 'Premium ($39/mo)',
+      price: 39,
+      priceUsdCents: 3900,
+      multiplier: 3,
+      baseDimPerHour: 4,
+      hourlyRate: 12,
       canRedeem: true,
       monthlyDeposit: 10000,
-      maxDiscountCapUsd: 29.50,
-      maxDiscountCapDim: 47200,
+      walletLimit: 500000,
+      maxDiscountCapUsd: 19.5,
+      maxDiscountCapDim: 31200,
       aiModelTier: 'UNLIMITED Standard AI',
       aiLimitType: 'unlimited',
       aiLimitMax: Infinity,
       aiFallbackModel: null
     },
-    EXECUTIVE: {
-      name: 'Unlimited VIP Tier ($199/mo)',
+    SOVEREIGN: {
+      name: 'Sovereign ($199/mo)',
       price: 199,
-      multiplier: 1.50,
+      priceUsdCents: 19900,
+      multiplier: 10,
+      baseDimPerHour: 4,
+      hourlyRate: 40,
       canRedeem: true,
       monthlyDeposit: 30000,
-      maxDiscountCapUsd: 99.50,
+      walletLimit: 1000000,
+      maxDiscountCapUsd: 99.5,
       maxDiscountCapDim: 159200,
       aiModelTier: 'UNLIMITED Deep Reasoning AI',
       aiLimitType: 'unlimited',
@@ -2195,8 +2217,8 @@ const DIM_ENGINE = {
     tier: resolveDimTier(),
     streakDays: 0,
     restShields: 2,
-    loggedFocusHours: 45,
-    totalDimBalance: 18400
+    loggedFocusHours: 0,
+    totalDimBalance: 0
   },
 
   userQuota: loadAiQuota(),
@@ -2220,7 +2242,7 @@ const DIM_ENGINE = {
     const activeTier = this.tierConfigs[this.user.tier];
     const finalAmount = Math.round(baseAmount * activeTier.multiplier);
     this.user.totalDimBalance += finalAmount;
-    console.log(`[DIM MINT] +${finalAmount} $DIM (${reason}) | Tier: ${activeTier.name} (${activeTier.multiplier}x)`);
+    console.log(`[DIM MINT] +${finalAmount} DIM (${reason}) | Tier: ${activeTier.name} (${activeTier.multiplier}x)`);
     this.updateUI();
     return finalAmount;
   },
@@ -2269,7 +2291,7 @@ const DIM_ENGINE = {
     }
     const cost = 2500;
     if (this.user.totalDimBalance < cost) {
-      alert('Insufficient $DIM balance. Required: 2,500 $DIM.');
+      alert('Insufficient DIM balance. Required: 2,500 DIM.');
       return;
     }
     this.user.totalDimBalance -= cost;
@@ -2293,7 +2315,7 @@ const DIM_ENGINE = {
     document.querySelectorAll('.user-tier-badge').forEach((el) => {
       el.textContent = `${activeTier.name} (${activeTier.multiplier}x Yield)`;
     });
-    const balanceLabel = `${this.user.totalDimBalance.toLocaleString()} $DIM`;
+    const balanceLabel = `${this.user.totalDimBalance.toLocaleString()} DIM`;
     document.querySelectorAll('.dim-balance-display').forEach((el) => {
       el.textContent = balanceLabel;
     });
@@ -2330,7 +2352,7 @@ const DIM_ENGINE = {
     const milestones = this.streakMilestones;
     const next = milestones.find((m) => m.days > days);
     const label = next
-      ? `Next Milestone: <strong class="text-slate-200">${next.days} Days</strong> · ${next.baseReward.toLocaleString()} $DIM · ${next.days - days} day${next.days - days === 1 ? '' : 's'} remaining`
+      ? `Next Milestone: <strong class="text-slate-200">${next.days} Days</strong> · ${next.baseReward.toLocaleString()} DIM · ${next.days - days} day${next.days - days === 1 ? '' : 's'} remaining`
       : '365 clock-in days complete — all year milestones claimed';
     document.querySelectorAll('[data-streak-badge]').forEach((el) => {
       el.textContent = `${days}d`;
@@ -2341,7 +2363,39 @@ const DIM_ENGINE = {
   }
 };
 
+/** Pull authoritative balance/tier from server wallet when signed in. */
+DIM_ENGINE.syncFromServer = async function syncFromServer() {
+  try {
+    const token =
+      (typeof resolveDimadIdToken === 'function' && (await resolveDimadIdToken())) ||
+      localStorage.getItem('dimad_fb_token') ||
+      '';
+    if (!token) return false;
+    const res = await fetch('/api/dim/wallet', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    const w = data?.wallet;
+    if (!w) return false;
+    const key = String(w.tierKey || 'free').toUpperCase();
+    if (this.tierConfigs[key]) this.user.tier = key;
+    this.user.totalDimBalance = Number(w.balance) || 0;
+    this.updateUI();
+    return true;
+  } catch (err) {
+    console.warn('[DIM] wallet sync failed', err);
+    return false;
+  }
+};
+
 window.DIM_ENGINE = DIM_ENGINE;
+if (typeof window !== 'undefined') {
+  window.addEventListener('dimad:auth-ready', () => {
+    void DIM_ENGINE.syncFromServer?.();
+  });
+  setTimeout(() => void DIM_ENGINE.syncFromServer?.(), 1500);
+}
 
 const DIMAD_THEME = {
   KEY: 'dimad_theme',
@@ -3197,7 +3251,7 @@ function loadAiChats() {
 
 function starterAiMessage(mode) {
   const starters = {
-    business: 'Here is your high-agency growth loop framework: Focus exclusively on high-value B2B creators, charge a premium VIP Unlimited subscription ($199/mo), and reward execution via our $DIM proof-of-work token.',
+    business: 'Here is your high-agency growth loop framework: Focus exclusively on high-value B2B creators, charge a premium VIP Unlimited subscription ($199/mo), and reward execution via our dimad Points.',
     creator: 'Ready to draft, outline, and ship. Tell me the asset: essay, hook, chapter, or brand system.',
     travel: 'Ready to plan the next node. Share dates, budget, and whether you need flights, stays, or a visa-safe onward ticket.'
   };
@@ -3791,17 +3845,17 @@ const DIMAD_GOALS = {
         ],
         monthly: [
           { id: 'm1', text: 'Convert 4 Explore trials into Premium seats.', done: false },
-          { id: 'm2', text: 'Hit 30 Clock-In days and lock the 2,000 $DIM milestone.', done: false },
+          { id: 'm2', text: 'Hit 30 Clock-In days and lock the 2,000 DIM milestone.', done: false },
           { id: 'm3', text: 'Run one revenue experiment with a written kill/scale call.', done: false }
         ],
         quarterly: [
-          { id: 'q1', text: 'Launch paid membership with redeemable $DIM perks.', done: false },
+          { id: 'q1', text: 'Launch paid membership with redeemable DIM perks.', done: false },
           { id: 'q2', text: 'Compress inbound-to-invoice to under 48 hours.', done: false },
           { id: 'q3', text: 'Staff inbox SLA and weekly reporting to a named owner.', done: false }
         ],
         yearly: [
           { id: 'y1', text: 'Reach 200 paying Premium operator seats.', done: false },
-          { id: 'y2', text: 'Clock in 365 days and claim the 12,000 $DIM year award.', done: false },
+          { id: 'y2', text: 'Clock in 365 days and claim the 12,000 DIM year award.', done: false },
           { id: 'y3', text: 'Make DIMAD the default execution OS for independent operators.', done: false }
         ],
         one_time: []
@@ -6445,12 +6499,12 @@ const FOCUS_LOG = {
     const earned = DIM_ENGINE.streakMilestones.reduce((sum, m) => sum + ((claimed.has(m.days) || days >= m.days) ? m.baseReward : 0), 0);
     if (hoursEl) hoursEl.textContent = `${days} / 365 days`;
     if (freqEl) freqEl.textContent = next
-      ? `Next ${next.days}d · ${next.baseReward.toLocaleString()} $DIM`
+      ? `Next ${next.days}d · ${next.baseReward.toLocaleString()} DIM`
       : 'Year complete';
     const rangeEl = document.getElementById('focus-log-range');
     if (rangeEl) rangeEl.textContent = `${this.fmtDate(start)} – ${this.fmtDate(end)}`;
     const earnedEl = document.getElementById('focus-log-earned');
-    if (earnedEl) earnedEl.textContent = `${earned.toLocaleString()} $DIM`;
+    if (earnedEl) earnedEl.textContent = `${earned.toLocaleString()} DIM`;
 
     this.ensureCursor(state);
     const bounds = this.periodBounds(state);
@@ -6500,7 +6554,7 @@ const FOCUS_LOG = {
       const dayFill = current ? '#F59E0B' : (light ? '#000000' : (on ? '#FDE68A' : '#94A3B8'));
       const dimFill = current ? '#D97706' : (light ? '#000000' : (on ? '#F59E0B' : '#64748B'));
       const weight = major ? '2.2' : mid ? '1.6' : '1.15';
-      const dimLabel = `${m.baseReward.toLocaleString()} $DIM`;
+      const dimLabel = `${m.baseReward.toLocaleString()} DIM`;
       const labelY = top ? y - 22 : y + barH + 16;
       const dimY = top ? y - 10 : y + barH + 28;
       return `<line x1="${x.toFixed(1)}" y1="${(y - above).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + barH + below).toFixed(1)}" stroke="${stroke}" stroke-width="${weight}" opacity="${on ? '0.95' : '0.55'}" stroke-linecap="round"/>
@@ -6559,7 +6613,7 @@ const FOCUS_LOG = {
       const current = days < m.days && !DIM_ENGINE.streakMilestones.some((other) => other.days > days && other.days < m.days);
       return `<div class="rounded-lg border px-2 py-1.5 text-center ${on ? 'border-emerald-500/40 bg-emerald-500/10' : current ? 'border-amber-500/40 bg-amber-500/10' : 'border-slate-800 bg-slate-950'}">
         <div class="text-[10px] font-black ${current ? 'text-amber-400' : on ? 'text-emerald-400' : 'text-slate-500'}">${m.days}d</div>
-        <div class="text-[9px] font-mono ${current ? 'text-amber-400' : on ? 'text-amber-400' : 'text-slate-500'}">${m.baseReward.toLocaleString()} $DIM</div>
+        <div class="text-[9px] font-mono ${current ? 'text-amber-400' : on ? 'text-amber-400' : 'text-slate-500'}">${m.baseReward.toLocaleString()} DIM</div>
       </div>`;
     }).join('');
   }
@@ -14301,7 +14355,7 @@ const CONCIERGE = {
         transfers: 'Private Executive Airport Transfer (Lisbon & Porto)'
       },
       messages: [
-        { id: 1, sender: 'system', text: 'Ticket created. 5,000 $DIM authorization held. Your agent Sarah is assigned (Guaranteed 6h SLA).', time: 'Nov 1, 09:00 AM' },
+        { id: 1, sender: 'system', text: 'Ticket created. 5,000 DIM authorization held. Your agent Sarah is assigned (Guaranteed 6h SLA).', time: 'Nov 1, 09:00 AM' },
         { id: 2, sender: 'user', text: 'Hi Sarah! Need a solid remote work setup in Santos or Chiado, plus flight outbound from JFK. Prefer United for the PQP points.', time: 'Nov 1, 09:15 AM' },
         { id: 3, sender: 'agent', text: "On it, Alexander! I've curated a 30-day stay with 500Mbps fiber wifi and secured business class space on UA64 using your 1K status for free seat upgrades.", time: 'Nov 1, 02:30 PM' },
         { id: 4, sender: 'agent', text: "Draft itinerary attached below for your review. Total execution cost: $4,250. Please click 'Approve Quote & Book' to finalize direct supplier charges.", time: 'Nov 1, 02:32 PM', isItineraryCard: true }
@@ -14673,7 +14727,7 @@ const CONCIERGE = {
     const fee = this.feeForTier(this.wizardData.speedTier);
     const dim = this.loadDim();
     if (dim < fee) {
-      alert(`Need ${fee.toLocaleString()} $DIM to authorize this ticket. Current balance: ${dim.toLocaleString()} $DIM.`);
+      alert(`Need ${fee.toLocaleString()} DIM to authorize this ticket. Current balance: ${dim.toLocaleString()} DIM.`);
       return;
     }
     const w = this.wizardData;
@@ -14704,7 +14758,7 @@ const CONCIERGE = {
         {
           id: 1,
           sender: 'system',
-          text: `Thank you for your ticket request. Your agent is currently being assigned and will respond as soon as they are assigned. Our guaranteed assignment time is 6 hours. (${fee.toLocaleString()} $DIM authorized).`,
+          text: `Thank you for your ticket request. Your agent is currently being assigned and will respond as soon as they are assigned. Our guaranteed assignment time is 6 hours. (${fee.toLocaleString()} DIM authorized).`,
           time: 'Just now'
         },
         {
@@ -14861,7 +14915,7 @@ const CONCIERGE = {
             </button>
             ${this.profileMenuOpen ? `<div class="absolute right-0 top-full mt-1 z-30 w-40 bg-slate-950 border border-slate-700 rounded-xl overflow-hidden shadow-xl" onclick="event.stopPropagation()">
               <button type="button" onclick="CONCIERGE.openTravelerProfile()" class="w-full text-left px-3 py-2 text-[10px] text-slate-200 hover:bg-brand-gold/15 hover:text-brand-gold">Profile</button>
-              <button type="button" onclick="CONCIERGE.openDimVault()" class="w-full text-left px-3 py-2 text-[10px] text-slate-200 hover:bg-brand-gold/15 hover:text-brand-gold border-t border-slate-800">$DIM Vault</button>
+              <button type="button" onclick="CONCIERGE.openDimVault()" class="w-full text-left px-3 py-2 text-[10px] text-slate-200 hover:bg-brand-gold/15 hover:text-brand-gold border-t border-slate-800">DIM Vault</button>
             </div>` : ''}
           </div>
           <div class="mb-4 p-2.5 rounded bg-brand-black/60 border border-brand-border">
@@ -14870,7 +14924,7 @@ const CONCIERGE = {
               <span class="bg-brand-gold/15 text-brand-gold px-1.5 py-0.5 rounded text-[7px] border border-brand-gold/40">FOUNDER</span>
             </div>
             <div class="text-sm font-bold font-mono text-brand-gold flex items-baseline gap-1">
-              ${dim.toLocaleString()} <span class="text-[9px] text-slate-400">$DIM</span>
+              ${dim.toLocaleString()} <span class="text-[9px] text-slate-400">DIM</span>
             </div>
           </div>
           <nav class="space-y-1">
@@ -14932,7 +14986,7 @@ const CONCIERGE = {
           <div class="text-[10px] text-slate-400 flex items-center gap-2">
             <span>Service Tier: <strong class="text-slate-100">${this.escape(ticket.tier)}</strong></span>
             <span>•</span>
-            <span>Fee: <strong class="text-brand-gold font-mono">${Number(ticket.costDIM || 0).toLocaleString()} $DIM</strong></span>
+            <span>Fee: <strong class="text-brand-gold font-mono">${Number(ticket.costDIM || 0).toLocaleString()} DIM</strong></span>
           </div>
         </div>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -14974,7 +15028,7 @@ const CONCIERGE = {
           <p class="text-[11px] text-slate-400 mt-0.5">Manage business travel, relocation logistics, and expense documentation packages.</p>
         </div>
         <button type="button" onclick="CONCIERGE.openWizard()" class="flex items-center gap-1.5 bg-brand-gold hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 rounded text-[10px] transition-all">
-          <i class="fa-solid fa-circle-plus"></i> Book New Ticket (5,000 $DIM)
+          <i class="fa-solid fa-circle-plus"></i> Book New Ticket (5,000 DIM)
         </button>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -14988,7 +15042,7 @@ const CONCIERGE = {
         </div>
         <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800">
           <div class="flex items-center justify-between text-slate-500 text-[8px] font-bold tracking-wider uppercase mb-1"><span>Token Balance</span><i class="fa-solid fa-bolt text-brand-gold"></i></div>
-          <div class="text-sm font-bold font-mono text-brand-gold">${dim.toLocaleString()} <span class="text-[9px] font-normal text-slate-400">$DIM</span></div>
+          <div class="text-sm font-bold font-mono text-brand-gold">${dim.toLocaleString()} <span class="text-[9px] font-normal text-slate-400">DIM</span></div>
         </div>
         <div class="p-2.5 rounded-2xl bg-slate-900 border border-slate-800">
           <div class="flex items-center justify-between text-slate-500 text-[8px] font-bold tracking-wider uppercase mb-1"><span>Vault Preferences</span><i class="fa-solid fa-shield-halved text-brand-accent"></i></div>
@@ -15028,10 +15082,10 @@ const CONCIERGE = {
       body = `<div class="space-y-6">
         <div>
           <h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-credit-card text-amber-400"></i> Authorization &amp; Concierge Scope</h3>
-          <p class="text-xs text-slate-400 mt-1">Submitting a concierge ticket authorizes the deduction of your $DIM tokens for execution.</p>
+          <p class="text-xs text-slate-400 mt-1">Submitting a concierge ticket authorizes the deduction of your dimad Points for execution.</p>
         </div>
         <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-3">
-          <div class="flex justify-between items-center text-sm font-bold text-amber-400"><span>Standard Ticket Execution</span><span class="font-mono text-base">5,000 $DIM</span></div>
+          <div class="flex justify-between items-center text-sm font-bold text-amber-400"><span>Standard Ticket Execution</span><span class="font-mono text-base">5,000 DIM</span></div>
           <ul class="text-xs text-slate-300 space-y-2 list-disc list-inside">
             <li>Standard concierge chat messaging &amp; custom itinerary building</li>
             <li>1 Consultation Call (30-min optional) + 1 Final Booking Call</li>
@@ -15042,9 +15096,9 @@ const CONCIERGE = {
         <div class="space-y-3">
           <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Select Turnaround Speed</label>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            ${tierCard('standard', 'Standard', 'Min 72h Turnaround', '+0 $DIM')}
-            ${tierCard('express', 'Express <i class="fa-solid fa-bolt text-amber-400"></i>', 'Guaranteed 2-Day', '+30,000 $DIM')}
-            ${tierCard('emergency', '24h Emergency <i class="fa-solid fa-triangle-exclamation"></i>', 'Immediate Priority', '+80,000 $DIM', true)}
+            ${tierCard('standard', 'Standard', 'Min 72h Turnaround', '+0 DIM')}
+            ${tierCard('express', 'Express <i class="fa-solid fa-bolt text-amber-400"></i>', 'Guaranteed 2-Day', '+30,000 DIM')}
+            ${tierCard('emergency', '24h Emergency <i class="fa-solid fa-triangle-exclamation"></i>', 'Immediate Priority', '+80,000 DIM', true)}
           </div>
         </div>
         <button type="button" onclick="CONCIERGE.setWizardStep(2)" class="w-full py-3 rounded-xl bg-brand-gold hover:bg-amber-400 text-slate-950 font-bold text-[10px] transition-all">Accept Fee &amp; Proceed to Trip Details <i class="fa-solid fa-chevron-right ml-1"></i></button>
@@ -15110,12 +15164,12 @@ const CONCIERGE = {
         </div>
         <textarea rows="5" oninput="CONCIERGE.wizardData.requestDetails=this.value" placeholder="e.g. Need a high-speed wifi apartment in Lisbon for 30 days. Prefer United business class out of JFK." class="w-full p-4 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-500">${this.escape(w.requestDetails)}</textarea>
         <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2 text-xs text-slate-400">
-          <div class="flex justify-between"><span>Total $DIM Authorization:</span><span class="font-mono font-bold text-amber-400">${fee.toLocaleString()} $DIM</span></div>
+          <div class="flex justify-between"><span>Total DIM Authorization:</span><span class="font-mono font-bold text-amber-400">${fee.toLocaleString()} DIM</span></div>
           <div class="flex justify-between"><span>Assigned Agent SLA:</span><span class="text-emerald-400 font-semibold">Guaranteed response within 6 hours</span></div>
         </div>
         <div class="flex gap-3 pt-4">
           <button type="button" onclick="CONCIERGE.setWizardStep(3)" class="w-1/3 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm">Back</button>
-          <button type="button" onclick="CONCIERGE.submitWizard()" class="w-2/3 py-3 rounded-xl bg-brand-gold hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20">Submit Ticket &amp; Deduct $DIM <i class="fa-solid fa-sparkles"></i></button>
+          <button type="button" onclick="CONCIERGE.submitWizard()" class="w-2/3 py-3 rounded-xl bg-brand-gold hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20">Submit Ticket &amp; Deduct DIM <i class="fa-solid fa-sparkles"></i></button>
         </div>
       </div>`;
     } else {
@@ -15126,7 +15180,7 @@ const CONCIERGE = {
           <h3 class="text-sm font-bold text-white">Ticket Successfully Submitted</h3>
           <p class="text-xs text-slate-400 max-w-md mx-auto">Thank you for your ticket request. Your agent is currently being assigned and will respond as soon as they are assigned. Our guaranteed assignment time is 6 hours.</p>
         </div>
-        <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 max-w-sm mx-auto text-xs text-slate-300 font-mono">Token Hold Authorized • ${(ticket?.costDIM || fee).toLocaleString()} $DIM</div>
+        <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 max-w-sm mx-auto text-xs text-slate-300 font-mono">Token Hold Authorized • ${(ticket?.costDIM || fee).toLocaleString()} DIM</div>
         <button type="button" onclick="CONCIERGE.setView('chat')" class="px-6 py-3 rounded-xl bg-brand-gold hover:bg-amber-400 text-slate-950 font-bold text-[10px] inline-flex items-center gap-2">Open Trip Chat <i class="fa-solid fa-chevron-right"></i></button>
       </div>`;
     }
@@ -21710,7 +21764,7 @@ const BUSINESS_AI = {
     } else if (/offer|stack|position|guarantee/.test(lower)) {
       msg = {
         id: 'res-' + Date.now(), sender: 'ai', timestamp: stamp, threadId, type: 'plan',
-        text: `Offer stack: one promise, three proof points, one guarantee. Promise: an execution OS that turns focus hours into $DIM and shipped work. Proof: Dashboard, invoices, Creator AI. Guarantee: 14-day operator trial on Explore before Premium.`
+        text: `Offer stack: one promise, three proof points, one guarantee. Promise: an execution OS that turns focus hours into DIM and shipped work. Proof: Dashboard, invoices, Creator AI. Guarantee: 14-day operator trial on Explore before Premium.`
       };
     } else if (/sales|outreach|script|sequence|inbound/.test(lower)) {
       msg = {
@@ -22347,7 +22401,7 @@ const NOMAD_AI = {
     } else if (/offer|stack|position|guarantee/.test(lower)) {
       msg = {
         id: 'res-' + Date.now(), sender: 'ai', timestamp: stamp, threadId, type: 'plan',
-        text: `Offer stack: one promise, three proof points, one guarantee. Promise: an execution OS that turns focus hours into $DIM and shipped work. Proof: Dashboard, invoices, Creator AI. Guarantee: 14-day operator trial on Explore before Premium.`
+        text: `Offer stack: one promise, three proof points, one guarantee. Promise: an execution OS that turns focus hours into DIM and shipped work. Proof: Dashboard, invoices, Creator AI. Guarantee: 14-day operator trial on Explore before Premium.`
       };
     } else if (/sales|outreach|script|sequence|inbound/.test(lower)) {
       msg = {
@@ -23730,7 +23784,7 @@ const CREATOR_AI = {
     return `<div class="bg-brand-black border border-brand-border rounded overflow-hidden max-w-lg w-full p-3 space-y-2">
       <div class="relative rounded overflow-hidden bg-slate-950">
         <img src="${this.escape(data.previewUrl)}" alt="" class="w-full h-56 object-cover">
-        <div class="absolute top-2 left-2 bg-slate-950/80 text-brand-gold border border-brand-gold/30 text-[9px] font-mono px-2 py-1 rounded flex items-center gap-1"><i class="fa-solid fa-eye"></i> Low-Res Free Draft (0 $DIM)</div>
+        <div class="absolute top-2 left-2 bg-slate-950/80 text-brand-gold border border-brand-gold/30 text-[9px] font-mono px-2 py-1 rounded flex items-center gap-1"><i class="fa-solid fa-eye"></i> Low-Res Free Draft (0 DIM)</div>
       </div>
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
@@ -23738,7 +23792,7 @@ const CREATOR_AI = {
           <p class="text-[10px] text-slate-400 truncate">${this.escape(data.prompt || '')}</p>
         </div>
         <button type="button" ${exported ? 'disabled' : ''} onclick="CREATOR_AI.exportAsset('${msgId}', ${cost}, ${JSON.stringify(data.title)}, '${type}', ${JSON.stringify(data.previewUrl)})" class="shrink-0 px-2.5 py-1.5 rounded text-[10px] font-bold ${exported ? 'bg-brand-mint/10 text-brand-mint border border-brand-mint/30' : 'bg-brand-mint hover:bg-emerald-400 text-slate-950'}">
-          ${exported ? 'Exported (4K)' : `Export 4K (${cost.toLocaleString()} $DIM)`}
+          ${exported ? 'Exported (4K)' : `Export 4K (${cost.toLocaleString()} DIM)`}
         </button>
       </div>
     </div>`;
@@ -23759,7 +23813,7 @@ const CREATOR_AI = {
           <p class="text-[10px] text-slate-400">HD Render Pipeline</p>
         </div>
         <button type="button" ${exported ? 'disabled' : ''} onclick="CREATOR_AI.exportAsset('${msgId}', ${cost}, ${JSON.stringify(data.title)}, 'video', ${JSON.stringify(data.previewUrl)})" class="shrink-0 px-2.5 py-1.5 rounded text-[10px] font-bold ${exported ? 'bg-brand-gold/10 text-brand-gold border border-brand-gold/30' : 'bg-brand-gold hover:bg-amber-400 text-slate-950'}">
-          ${exported ? 'HD Rendered' : `Render HD (${cost.toLocaleString()} $DIM)`}
+          ${exported ? 'HD Rendered' : `Render HD (${cost.toLocaleString()} DIM)`}
         </button>
       </div>
     </div>`;
