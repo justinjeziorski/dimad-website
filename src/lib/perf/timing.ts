@@ -8,10 +8,22 @@
  *   DIMAD_PERF=1              (server; also on when NODE_ENV=development)
  */
 
+function readEnv(key: string): string | undefined {
+  try {
+    // Guard for browser island bundles where `process` may be absent.
+    const env = (typeof process !== "undefined" ? process.env : undefined) as
+      | Record<string, string | undefined>
+      | undefined;
+    return env?.[key];
+  } catch {
+    return undefined;
+  }
+}
+
 const SERVER_ENABLED =
-  process.env.DIMAD_PERF === "1" ||
-  process.env.DIMAD_PERF === "true" ||
-  process.env.NODE_ENV === "development";
+  readEnv("DIMAD_PERF") === "1" ||
+  readEnv("DIMAD_PERF") === "true" ||
+  readEnv("NODE_ENV") === "development";
 
 export function perfEnabled() {
   if (typeof window === "undefined") return SERVER_ENABLED;
@@ -21,7 +33,7 @@ export function perfEnabled() {
   } catch {
     /* ignore */
   }
-  return process.env.NEXT_PUBLIC_DIMAD_PERF !== "0";
+  return readEnv("NEXT_PUBLIC_DIMAD_PERF") !== "0";
 }
 
 export function perfMark(label: string, detail?: Record<string, unknown>) {

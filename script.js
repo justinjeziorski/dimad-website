@@ -318,9 +318,9 @@ async function mountDashboardSnapshots() {
 
 /** Lazy-loaded workspace islands (Finances / Growth / Markets) — replace tab iframes. */
 const WORKSPACE_ISLAND_BUNDLES = {
-  finances: '/embeds/finances-workspace.js?v=1',
-  growth: '/embeds/growth-workspace.js?v=1',
-  market: '/embeds/market-board.js?v=1'
+  finances: '/embeds/finances-workspace.js?v=tm-warm-1',
+  growth: '/embeds/growth-workspace.js?v=tm-warm-2',
+  market: '/embeds/market-board.js?v=2'
 };
 const _workspaceIslandPromises = {};
 
@@ -371,16 +371,10 @@ async function mountFinancesWorkspaceIsland() {
 
 async function mountGrowthWorkspaceIslands() {
   const workspace = document.getElementById('growth-workspace-root');
-  const youtube = document.getElementById('youtube-card-root');
-  const mailerlite = document.getElementById('mailerlite-card-root');
-  const xCard = document.getElementById('x-card-root');
-  if (!workspace && !youtube && !mailerlite && !xCard) return;
+  if (!workspace) return;
   try {
     await ensureWorkspaceIslandBundle('growth');
     mountOnce(workspace, window.__DIMAD_MOUNT_GROWTH_WORKSPACE);
-    mountOnce(youtube, window.__DIMAD_MOUNT_YOUTUBE_CARD);
-    mountOnce(mailerlite, window.__DIMAD_MOUNT_MAILERLITE_CARD);
-    mountOnce(xCard, window.__DIMAD_MOUNT_X_CARD);
   } catch (err) {
     console.warn('Growth workspace mount failed', err);
   }
@@ -394,6 +388,18 @@ async function mountMarketBoardIsland() {
     mountOnce(el, window.__DIMAD_MOUNT_MARKET_BOARD);
   } catch (err) {
     console.warn('Market board mount failed', err);
+  }
+}
+
+function mountSopWorkspace() {
+  if (typeof window.DIMAD_SOPS?.mount === 'function') {
+    void window.DIMAD_SOPS.mount();
+    return;
+  }
+  const el = document.getElementById('sop-workspace-root');
+  if (el && !el.dataset.sopFallback) {
+    el.dataset.sopFallback = '1';
+    el.innerHTML = '<p class="text-[11px] text-slate-500 p-2">Loading checklists…</p>';
   }
 }
 
@@ -2564,6 +2570,15 @@ const DIMAD_THEME = {
     if (!frame?.getAttribute) return;
     const raw = frame.getAttribute('src');
     if (!raw || raw.startsWith('about:')) return;
+    // Same-origin embeds only — never rewrite third-party iframes (TradingView, etc.).
+    // themedSrc() returns pathname+search+hash, which would turn an absolute TV URL into a
+    // local /embed-widget/... path and 404 inside the chart pane.
+    try {
+      const abs = new URL(raw, window.location.origin);
+      if (abs.origin !== window.location.origin) return;
+    } catch (_) {
+      return;
+    }
     const next = this.themedSrc(raw);
     if (next !== raw) frame.setAttribute('src', next);
   },
@@ -3294,7 +3309,8 @@ const CC_DIMAD_AI_FLOAT = {
     const dock = document.getElementById('cc-dimad-ai-form');
     const logo = document.getElementById('cc-dimad-ai-logo');
     const padOpen = typeof CC_DIMPAD !== 'undefined' && CC_DIMPAD.isOpen && CC_DIMPAD.isOpen();
-    const floatOpen = this.isOpen() || padOpen;
+    const sopOpen = typeof CC_SOP_QUICK !== 'undefined' && CC_SOP_QUICK.isOpen && CC_SOP_QUICK.isOpen();
+    const floatOpen = this.isOpen() || padOpen || sopOpen;
     if (dock) dock.classList.toggle('hidden', floatOpen || this.dockCollapsed);
     if (logo) logo.classList.toggle('hidden', floatOpen || !this.dockCollapsed);
   },
@@ -3323,6 +3339,9 @@ const CC_DIMAD_AI_FLOAT = {
     if (typeof CC_DIMPAD !== 'undefined' && CC_DIMPAD.isOpen && CC_DIMPAD.isOpen()) {
       CC_DIMPAD.close(false);
     }
+    if (typeof CC_SOP_QUICK !== 'undefined' && CC_SOP_QUICK.isOpen && CC_SOP_QUICK.isOpen()) {
+      CC_SOP_QUICK.close(false);
+    }
     this.syncChrome();
     const input = document.getElementById('cc-dimad-ai-input');
     if (input) input.focus();
@@ -3347,6 +3366,9 @@ const CC_DIMAD_AI_FLOAT = {
   open() {
     if (typeof CC_DIMPAD !== 'undefined' && CC_DIMPAD.isOpen && CC_DIMPAD.isOpen()) {
       CC_DIMPAD.close(false);
+    }
+    if (typeof CC_SOP_QUICK !== 'undefined' && CC_SOP_QUICK.isOpen && CC_SOP_QUICK.isOpen()) {
+      CC_SOP_QUICK.close(false);
     }
     const win = this.ensure();
     if (!win) return;
@@ -3645,6 +3667,219 @@ function ccDimPadMinimize() {
 }
 
 window.CC_DIMPAD = CC_DIMPAD;
+
+const CC_SOP_QUICK = {
+  dragBound: false,
+  dragging: false,
+  resizing: false,
+  offsetX: 0,
+  offsetY: 0,
+  startW: 0,
+  startH: 0,
+  startX: 0,
+  startY: 0,
+  savedW: 0,
+  savedH: 0,
+  minW: 260,
+  minH: 280,
+
+  ensure() {
+    const win = document.getElementById('cc-sop-quick');
+    if (!win) return null;
+    if (!this.dragBound) {
+      this.dragBound = true;
+      const handle = document.getElementById('cc-sop-quick-drag');
+      if (handle) handle.addEventListener('pointerdown', (event) => this.startDrag(event));
+      const resize = document.getElementById('cc-sop-quick-resize');
+      if (resize) resize.addEventListener('pointerdown', (event) => this.startResize(event));
+      win.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-sop-quick-action]');
+        if (!btn || !win.contains(btn)) return;
+        if (typeof window.DIMAD_SOPS?.quickAction === 'function') {
+          void window.DIMAD_SOPS.quickAction(btn.getAttribute('data-sop-quick-action'), btn);
+        }
+      });
+      win.addEventListener('change', (event) => {
+        const el = event.target;
+        if (el && el.dataset && el.dataset.sopQuickSelect != null) {
+          if (typeof window.DIMAD_SOPS?.quickSelect === 'function') {
+            void window.DIMAD_SOPS.quickSelect(el.value);
+          }
+        }
+      });
+      window.addEventListener('pointermove', (event) => {
+        this.onDrag(event);
+        this.onResize(event);
+      });
+      window.addEventListener('pointerup', () => {
+        this.endDrag();
+        this.endResize();
+      });
+      window.addEventListener('pointercancel', () => {
+        this.endDrag();
+        this.endResize();
+      });
+    }
+    return win;
+  },
+
+  isOpen() {
+    const win = document.getElementById('cc-sop-quick');
+    return !!(win && !win.classList.contains('hidden'));
+  },
+
+  clampSize(width, height, left, top) {
+    const maxW = Math.max(this.minW, window.innerWidth - Math.max(8, left || 8) - 8);
+    const maxH = Math.max(this.minH, window.innerHeight - Math.max(8, top || 8) - 8);
+    return {
+      width: Math.min(maxW, Math.max(this.minW, width)),
+      height: Math.min(maxH, Math.max(this.minH, height))
+    };
+  },
+
+  placeDefault() {
+    const win = document.getElementById('cc-sop-quick');
+    if (!win) return;
+    const margin = 16;
+    const fallbackW = Math.min(380, Math.max(280, window.innerWidth - margin * 2));
+    const fallbackH = Math.min(460, Math.max(320, window.innerHeight - margin * 2));
+    const left = Math.max(margin, window.innerWidth - (this.savedW || fallbackW) - margin - 24);
+    const top = margin + 24;
+    const sized = this.clampSize(this.savedW || fallbackW, this.savedH || fallbackH, left, top);
+    win.style.width = `${sized.width}px`;
+    win.style.height = `${sized.height}px`;
+    win.style.maxWidth = `${Math.max(0, window.innerWidth - 16)}px`;
+    win.style.maxHeight = `${Math.max(0, window.innerHeight - 16)}px`;
+    win.style.left = `${left}px`;
+    win.style.top = `${top}px`;
+    win.style.right = 'auto';
+    win.style.bottom = 'auto';
+  },
+
+  rememberSize() {
+    const win = document.getElementById('cc-sop-quick');
+    if (!win) return;
+    this.savedW = win.offsetWidth || this.savedW;
+    this.savedH = win.offsetHeight || this.savedH;
+  },
+
+  open() {
+    if (typeof CC_DIMAD_AI_FLOAT !== 'undefined') {
+      if (CC_DIMAD_AI_FLOAT.isOpen()) CC_DIMAD_AI_FLOAT.close(false);
+      CC_DIMAD_AI_FLOAT.dockCollapsed = false;
+    }
+    const win = this.ensure();
+    if (!win) return;
+    win.classList.remove('hidden');
+    win.setAttribute('aria-hidden', 'false');
+    this.placeDefault();
+    if (typeof CC_DIMAD_AI_FLOAT !== 'undefined' && CC_DIMAD_AI_FLOAT.syncChrome) {
+      CC_DIMAD_AI_FLOAT.syncChrome();
+    }
+    if (typeof window.DIMAD_SOPS?.quickMount === 'function') {
+      void window.DIMAD_SOPS.quickMount();
+    }
+  },
+
+  close(restoreDock = true) {
+    this.rememberSize();
+    const win = document.getElementById('cc-sop-quick');
+    if (!win) return;
+    win.classList.add('hidden');
+    win.setAttribute('aria-hidden', 'true');
+    this.endDrag();
+    this.endResize();
+    if (typeof CC_DIMAD_AI_FLOAT !== 'undefined') {
+      if (restoreDock) CC_DIMAD_AI_FLOAT.dockCollapsed = false;
+      CC_DIMAD_AI_FLOAT.syncChrome();
+    }
+  },
+
+  startDrag(event) {
+    if (event.button != null && event.button !== 0) return;
+    if (event.target && event.target.closest && event.target.closest('button, select, input')) return;
+    const win = this.ensure();
+    if (!win) return;
+    const box = win.getBoundingClientRect();
+    this.dragging = true;
+    this.resizing = false;
+    this.offsetX = event.clientX - box.left;
+    this.offsetY = event.clientY - box.top;
+    const handle = document.getElementById('cc-sop-quick-drag');
+    if (handle) handle.classList.add('is-dragging');
+    try { win.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+    event.preventDefault();
+  },
+
+  onDrag(event) {
+    if (!this.dragging || this.resizing) return;
+    const win = document.getElementById('cc-sop-quick');
+    if (!win) return;
+    const width = win.offsetWidth || 380;
+    const height = win.offsetHeight || 460;
+    const maxLeft = Math.max(8, window.innerWidth - width - 8);
+    const maxTop = Math.max(8, window.innerHeight - height - 8);
+    const left = Math.min(maxLeft, Math.max(8, event.clientX - this.offsetX));
+    const top = Math.min(maxTop, Math.max(8, event.clientY - this.offsetY));
+    win.style.left = `${left}px`;
+    win.style.top = `${top}px`;
+  },
+
+  endDrag() {
+    if (!this.dragging) return;
+    this.dragging = false;
+    const handle = document.getElementById('cc-sop-quick-drag');
+    if (handle) handle.classList.remove('is-dragging');
+  },
+
+  startResize(event) {
+    if (event.button != null && event.button !== 0) return;
+    const win = this.ensure();
+    if (!win) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.resizing = true;
+    this.dragging = false;
+    this.startW = win.offsetWidth;
+    this.startH = win.offsetHeight;
+    this.startX = event.clientX;
+    this.startY = event.clientY;
+    const grip = document.getElementById('cc-sop-quick-resize');
+    if (grip) grip.classList.add('is-resizing');
+    try { grip.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+  },
+
+  onResize(event) {
+    if (!this.resizing) return;
+    const win = document.getElementById('cc-sop-quick');
+    if (!win) return;
+    const left = parseFloat(win.style.left) || win.getBoundingClientRect().left;
+    const top = parseFloat(win.style.top) || win.getBoundingClientRect().top;
+    const nextW = this.startW + (event.clientX - this.startX);
+    const nextH = this.startH + (event.clientY - this.startY);
+    const sized = this.clampSize(nextW, nextH, left, top);
+    win.style.width = `${sized.width}px`;
+    win.style.height = `${sized.height}px`;
+  },
+
+  endResize() {
+    if (!this.resizing) return;
+    this.resizing = false;
+    this.rememberSize();
+    const grip = document.getElementById('cc-sop-quick-resize');
+    if (grip) grip.classList.remove('is-resizing');
+  }
+};
+
+function ccSopQuickOpen() {
+  CC_SOP_QUICK.open();
+}
+
+function ccSopQuickMinimize() {
+  CC_SOP_QUICK.close(true);
+}
+
+window.CC_SOP_QUICK = CC_SOP_QUICK;
 
 function ccDimadAiSend() {
   const ccInput = document.getElementById('cc-dimad-ai-input');
@@ -7284,8 +7519,10 @@ window.addEventListener('message', (event) => {
   if (event.data.type === 'dimad-integrations-hub-resize' && event.source) {
     document.querySelectorAll('iframe[data-integrations-hub-frame]').forEach((frame) => {
       if (frame.contentWindow === event.source) {
-        const height = Math.min(2400, Math.max(480, Number(event.data.height) || 640));
+        // Grow with content so the vault panel is the only scrollbar.
+        const height = Math.max(480, Number(event.data.height) || 640);
         frame.style.height = height + 'px';
+        frame.style.overflow = 'hidden';
       }
     });
   }
@@ -19925,6 +20162,7 @@ const TASK_MANAGER = {
   bound: false,
   state: null,
   view: 'today',
+  mode: 'tasks',
   dashView: 'today',
   dragId: '',
   dragFrom: '',
@@ -19992,7 +20230,34 @@ const TASK_MANAGER = {
   mount() {
     this.ensure();
     this.bind();
+    this.applyMode();
     this.render();
+  },
+
+  setMode(mode) {
+    this.mode = mode === 'sops' ? 'sops' : 'tasks';
+    this.applyMode();
+    if (this.mode === 'sops') mountSopWorkspace();
+  },
+
+  applyMode() {
+    const tasksPanel = document.getElementById('tm-tasks-panel');
+    const sopsPanel = document.getElementById('tm-sops-panel');
+    const tasksBtn = document.getElementById('tm-mode-tasks');
+    const sopsBtn = document.getElementById('tm-mode-sops');
+    const onTasks = this.mode !== 'sops';
+    if (tasksPanel) tasksPanel.classList.toggle('hidden', !onTasks);
+    if (sopsPanel) sopsPanel.classList.toggle('hidden', onTasks);
+    if (tasksBtn) {
+      tasksBtn.className = onTasks
+        ? 'text-[10px] font-semibold px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35'
+        : 'text-[10px] font-semibold px-3 py-1.5 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
+    }
+    if (sopsBtn) {
+      sopsBtn.className = !onTasks
+        ? 'text-[10px] font-semibold px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35'
+        : 'text-[10px] font-semibold px-3 py-1.5 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
+    }
   },
 
   bind() {
@@ -20319,7 +20584,7 @@ const TASK_MANAGER = {
   },
 
   menuItem(label, onclick, disabled) {
-    return `<button type="button" ${disabled ? 'disabled' : ''} onclick="event.preventDefault();event.stopPropagation();${onclick}" class="w-full text-left px-3 py-1.5 text-[10px] font-bold text-slate-200 hover:bg-slate-800 hover:text-brand-gold disabled:opacity-30 disabled:hover:text-slate-200">${label}</button>`;
+    return `<button type="button" ${disabled ? 'disabled' : ''} onclick="event.preventDefault();event.stopPropagation();${onclick}" class="w-full text-left px-3 py-1.5 text-[10px] font-semibold text-slate-200 hover:bg-white/5 hover:text-amber-300 disabled:opacity-30 disabled:hover:text-slate-200 rounded-lg">${label}</button>`;
   },
 
   toggleMenu(id) {
@@ -20493,46 +20758,47 @@ const TASK_MANAGER = {
     }
     items.push(this.menuItem('Edit', `TASK_MANAGER.startEdit('${task.id}')`));
     items.push(this.menuItem('Delete', `TASK_MANAGER.deleteTask('${task.id}')`));
-    const title = `<span ondblclick="event.preventDefault();event.stopPropagation();TASK_MANAGER.startEdit('${task.id}')" class="${compact ? 'text-[10px] leading-tight' : 'text-[11px] leading-snug'} font-medium block break-words whitespace-normal cursor-text ${task.completed ? 'line-through text-slate-500' : 'text-slate-200'}">${this.escape(task.title)}</span>`;
+    const title = `<span ondblclick="event.preventDefault();event.stopPropagation();TASK_MANAGER.startEdit('${task.id}')" class="${compact ? 'text-[10px] leading-tight' : 'text-[12px] leading-snug'} transition-colors duration-200 cursor-text ${task.completed ? 'line-through text-slate-500/80' : 'text-slate-100'}">${this.escape(task.title)}</span>`;
     const editPanel = `<div class="p-2 space-y-1.5">
-      <p class="text-[9px] font-mono uppercase tracking-wide text-slate-500 px-0.5">Edit task</p>
-      <textarea data-tm-edit="${task.id}" rows="4" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();TASK_MANAGER.commitEdit('${task.id}', this.value)} if(event.key==='Escape'){event.preventDefault();TASK_MANAGER.cancelEdit()}" class="w-full h-24 resize-none overflow-y-auto bg-brand-black border border-brand-gold rounded-md px-2 py-1.5 text-[11px] text-slate-200 font-mono leading-snug whitespace-pre-wrap break-words focus:outline-none">${this.escape(task.title)}</textarea>
-      <button type="button" onclick="event.preventDefault();event.stopPropagation();TASK_MANAGER.commitFromOverlay('${task.id}')" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] py-1.5 rounded-md">Save</button>
+      <p class="text-[9px] uppercase tracking-wide text-slate-500 px-0.5">Edit task</p>
+      <textarea data-tm-edit="${task.id}" rows="4" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();TASK_MANAGER.commitEdit('${task.id}', this.value)} if(event.key==='Escape'){event.preventDefault();TASK_MANAGER.cancelEdit()}" class="w-full h-24 resize-none overflow-y-auto bg-white/[0.03] ring-1 ring-amber-500/40 rounded-lg px-2 py-1.5 text-[11px] text-slate-200 leading-snug whitespace-pre-wrap break-words focus:outline-none">${this.escape(task.title)}</textarea>
+      <button type="button" onclick="event.preventDefault();event.stopPropagation();TASK_MANAGER.commitFromOverlay('${task.id}')" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] py-1.5 rounded-full">Save</button>
     </div>`;
-    const checkSize = compact ? 'w-3.5 h-3.5 mt-0.5 rounded-sm' : 'w-4 h-4 mt-0.5 rounded';
+    const checkSize = compact ? 'w-3.5 h-3.5 rounded-full' : 'w-[18px] h-[18px] rounded-full';
     const checkIcon = compact ? 'text-[7px]' : 'text-[9px]';
-    const check = `<button type="button" onclick="event.preventDefault();event.stopPropagation();TASK_MANAGER.toggleTask('${task.id}')" class="${checkSize} border flex items-center justify-center shrink-0 ${task.completed ? 'bg-brand-mint border-brand-mint text-slate-950' : 'border-slate-600 hover:border-brand-gold'}">${task.completed ? `<i class="fa-solid fa-check ${checkIcon}"></i>` : ''}</button>`;
+    const check = `<button type="button" onclick="event.preventDefault();event.stopPropagation();TASK_MANAGER.toggleTask('${task.id}')" class="${checkSize} border flex items-center justify-center shrink-0 transition-all duration-200 ${task.completed ? 'bg-amber-500 border-amber-400 text-slate-950 shadow-[0_0_0_3px_rgba(245,158,11,0.15)]' : 'border-slate-600/80 bg-transparent text-transparent group-hover:border-amber-500/50'}">${task.completed ? `<i class="fa-solid fa-check ${checkIcon}"></i>` : ''}</button>`;
     const meta = compact
       ? (future ? this.fmtDate(task.date) : '')
       : history || task.completed
-        ? `Completed ${this.fmtDate(task.completedAt || task.date)}`
+        ? `Done ${this.fmtDate(task.completedAt || task.date)}`
         : future
           ? this.fmtDate(task.date)
           : (task.date < this.todayKey() ? `From ${this.fmtDate(task.date)}` : '');
     const canDrag = !task.completed && !history && !editing && !this.editId;
-    const menuPanel = `<div data-tm-menu="${task.id}" onclick="event.stopPropagation()" class="${open ? '' : 'hidden'} fixed z-50 ${editing ? 'w-72' : 'w-44'} rounded-lg border border-brand-border bg-slate-950 shadow-2xl ${editing ? '' : 'py-1'}">
+    const menuPanel = `<div data-tm-menu="${task.id}" onclick="event.stopPropagation()" class="${open ? '' : 'hidden'} fixed z-50 ${editing ? 'w-72' : 'w-44'} rounded-xl ring-1 ring-white/10 bg-[#121821] shadow-2xl shadow-black/40 ${editing ? '' : 'py-1'}">
             ${editing ? editPanel : items.join('')}
           </div>`;
-    const rowPad = compact ? 'gap-1.5 py-0.5 px-0.5' : 'gap-2 py-1.5 px-1';
+    const rowPad = compact ? 'gap-1.5 py-0.5 px-0.5' : 'gap-2.5 py-2 px-2.5';
     let priorityPill = '';
     if (compact && !task.completed && !history) {
       const today = this.todayKey();
       const level = task.date < today ? 'High' : task.date > today ? 'Low' : 'Medium';
       const pill =
         level === 'High'
-          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+          ? 'bg-rose-500/15 text-rose-300'
           : level === 'Low'
-            ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
-            : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-      priorityPill = `<span class="shrink-0 text-[7px] font-black uppercase tracking-wide px-1.5 py-px rounded-full border ${pill}">${level}</span>`;
+            ? 'bg-sky-500/15 text-sky-300'
+            : 'bg-amber-500/15 text-amber-300';
+      priorityPill = `<span class="shrink-0 text-[7px] font-semibold uppercase tracking-wide px-1.5 py-px rounded-full ${pill}">${level}</span>`;
     }
+    const metaPill = meta
+      ? `<span class="shrink-0 text-[9px] font-medium px-2 py-0.5 rounded-full bg-white/[0.04] text-slate-400">${this.escape(meta)}</span>`
+      : '';
     return `
-      <div data-tm-row="${task.id}" draggable="${canDrag ? 'true' : 'false'}" oncontextmenu="TASK_MANAGER.openContextMenu(event, '${task.id}')" ondragstart="TASK_MANAGER.onDragStart(event, '${task.id}', '${from}')" ondragover="TASK_MANAGER.onDragOver(event, '${task.id}', '${from}')" ondragleave="TASK_MANAGER.onDragLeave(event)" ondrop="TASK_MANAGER.onDrop(event, '${task.id}', '${from}')" ondragend="TASK_MANAGER.onDragEnd()" class="flex items-start ${rowPad} rounded-md hover:bg-white/[0.04] ${canDrag ? 'select-none' : ''}">
+      <div data-tm-row="${task.id}" draggable="${canDrag ? 'true' : 'false'}" oncontextmenu="TASK_MANAGER.openContextMenu(event, '${task.id}')" ondragstart="TASK_MANAGER.onDragStart(event, '${task.id}', '${from}')" ondragover="TASK_MANAGER.onDragOver(event, '${task.id}', '${from}')" ondragleave="TASK_MANAGER.onDragLeave(event)" ondrop="TASK_MANAGER.onDrop(event, '${task.id}', '${from}')" ondragend="TASK_MANAGER.onDragEnd()" class="group flex items-center ${rowPad} rounded-xl transition-colors hover:bg-white/[0.03] ${canDrag ? 'select-none' : ''}">
         ${check}
-        <div class="min-w-0 flex-1">
-          ${title}
-          ${meta ? `<span class="block text-[9px] font-mono text-slate-500 leading-tight">${meta}</span>` : ''}
-        </div>
+        <div class="min-w-0 flex-1">${title}</div>
+        ${metaPill}
         ${priorityPill}
         ${menuPanel}
       </div>`;
@@ -20594,7 +20860,9 @@ const TASK_MANAGER = {
       const btn = document.getElementById(`tm-tab-${view}`);
       if (!btn) return;
       const on = this.view === view;
-      btn.className = `text-[10px] font-bold px-2.5 py-1 rounded-lg border ${on ? 'border-amber-500/40 bg-amber-500/10 text-brand-gold' : 'border-brand-border bg-brand-black text-slate-400 hover:text-slate-200'}`;
+      btn.className = on
+        ? 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35'
+        : 'text-[10px] font-semibold px-2.5 py-1 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
     });
     const list = document.getElementById('tm-list');
     if (!list) return;
@@ -20605,7 +20873,7 @@ const TASK_MANAGER = {
       future: 'No future tasks. Move or snooze one to a later date.'
     };
     const sortable = rows.filter((task) => !task.completed).length;
-    list.innerHTML = rows.map((task, index) => this.rowMarkup(task, index, this.view === 'history' ? rows.length : sortable, this.view === 'history' ? 'history' : this.view)).join('') || `<p class="text-[11px] text-slate-500 px-1">${empty[this.view]}</p>`;
+    list.innerHTML = rows.map((task, index) => this.rowMarkup(task, index, this.view === 'history' ? rows.length : sortable, this.view === 'history' ? 'history' : this.view)).join('') || `<p class="text-[11px] text-slate-500 px-2.5 py-2">${empty[this.view]}</p>`;
     if (this.menuId) this.placeMenu(this.menuId);
   },
 
@@ -21468,12 +21736,12 @@ const INVOICES = {
 
   dashStatusBadge(status) {
     const map = {
-      Draft: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
-      Sent: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-      Paid: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-      Overdue: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-      Accepted: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-      Declined: 'bg-slate-600/20 text-slate-400 border-slate-600/30'
+      Draft: 'bg-white/[0.04] text-slate-300 border-white/10',
+      Sent: 'bg-amber-500/10 text-amber-200 border-amber-500/25',
+      Paid: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
+      Overdue: 'bg-rose-500/10 text-rose-300 border-rose-500/25',
+      Accepted: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
+      Declined: 'bg-white/[0.04] text-slate-400 border-white/10'
     };
     return map[status] || 'bg-white/5 text-slate-300 border-white/10';
   },
@@ -21568,17 +21836,19 @@ const INVOICES = {
 
   statusBadge(status) {
     const map = {
-      Paid: 'bg-emerald-500/10 text-brand-mint border-emerald-500/30',
-      Sent: 'bg-sky-500/10 text-brand-accent border-sky-500/30',
-      Overdue: 'bg-red-500/10 text-brand-alert border-red-500/30',
-      Draft: 'bg-slate-800 text-slate-300 border-slate-700'
+      Paid: 'bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-500/25 border-transparent',
+      Sent: 'bg-amber-500/10 text-amber-200 ring-1 ring-amber-500/25 border-transparent',
+      Overdue: 'bg-rose-500/10 text-rose-300 ring-1 ring-rose-500/25 border-transparent',
+      Draft: 'bg-white/[0.04] text-slate-300 ring-1 ring-white/[0.08] border-transparent'
     };
     return map[status] || map.Draft;
   },
 
   tabClass(id) {
     const on = this.tab === id;
-    return `px-3 py-1.5 rounded-lg text-[10px] font-bold border ${on ? 'border-amber-500/40 bg-amber-500/10 text-brand-gold' : 'border-brand-border bg-brand-black text-slate-400 hover:text-slate-200'}`;
+    return on
+      ? 'px-3 py-1.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35'
+      : 'px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200';
   },
 
   render() {
@@ -21613,17 +21883,17 @@ const INVOICES = {
     const rows = this.filteredInvoices();
     const filters = ['All', 'Paid', 'Sent', 'Draft', 'Overdue'];
     root.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-2 bg-brand-panel border border-brand-border rounded-xl p-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 inv-surface p-2.5">
         <div class="flex items-center gap-1 flex-wrap">
           <span class="text-[10px] text-slate-500 mr-1">Status</span>
-          ${filters.map((status) => `<button type="button" onclick="INVOICES.setFilter('${status}')" class="px-2 py-1 text-[10px] rounded-md border ${this.filter === status ? 'border-amber-500/40 bg-amber-500/10 text-brand-gold font-bold' : 'border-transparent text-slate-400 hover:text-white'}">${status}</button>`).join('')}
+          ${filters.map((status) => `<button type="button" onclick="INVOICES.setFilter('${status}')" class="px-2.5 py-1 text-[10px] rounded-full ${this.filter === status ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-bold' : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'}">${status}</button>`).join('')}
         </div>
         <div class="text-[10px] text-slate-500">${rows.length} invoices</div>
       </div>
-      <div class="bg-brand-panel border border-brand-border rounded-xl overflow-hidden">
+      <div class="inv-surface overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left text-[11px] text-slate-300">
-            <thead class="bg-brand-black text-slate-400 text-[9px] uppercase tracking-wider border-b border-brand-border">
+            <thead class="bg-white/[0.02] text-slate-400 text-[9px] uppercase tracking-wider border-b border-white/[0.06]">
               <tr>
                 <th class="py-2.5 px-3">ID</th>
                 <th class="py-2.5 px-3">Client</th>
@@ -21633,22 +21903,22 @@ const INVOICES = {
                 <th class="py-2.5 px-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-brand-border">
-              ${rows.map((inv) => `<tr class="hover:bg-slate-900/50">
-                <td class="py-2.5 px-3"><button type="button" onclick="INVOICES.openInvoiceModal('${inv.id}')" class="font-mono text-brand-gold font-bold hover:underline">${this.escape(inv.number)}</button></td>
-                <td class="py-2.5 px-3"><button type="button" onclick="INVOICES.openClientModal('${inv.clientId}')" class="text-left"><div class="text-white font-bold hover:text-brand-gold hover:underline">${this.escape(inv.clientName)}</div><div class="text-[10px] text-slate-500">${this.escape(inv.title)}</div></button></td>
-                <td class="py-2.5 px-3 font-mono text-[10px] text-slate-400">Issued ${this.escape(inv.issueDate)}<div class="${inv.status === 'Overdue' ? 'text-brand-alert font-bold' : ''}">Due ${this.escape(inv.dueDate)}</div></td>
-                <td class="py-2.5 px-3 text-right font-mono text-white font-bold">${this.money(inv.total, inv.currency)}</td>
+            <tbody class="divide-y divide-white/[0.05]">
+              ${rows.map((inv) => `<tr class="hover:bg-white/[0.03]">
+                <td class="py-2.5 px-3"><button type="button" onclick="INVOICES.openInvoiceModal('${inv.id}')" class="font-mono text-amber-300 font-bold hover:underline">${this.escape(inv.number)}</button></td>
+                <td class="py-2.5 px-3"><button type="button" onclick="INVOICES.openClientModal('${inv.clientId}')" class="text-left"><div class="text-slate-50 font-bold hover:text-amber-200 hover:underline">${this.escape(inv.clientName)}</div><div class="text-[10px] text-slate-500">${this.escape(inv.title)}</div></button></td>
+                <td class="py-2.5 px-3 font-mono text-[10px] text-slate-400">Issued ${this.escape(inv.issueDate)}<div class="${inv.status === 'Overdue' ? 'text-rose-300 font-bold' : ''}">Due ${this.escape(inv.dueDate)}</div></td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-50 font-bold">${this.money(inv.total, inv.currency)}</td>
                 <td class="py-2.5 px-3 text-center">
-                  <select onchange="INVOICES.setStatus('${inv.id}', this.value)" class="bg-brand-black border rounded-full px-2 py-0.5 text-[9px] font-bold cursor-pointer ${this.statusBadge(inv.status)}">
+                  <select onchange="INVOICES.setStatus('${inv.id}', this.value)" class="bg-transparent rounded-full px-2 py-0.5 text-[9px] font-bold cursor-pointer ${this.statusBadge(inv.status)}">
                     ${['Draft', 'Sent', 'Paid', 'Overdue'].map((status) => `<option ${inv.status === status ? 'selected' : ''}>${status}</option>`).join('')}
                   </select>
                 </td>
                 <td class="py-2.5 px-3 text-right whitespace-nowrap">
-                  <button type="button" onclick="INVOICES.copyLink('${inv.id}')" class="p-1.5 rounded border border-brand-border text-brand-mint" title="Copy Stripe link"><i class="fa-solid fa-link text-[10px]"></i></button>
-                  <button type="button" onclick="INVOICES.nudge('${inv.id}')" class="p-1.5 rounded border border-brand-border text-brand-gold" title="Nudge"><i class="fa-solid fa-paper-plane text-[10px]"></i></button>
-                  <button type="button" onclick="INVOICES.toggleStatus('${inv.id}')" class="p-1.5 rounded border border-brand-border text-brand-accent" title="Toggle paid"><i class="fa-solid fa-rotate text-[10px]"></i></button>
-                  <button type="button" onclick="INVOICES.preview('invoice','${inv.id}')" class="p-1.5 rounded bg-amber-500 text-slate-950" title="Preview"><i class="fa-solid fa-eye text-[10px]"></i></button>
+                  <button type="button" onclick="INVOICES.copyLink('${inv.id}')" class="p-1.5 rounded-lg ring-1 ring-white/[0.08] text-emerald-300/90 hover:bg-white/[0.04]" title="Copy Stripe link"><i class="fa-solid fa-link text-[10px]"></i></button>
+                  <button type="button" onclick="INVOICES.nudge('${inv.id}')" class="p-1.5 rounded-lg ring-1 ring-white/[0.08] text-amber-300 hover:bg-white/[0.04]" title="Nudge"><i class="fa-solid fa-paper-plane text-[10px]"></i></button>
+                  <button type="button" onclick="INVOICES.toggleStatus('${inv.id}')" class="p-1.5 rounded-lg ring-1 ring-white/[0.08] text-slate-300 hover:bg-white/[0.04]" title="Toggle paid"><i class="fa-solid fa-rotate text-[10px]"></i></button>
+                  <button type="button" onclick="INVOICES.preview('invoice','${inv.id}')" class="p-1.5 rounded-lg bg-amber-500 text-slate-950" title="Preview"><i class="fa-solid fa-eye text-[10px]"></i></button>
                 </td>
               </tr>`).join('') || `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-[11px]">No invoices match the current filters.</td></tr>`}
             </tbody>
@@ -21668,19 +21938,19 @@ const INVOICES = {
     ];
     root.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-4 gap-3">${stages.map((stage) => {
       const cards = this.proposals.filter((p) => p.stage === stage.id);
-      return `<div class="bg-brand-panel border border-brand-border rounded-xl p-3 space-y-2">
-        <div class="flex items-center justify-between border-b border-brand-border pb-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider ${stage.id === 'Accepted' ? 'text-brand-gold' : 'text-slate-300'}">${stage.label}</span>
-          <span class="text-[9px] font-mono text-slate-400 bg-brand-black px-1.5 py-0.5 rounded">${cards.length}</span>
+      return `<div class="inv-surface p-3 space-y-2">
+        <div class="flex items-center justify-between border-b border-white/[0.06] pb-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider ${stage.id === 'Accepted' ? 'text-amber-300' : 'text-slate-300'}">${stage.label}</span>
+          <span class="text-[9px] font-mono text-slate-400 bg-white/[0.04] ring-1 ring-white/[0.06] px-1.5 py-0.5 rounded-full">${cards.length}</span>
         </div>
-        ${cards.map((prop) => `<div class="bg-brand-black border ${stage.id === 'Accepted' ? 'border-amber-500/30' : 'border-brand-border'} rounded-lg p-2.5">
+        ${cards.map((prop) => `<div class="bg-white/[0.03] ring-1 ${stage.id === 'Accepted' ? 'ring-amber-500/30' : 'ring-white/[0.06]'} rounded-xl p-2.5">
           <div class="flex justify-between text-[9px] font-mono text-slate-500"><span>${this.escape(prop.number)}</span><span>${this.escape(prop.validUntil || '')}</span></div>
-          <div class="text-[11px] font-bold text-white mt-1">${this.escape(prop.clientName)}</div>
+          <div class="text-[11px] font-bold text-slate-50 mt-1">${this.escape(prop.clientName)}</div>
           <div class="text-[10px] text-slate-400 truncate">${this.escape(prop.title)}</div>
           <div class="mt-2 flex items-center justify-between">
-            <span class="text-[11px] font-mono font-bold text-brand-gold">${this.money(prop.total, prop.currency)}</span>
-            ${stage.next === 'invoice' ? `<button type="button" onclick="INVOICES.convert('${prop.id}')" class="text-[9px] font-bold bg-amber-500 text-slate-950 px-2 py-1 rounded">Invoice →</button>` : ''}
-            ${stage.next && stage.next !== 'invoice' ? `<button type="button" onclick="INVOICES.moveProposal('${prop.id}','${stage.next}')" class="text-[9px] font-bold border border-brand-border text-slate-200 px-2 py-1 rounded hover:text-brand-gold">${stage.nextLabel}</button>` : ''}
+            <span class="text-[11px] font-mono font-bold text-amber-300">${this.money(prop.total, prop.currency)}</span>
+            ${stage.next === 'invoice' ? `<button type="button" onclick="INVOICES.convert('${prop.id}')" class="text-[9px] font-bold bg-amber-500 text-slate-950 px-2.5 py-1 rounded-full">Invoice →</button>` : ''}
+            ${stage.next && stage.next !== 'invoice' ? `<button type="button" onclick="INVOICES.moveProposal('${prop.id}','${stage.next}')" class="text-[9px] font-bold ring-1 ring-white/[0.08] text-slate-200 px-2.5 py-1 rounded-full hover:text-amber-200 hover:bg-white/[0.04]">${stage.nextLabel}</button>` : ''}
           </div>
         </div>`).join('') || '<p class="text-[10px] text-slate-600 px-1">Empty</p>'}
       </div>`;
@@ -21692,19 +21962,19 @@ const INVOICES = {
     if (!root) return;
     const q = this.search.toLowerCase();
     const list = this.clients.filter((c) => !q || c.name.toLowerCase().includes(q) || String(c.company).toLowerCase().includes(q));
-    root.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-3 gap-3">${list.map((client) => `<button type="button" onclick="INVOICES.openClientModal('${client.id}')" class="bg-brand-panel border border-brand-border rounded-xl p-4 space-y-3 text-left hover:border-brand-gold/50">
+    root.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-3 gap-3">${list.map((client) => `<button type="button" onclick="INVOICES.openClientModal('${client.id}')" class="inv-surface p-4 space-y-3 text-left hover:bg-white/[0.04] transition">
       <div class="flex items-start justify-between">
-        <div class="w-9 h-9 rounded-lg bg-brand-black border border-brand-border flex items-center justify-center font-bold text-brand-gold text-[11px]">${this.escape(client.name.slice(0, 2).toUpperCase())}</div>
-        <span class="text-[9px] font-mono text-brand-gold border border-amber-500/30 px-1.5 py-0.5 rounded">${this.escape(client.currency)}</span>
+        <div class="w-9 h-9 rounded-xl bg-white/[0.04] ring-1 ring-white/[0.08] flex items-center justify-center font-bold text-amber-300 text-[11px]">${this.escape(client.name.slice(0, 2).toUpperCase())}</div>
+        <span class="text-[9px] font-mono text-amber-300 bg-amber-500/10 ring-1 ring-amber-500/25 px-1.5 py-0.5 rounded-full">${this.escape(client.currency)}</span>
       </div>
       <div>
-        <h3 class="text-[13px] font-black text-white hover:text-brand-gold">${this.escape(client.name)}</h3>
+        <h3 class="text-[13px] font-black text-slate-50 hover:text-amber-200">${this.escape(client.name)}</h3>
         <p class="text-[11px] text-slate-400">${this.escape(client.company)}</p>
         <p class="text-[10px] font-mono text-slate-500">${this.escape(client.email)}</p>
       </div>
-      <div class="pt-2 border-t border-brand-border space-y-1 text-[10px] text-slate-400">
+      <div class="pt-2 border-t border-white/[0.06] space-y-1 text-[10px] text-slate-400">
         <div class="flex justify-between"><span>Location</span><span class="text-slate-200">${this.escape(client.location)}</span></div>
-        <div class="flex justify-between"><span>Local time</span><span class="text-brand-gold font-mono">${this.escape(this.clientTime(client.timezone))}</span></div>
+        <div class="flex justify-between"><span>Local time</span><span class="text-amber-300 font-mono">${this.escape(this.clientTime(client.timezone))}</span></div>
         <div class="flex justify-between"><span>Terms</span><span class="text-slate-200">${this.escape(client.defaultTerms)}</span></div>
       </div>
     </button>`).join('')}</div>`;
@@ -21770,11 +22040,11 @@ const INVOICES = {
   renderLines() {
     const wrap = document.getElementById('inv-new-lines');
     if (!wrap) return;
-    wrap.innerHTML = this.draftLines.map((item, index) => `<div class="grid grid-cols-12 gap-2 items-center bg-brand-black border border-brand-border rounded-lg p-2">
+    wrap.innerHTML = this.draftLines.map((item, index) => `<div class="grid grid-cols-12 gap-2 items-center bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl p-2">
       <input value="${this.escape(item.description)}" oninput="INVOICES.draftLines[${index}].description=this.value" class="col-span-6 bg-transparent text-[11px] text-slate-200 outline-none" placeholder="Description">
-      <input type="number" value="${item.qty}" oninput="INVOICES.draftLines[${index}].qty=Number(this.value); INVOICES.updateDraftTotal()" class="col-span-2 bg-brand-panel border border-brand-border rounded px-2 py-1 text-right text-[11px] text-white">
-      <input type="number" value="${item.rate}" oninput="INVOICES.draftLines[${index}].rate=Number(this.value); INVOICES.updateDraftTotal()" class="col-span-3 bg-brand-panel border border-brand-border rounded px-2 py-1 text-right text-[11px] text-white">
-      <button type="button" onclick="INVOICES.removeLine(${index})" class="col-span-1 text-slate-500 hover:text-brand-alert"><i class="fa-solid fa-trash text-[10px]"></i></button>
+      <input type="number" value="${item.qty}" oninput="INVOICES.draftLines[${index}].qty=Number(this.value); INVOICES.updateDraftTotal()" class="col-span-2 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-lg px-2 py-1 text-right text-[11px] text-white">
+      <input type="number" value="${item.rate}" oninput="INVOICES.draftLines[${index}].rate=Number(this.value); INVOICES.updateDraftTotal()" class="col-span-3 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-lg px-2 py-1 text-right text-[11px] text-white">
+      <button type="button" onclick="INVOICES.removeLine(${index})" class="col-span-1 text-slate-500 hover:text-rose-300"><i class="fa-solid fa-trash text-[10px]"></i></button>
     </div>`).join('');
     this.updateDraftTotal();
   },
@@ -24955,18 +25225,10 @@ const GROWTH_HUB = {
   },
 
   apply() {
-    const { hidden } = this.state();
-    const root = document.getElementById('view-ent-growth') || document;
-    root.querySelectorAll('[data-growth-module]').forEach((el) => {
-      const id = el.getAttribute('data-growth-module');
-      el.classList.toggle('hidden', hidden.includes(id));
-    });
-    const rail = document.getElementById('growth-integrations');
-    if (rail) {
-      const visible = rail.querySelectorAll('[data-growth-module]:not(.hidden)').length;
-      rail.classList.toggle('hidden', visible === 0);
-    }
-    this.renderApiFilter();
+    // Inline Growth integration cards removed — connect via Settings → Integrations.
+    this.closeFilter();
+    const panel = document.getElementById('growth-api-filter');
+    if (panel) panel.remove();
   },
 
   toggleVisible(id, show) {

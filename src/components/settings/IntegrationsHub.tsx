@@ -12,7 +12,7 @@ import {
 import { isLocalHost, plaidAppOrigin, writePlaidLinkToken } from "@/lib/integrations/plaid/client";
 import { SNAPSHOT_THEME } from "@/lib/snapshots/theme";
 
-type AuthMode = "oauth" | "shopify" | "api-key" | "plaid";
+type AuthMode = "oauth" | "shopify" | "api-key" | "plaid" | "coming-soon";
 
 type IntegrationDef = {
   id: string;
@@ -22,8 +22,8 @@ type IntegrationDef = {
   mode: AuthMode;
   logo: string;
   logoColor: string;
-  statusUrl: string;
-  disconnectUrl: string;
+  statusUrl?: string;
+  disconnectUrl?: string;
   disconnectMethod?: "DELETE";
   helpSteps?: { title: string; detail: string }[];
 };
@@ -155,6 +155,37 @@ const INTEGRATIONS: IntegrationDef[] = [
     ]
   },
   {
+    id: "meta",
+    label: "Meta Platforms",
+    hint: "Instagram & Facebook audience",
+    group: "Growth",
+    mode: "coming-soon",
+    logo: "https://cdn.simpleicons.org/meta/0081FB",
+    logoColor: "#0081FB"
+  },
+  {
+    id: "tiktok",
+    label: "TikTok",
+    hint: "Short-form reach",
+    group: "Growth",
+    mode: "coming-soon",
+    logo: "https://cdn.simpleicons.org/tiktok/FFFFFF",
+    logoColor: "#69C9D0"
+  },
+  {
+    id: "beehiiv",
+    label: "Beehiiv",
+    hint: "Newsletter growth",
+    group: "Growth",
+    mode: "coming-soon",
+    logo:
+      "data:image/svg+xml," +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#FFD54F"/><text x="8" y="12" text-anchor="middle" font-size="10" font-family="Arial,sans-serif" font-weight="700" fill="#111">B</text></svg>'
+      ),
+    logoColor: "#FFD54F"
+  },
+  {
     id: "plaid",
     label: "Plaid",
     hint: "Expenses & liquidity (excluded from revenue)",
@@ -198,6 +229,10 @@ export default function IntegrationsHub() {
     const next: StatusMap = {};
     await Promise.all(
       INTEGRATIONS.map(async (item) => {
+        if (item.mode === "coming-soon" || !item.statusUrl) {
+          next[item.id] = { connected: false };
+          return;
+        }
         try {
           const { data, res } = await authFetch(item.statusUrl);
           const connected = Boolean(data.connected) && res.ok;
@@ -430,6 +465,7 @@ export default function IntegrationsHub() {
   }
 
   async function disconnect(item: IntegrationDef) {
+    if (!item.disconnectUrl) return;
     if (!window.confirm(`Disconnect ${item.label} from Dimad?`)) return;
     setBusyId(item.id);
     setError("");
@@ -448,6 +484,7 @@ export default function IntegrationsHub() {
   }
 
   function onConnectClick(item: IntegrationDef) {
+    if (item.mode === "coming-soon") return;
     setError("");
     if (item.mode === "oauth") {
       void connectOauth(item);
@@ -459,6 +496,15 @@ export default function IntegrationsHub() {
     }
     setExpandId((prev) => (prev === item.id ? "" : item.id));
     setHelpId("");
+  }
+
+  function itemsForGroup(group: (typeof GROUPS)[number]) {
+    return INTEGRATIONS.filter((item) => item.group === group).sort((a, b) => {
+      const aConnected = Boolean(status[a.id]?.connected);
+      const bConnected = Boolean(status[b.id]?.connected);
+      if (aConnected !== bConnected) return aConnected ? -1 : 1;
+      return a.label.localeCompare(b.label, undefined, { sensitivity: "base" });
+    });
   }
 
   return (
@@ -517,12 +563,13 @@ export default function IntegrationsHub() {
               {group}
             </h2>
             <div style={{ display: "grid", gap: 8 }}>
-              {INTEGRATIONS.filter((item) => item.group === group).map((item) => {
+              {itemsForGroup(group).map((item) => {
                 const row = status[item.id];
                 const connected = Boolean(row?.connected);
                 const busy = busyId === item.id;
                 const expanded = expandId === item.id;
                 const helpOpen = helpId === item.id;
+                const comingSoon = item.mode === "coming-soon";
 
                 return (
                   <div
@@ -569,8 +616,27 @@ export default function IntegrationsHub() {
                       </div>
 
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                        {loading ? (
+                        {loading && !comingSoon ? (
                           <span style={{ color: SNAPSHOT_THEME.mute, fontSize: 11 }}>…</span>
+                        ) : comingSoon ? (
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 8,
+                              border: `1px solid ${SNAPSHOT_THEME.goldBorder}`,
+                              background: SNAPSHOT_THEME.goldSoft,
+                              color: SNAPSHOT_THEME.gold,
+                              borderRadius: 999,
+                              padding: "7px 12px",
+                              fontSize: 11,
+                              fontWeight: 700
+                            }}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={item.logo} alt="" width={14} height={14} style={{ display: "block" }} />
+                            Coming Soon
+                          </span>
                         ) : connected ? (
                           <>
                             <span

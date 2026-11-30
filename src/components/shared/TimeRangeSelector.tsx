@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { SNAPSHOT_THEME } from "@/lib/snapshots/theme";
 import {
   DIMAD_TIMEFRAME_LABELS,
   DIMAD_TIMEFRAMES,
@@ -73,8 +72,8 @@ export default function TimeRangeSelector({
             alignItems: "center",
             padding: "8px 10px",
             borderRadius: 12,
-            border: `1px solid ${SNAPSHOT_THEME.goldBorder}`,
-            background: "var(--bg-nested)"
+            boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)",
+            background: "rgba(255,255,255,0.03)"
           }}
         >
           <label style={dateLabel}>
@@ -107,15 +106,17 @@ export default function TimeRangeSelector({
 
 function pill(active: boolean, compact: boolean): CSSProperties {
   return {
-    border: `1px solid ${active ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.goldBorder}`,
-    background: active ? SNAPSHOT_THEME.gold : "transparent",
-    color: active ? "var(--accent-gold-fg)" : SNAPSHOT_THEME.mute,
+    border: "none",
+    background: active ? "rgba(245,158,11,0.15)" : "transparent",
+    color: active ? "#fcd34d" : "#94a3b8",
     borderRadius: 999,
-    padding: compact ? "5px 9px" : "6px 10px",
-    fontSize: compact ? 10 : 11,
-    fontWeight: active ? 700 : 600,
+    padding: compact ? "5px 9px" : "6px 11px",
+    fontSize: 10,
+    fontWeight: 600,
     cursor: "pointer",
-    letterSpacing: "0.02em"
+    boxShadow: active
+      ? "inset 0 0 0 1px rgba(245,158,11,0.35)"
+      : "inset 0 0 0 1px rgba(255,255,255,0.06)"
   };
 }
 
@@ -124,16 +125,18 @@ const dateLabel: CSSProperties = {
   alignItems: "center",
   gap: 6,
   fontSize: 11,
-  color: SNAPSHOT_THEME.mute,
+  color: "#94a3b8",
   fontWeight: 600
 };
 
 const dateInput: CSSProperties = {
-  background: "var(--bg-card)",
-  border: `1px solid ${SNAPSHOT_THEME.goldBorder}`,
-  borderRadius: 8,
-  color: SNAPSHOT_THEME.ink,
+  background: "rgba(255,255,255,0.03)",
+  border: "none",
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)",
+  borderRadius: 10,
+  color: "#f1f5f9",
   padding: "5px 8px",
   font: "inherit",
-  fontSize: 11
+  fontSize: 11,
+  colorScheme: "dark"
 };

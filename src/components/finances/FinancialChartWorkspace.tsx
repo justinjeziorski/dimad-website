@@ -536,9 +536,9 @@ function EmptyChart({ label }: { label: string }) {
 
 const wrap: CSSProperties = {
   padding: "14px 16px 10px",
-  borderRadius: 14,
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
-  background: "var(--card-surface)"
+  borderRadius: 16,
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)",
+  background: "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, transparent 100%)"
 };
 
 const toolbar: CSSProperties = {
@@ -551,14 +551,17 @@ const toolbar: CSSProperties = {
 
 function modeBtn(active: boolean): CSSProperties {
   return {
-    border: `1px solid ${active ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.navyLine}`,
-    background: active ? SNAPSHOT_THEME.goldSoft : "transparent",
-    color: active ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.mute,
+    border: "none",
+    background: active ? "rgba(245,158,11,0.15)" : "transparent",
+    color: active ? "#fcd34d" : "#94a3b8",
     borderRadius: 999,
     padding: "6px 12px",
-    fontSize: 11,
-    fontWeight: 700,
-    cursor: "pointer"
+    fontSize: 10,
+    fontWeight: 600,
+    cursor: "pointer",
+    boxShadow: active
+      ? "inset 0 0 0 1px rgba(245,158,11,0.35)"
+      : "inset 0 0 0 1px rgba(255,255,255,0.06)"
   };
 }
 
@@ -566,12 +569,13 @@ const legendBtn: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 6,
-  background: "var(--bg-nested)",
-  color: SNAPSHOT_THEME.ink,
+  background: "rgba(255,255,255,0.03)",
+  color: "#e2e8f0",
   borderRadius: 999,
   padding: "5px 10px",
-  fontSize: 11,
-  cursor: "pointer"
+  fontSize: 10,
+  cursor: "pointer",
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)"
 };
 
 const dot: CSSProperties = {
@@ -587,9 +591,8 @@ const tooltip: CSSProperties = {
   minWidth: 160,
   maxWidth: 260,
   padding: "8px 10px",
-  borderRadius: 10,
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
-  background: "var(--card-surface)",
-  boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
+  borderRadius: 12,
+  boxShadow: "0 8px 24px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.1)",
+  background: "#121821",
   fontSize: 12
 };

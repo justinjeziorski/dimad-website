@@ -2,7 +2,6 @@
 
 import { goFinances } from "@/lib/finances/nav";
 import { goRevenue } from "@/lib/revenue/nav";
-import { SNAPSHOT_THEME } from "@/lib/snapshots/theme";
 
 const TABS = [
   { href: "/dashboard/finances", label: "Command Center", id: "finances", kind: "finances" as const },
@@ -15,7 +14,7 @@ export default function FinancesNav({
   active: "finances" | "expenses";
 }) {
   return (
-    <nav style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+    <nav style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 16 }}>
       {TABS.map((tab) => {
         const on = tab.id === active;
         return (
@@ -29,14 +28,17 @@ export default function FinancesNav({
             }}
             style={{
               textDecoration: "none",
-              border: `1px solid ${on ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.navyLine}`,
-              background: on ? SNAPSHOT_THEME.goldSoft : "transparent",
-              color: on ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.mute,
+              border: "none",
+              background: on ? "rgba(245,158,11,0.15)" : "transparent",
+              color: on ? "#fcd34d" : "#94a3b8",
               borderRadius: 999,
-              padding: "7px 12px",
-              fontSize: 11,
-              fontWeight: 700,
-              cursor: "pointer"
+              padding: "6px 12px",
+              fontSize: 10,
+              fontWeight: 600,
+              cursor: "pointer",
+              boxShadow: on
+                ? "inset 0 0 0 1px rgba(245,158,11,0.35)"
+                : "inset 0 0 0 1px transparent"
             }}
           >
             {tab.label}

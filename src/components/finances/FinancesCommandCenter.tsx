@@ -301,13 +301,21 @@ export default function FinancesCommandCenter() {
   return (
     <div
       id="finance-command-center"
-      style={{ padding: "16px 16px 28px", fontFamily: '"JetBrains Mono", ui-monospace, monospace' }}
+      style={{
+        padding: "16px 16px 28px",
+        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        maxWidth: 1120,
+        margin: "0 auto"
+      }}
     >
       <FinancesNav active="finances" />
 
       <header style={header}>
         <div>
-          <div style={eyebrow}>Finances Command Center</div>
+          <div style={eyebrow}>
+            <span style={goldDot} aria-hidden />
+            Finances Command Center
+          </div>
           <h1 style={h1}>Institutional cash-flow intelligence</h1>
           <p style={sub}>
             Unified Stripe · Shopify · Plaid · Manual ledger — cache-first paint
@@ -317,7 +325,7 @@ export default function FinancesCommandCenter() {
         </div>
         <div
           data-pdf-hide
-          style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}
+          style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}
         >
           <SyncPill syncing={syncing} />
           <button type="button" style={ghostBtn} onClick={() => void refresh({ forceSync: true })}>
@@ -363,12 +371,12 @@ export default function FinancesCommandCenter() {
           aria-live="polite"
           style={{
             marginBottom: 10,
-            padding: "10px 12px",
-            borderRadius: 10,
-            border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
-            background: SNAPSHOT_THEME.goldSoft,
-            color: SNAPSHOT_THEME.gold,
-            fontSize: 12,
+            padding: "10px 14px",
+            borderRadius: 999,
+            background: "rgba(245,158,11,0.15)",
+            boxShadow: "inset 0 0 0 1px rgba(245,158,11,0.35)",
+            color: "#fcd34d",
+            fontSize: 11,
             fontWeight: 700
           }}
         >
@@ -552,14 +560,18 @@ function Kpi({
       onClick={onClick}
       style={{
         ...kpiCard,
-        border: `1px solid ${active ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.navyLine}`,
-        background: active ? SNAPSHOT_THEME.goldSoft : "var(--bg-nested)",
+        boxShadow: active
+          ? "inset 0 0 0 1px rgba(245,158,11,0.4)"
+          : "inset 0 0 0 1px rgba(255,255,255,0.06)",
+        background: active
+          ? "rgba(245,158,11,0.12)"
+          : "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, transparent 100%)",
         cursor: onClick ? "pointer" : "default",
         width: "100%",
         font: "inherit",
         color: "inherit",
         textAlign: "left",
-        transition: "border-color 160ms ease, background 160ms ease"
+        transition: "background 160ms ease, box-shadow 160ms ease"
       }}
     >
       <div style={kpiLabel}>{label}</div>
@@ -586,87 +598,107 @@ function Row({
   );
 }
 
+const goldDot: CSSProperties = {
+  width: 6,
+  height: 6,
+  borderRadius: 999,
+  background: "rgba(251,191,36,0.9)",
+  boxShadow: "0 0 8px rgba(251,191,36,0.35)",
+  display: "inline-block",
+  marginRight: 8,
+  verticalAlign: "middle"
+};
+
 const header: CSSProperties = {
   display: "flex",
   justifyContent: "space-between",
   gap: 16,
   flexWrap: "wrap",
   alignItems: "flex-start",
-  marginBottom: 14
+  marginBottom: 16
 };
 
 const eyebrow: CSSProperties = {
   fontSize: 10,
-  fontWeight: 800,
-  letterSpacing: "0.12em",
+  fontWeight: 700,
+  letterSpacing: "0.18em",
   textTransform: "uppercase",
-  color: SNAPSHOT_THEME.gold
+  color: "rgba(245,158,11,0.9)",
+  display: "flex",
+  alignItems: "center"
 };
 
 const h1: CSSProperties = {
-  margin: "4px 0 6px",
-  fontSize: 22,
-  fontWeight: 800,
-  color: SNAPSHOT_THEME.ink
+  margin: "8px 0 6px",
+  fontSize: 15,
+  fontWeight: 600,
+  letterSpacing: "-0.01em",
+  color: "#f8fafc"
 };
 
 const sub: CSSProperties = {
   margin: 0,
-  fontSize: 12,
-  color: SNAPSHOT_THEME.mute,
-  maxWidth: 520,
+  fontSize: 11,
+  color: "#94a3b8",
+  maxWidth: 560,
   lineHeight: 1.45
 };
 
 const ghostBtn: CSSProperties = {
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
+  border: "none",
   background: "transparent",
-  color: SNAPSHOT_THEME.mute,
-  borderRadius: 10,
-  padding: "7px 11px",
-  fontSize: 11,
-  fontWeight: 700,
-  cursor: "pointer"
+  color: "#94a3b8",
+  borderRadius: 999,
+  padding: "7px 12px",
+  fontSize: 10,
+  fontWeight: 600,
+  cursor: "pointer",
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)"
 };
 
 const primaryBtn: CSSProperties = {
-  ...ghostBtn,
-  border: `1px solid ${SNAPSHOT_THEME.gold}`,
-  background: SNAPSHOT_THEME.goldSoft,
-  color: SNAPSHOT_THEME.gold
+  border: "none",
+  background: "#f59e0b",
+  color: "#020617",
+  borderRadius: 999,
+  padding: "7px 12px",
+  fontSize: 10,
+  fontWeight: 700,
+  cursor: "pointer"
 };
 
 const kpiGrid: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-  gap: 10,
+  gap: 8,
   marginTop: 14
 };
 
 const kpiCard: CSSProperties = {
-  borderRadius: 12,
+  borderRadius: 16,
   padding: "12px 14px"
 };
 
 const kpiLabel: CSSProperties = {
   fontSize: 10,
-  letterSpacing: "0.08em",
+  letterSpacing: "0.14em",
   textTransform: "uppercase",
-  color: SNAPSHOT_THEME.mute,
+  color: "#94a3b8",
   fontWeight: 700
 };
 
 const kpiValue: CSSProperties = {
   marginTop: 6,
   fontSize: 18,
-  fontWeight: 800,
-  color: SNAPSHOT_THEME.ink
+  fontWeight: 700,
+  color: "#f8fafc",
+  letterSpacing: "-0.02em"
 };
 
 const kpiHint: CSSProperties = {
   marginTop: 4,
   fontSize: 11,
-  color: SNAPSHOT_THEME.mute
+  color: "#64748b"
 };
 
 const split: CSSProperties = {
@@ -677,18 +709,19 @@ const split: CSSProperties = {
 };
 
 const panel: CSSProperties = {
-  borderRadius: 14,
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
-  background: "var(--bg-nested)",
-  padding: "12px 14px"
+  borderRadius: 16,
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)",
+  background: "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, transparent 100%)",
+  padding: "14px 16px"
 };
 
 const panelTitle: CSSProperties = {
   margin: "0 0 10px",
-  fontSize: 12,
-  letterSpacing: "0.08em",
+  fontSize: 10,
+  letterSpacing: "0.16em",
   textTransform: "uppercase",
-  color: SNAPSHOT_THEME.gold
+  color: "#94a3b8",
+  fontWeight: 700
 };
 
 const table: CSSProperties = {
@@ -699,14 +732,17 @@ const table: CSSProperties = {
 
 const th: CSSProperties = {
   textAlign: "left",
-  color: SNAPSHOT_THEME.mute,
+  color: "#64748b",
   fontWeight: 700,
   padding: "4px 0",
-  borderBottom: `1px solid ${SNAPSHOT_THEME.navyLine}`
+  borderBottom: "1px solid rgba(255,255,255,0.06)",
+  fontSize: 10,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase"
 };
 
 const td: CSSProperties = {
-  padding: "7px 0",
-  borderBottom: `1px solid rgba(212,175,55,0.08)`,
-  color: SNAPSHOT_THEME.ink
+  padding: "8px 0",
+  borderBottom: "1px solid rgba(255,255,255,0.04)",
+  color: "#e2e8f0"
 };

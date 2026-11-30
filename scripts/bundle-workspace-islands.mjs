@@ -76,8 +76,15 @@ for (const target of targets) {
     legalComments: "none",
     sourcemap: false,
     treeShaking: true,
+    // Browser IIFE: provide a minimal process shim so Node-oriented deps / env reads
+    // (e.g. perf timing) do not throw ReferenceError and leave the tab on its HTML skeleton.
+    banner: {
+      js: 'var process=typeof process!=="undefined"?process:{env:{},versions:{}};'
+    },
     define: {
-      "process.env.NODE_ENV": JSON.stringify("production")
+      "process.env.NODE_ENV": JSON.stringify("production"),
+      "process.env.DIMAD_PERF": JSON.stringify(""),
+      "process.env.NEXT_PUBLIC_DIMAD_PERF": JSON.stringify("")
     },
     plugins: [aliasPlugin],
     loader: {

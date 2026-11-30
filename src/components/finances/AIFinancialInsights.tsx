@@ -35,9 +35,9 @@ export default function AIFinancialInsights({ briefing, syncing }: Props) {
 
 const wrap: CSSProperties = {
   padding: "16px 18px",
-  borderRadius: 14,
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
-  background: "linear-gradient(135deg, var(--accent-gold-soft) 0%, var(--card-surface) 42%, var(--bg-card) 100%)"
+  borderRadius: 16,
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)",
+  background: "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, transparent 100%)"
 };
 
 const head: CSSProperties = {
@@ -51,21 +51,22 @@ const head: CSSProperties = {
 const eyebrow: CSSProperties = {
   fontSize: 10,
   fontWeight: 700,
-  letterSpacing: "0.1em",
+  letterSpacing: "0.16em",
   textTransform: "uppercase",
-  color: SNAPSHOT_THEME.gold
+  color: "rgba(245,158,11,0.9)"
 };
 
 const title: CSSProperties = {
-  margin: "4px 0 0",
-  fontSize: 16,
-  fontWeight: 800,
-  color: SNAPSHOT_THEME.ink
+  margin: "6px 0 0",
+  fontSize: 15,
+  fontWeight: 600,
+  letterSpacing: "-0.01em",
+  color: "#f8fafc"
 };
 
 const meta: CSSProperties = {
   fontSize: 10,
-  color: SNAPSHOT_THEME.mute,
+  color: "#64748b",
   whiteSpace: "nowrap"
 };
 
@@ -88,19 +89,19 @@ const index: CSSProperties = {
   flex: "0 0 auto",
   width: 22,
   height: 22,
-  borderRadius: 8,
+  borderRadius: 999,
   display: "grid",
   placeItems: "center",
-  fontSize: 11,
-  fontWeight: 800,
-  color: SNAPSHOT_THEME.gold,
-  background: SNAPSHOT_THEME.goldSoft,
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`
+  fontSize: 10,
+  fontWeight: 700,
+  color: "#fcd34d",
+  background: "rgba(245,158,11,0.15)",
+  boxShadow: "inset 0 0 0 1px rgba(245,158,11,0.35)"
 };
 
 const text: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 12,
   lineHeight: 1.5,
-  color: SNAPSHOT_THEME.ink
+  color: "#e2e8f0"
 };

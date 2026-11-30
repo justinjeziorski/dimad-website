@@ -167,12 +167,8 @@ export default function FinanceFilters(props: Props) {
                       ...dropdownItem,
                       opacity: connected ? 1 : 0.38,
                       cursor: connected ? "pointer" : "not-allowed",
-                      color: !connected
-                        ? SNAPSHOT_THEME.mute
-                        : on
-                          ? SNAPSHOT_THEME.gold
-                          : SNAPSHOT_THEME.ink,
-                      background: on ? SNAPSHOT_THEME.goldSoft : "transparent"
+                      color: !connected ? "#64748b" : on ? "#fcd34d" : "#e2e8f0",
+                      background: on ? "rgba(245,158,11,0.1)" : "transparent"
                     }}
                     title={connected ? s.label : `${s.label} — not connected`}
                   >
@@ -180,22 +176,22 @@ export default function FinanceFilters(props: Props) {
                       aria-hidden
                       style={{
                         ...checkBox,
-                        border: `1px solid ${
+                        boxShadow: `inset 0 0 0 1px ${
                           !connected
-                            ? SNAPSHOT_THEME.mute
+                            ? "rgba(100,116,139,0.6)"
                             : on
-                              ? SNAPSHOT_THEME.gold
-                              : SNAPSHOT_THEME.navyLine
+                              ? "rgba(245,158,11,0.9)"
+                              : "rgba(148,163,184,0.5)"
                         }`,
-                        background: on ? SNAPSHOT_THEME.gold : "transparent",
-                        color: on ? "#0A192F" : "transparent"
+                        background: on ? "#f59e0b" : "transparent",
+                        color: on ? "#020617" : "transparent"
                       }}
                     >
                       {on ? "✓" : ""}
                     </span>
                     <span style={{ flex: 1 }}>{s.label}</span>
                     {!connected ? (
-                      <span style={{ fontSize: 10, color: SNAPSHOT_THEME.mute }}>Not connected</span>
+                      <span style={{ fontSize: 10, color: "#64748b" }}>Not connected</span>
                     ) : null}
                   </button>
                 );
@@ -273,14 +269,17 @@ export default function FinanceFilters(props: Props) {
 
 function pill(active: boolean): CSSProperties {
   return {
-    border: `1px solid ${active ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.navyLine}`,
-    background: active ? SNAPSHOT_THEME.goldSoft : "transparent",
-    color: active ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.mute,
+    border: "none",
+    background: active ? "rgba(245,158,11,0.15)" : "transparent",
+    color: active ? "#fcd34d" : "#94a3b8",
     borderRadius: 999,
     padding: "6px 11px",
-    fontSize: 11,
-    fontWeight: 700,
-    cursor: "pointer"
+    fontSize: 10,
+    fontWeight: 600,
+    cursor: "pointer",
+    boxShadow: active
+      ? "inset 0 0 0 1px rgba(245,158,11,0.35)"
+      : "inset 0 0 0 1px rgba(255,255,255,0.06)"
   };
 }
 
@@ -289,9 +288,9 @@ const wrap: CSSProperties = {
   flexDirection: "column",
   gap: 14,
   padding: "14px 16px",
-  borderRadius: 14,
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
-  background: "var(--card-surface)"
+  borderRadius: 16,
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)",
+  background: "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, transparent 100%)"
 };
 
 const row: CSSProperties = {
@@ -310,20 +309,22 @@ const field: CSSProperties = {
 const sectionLabel: CSSProperties = {
   fontSize: 10,
   fontWeight: 700,
-  letterSpacing: "0.08em",
+  letterSpacing: "0.14em",
   textTransform: "uppercase",
-  color: SNAPSHOT_THEME.mute,
+  color: "#64748b",
   marginBottom: 2
 };
 
 const select: CSSProperties = {
-  background: "#07101f",
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
-  color: SNAPSHOT_THEME.ink,
-  borderRadius: 10,
+  background: "rgba(255,255,255,0.03)",
+  border: "none",
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)",
+  color: "#f1f5f9",
+  borderRadius: 12,
   padding: "8px 10px",
   fontSize: 12,
-  fontFamily: "inherit"
+  fontFamily: "inherit",
+  colorScheme: "dark"
 };
 
 const dropdown: CSSProperties = {
@@ -334,9 +335,8 @@ const dropdown: CSSProperties = {
   marginTop: 6,
   zIndex: 30,
   borderRadius: 12,
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
-  background: "#07101f",
-  boxShadow: "0 16px 40px rgba(0,0,0,0.45)",
+  boxShadow: "0 16px 40px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.1)",
+  background: "#121821",
   padding: 6,
   display: "flex",
   flexDirection: "column",
@@ -360,12 +360,12 @@ const dropdownItem: CSSProperties = {
 
 const checkBox: CSSProperties = {
   flex: "0 0 auto",
-  width: 16,
-  height: 16,
-  borderRadius: 4,
+  width: 15,
+  height: 15,
+  borderRadius: 999,
   display: "grid",
   placeItems: "center",
-  fontSize: 11,
+  fontSize: 9,
   fontWeight: 800,
   lineHeight: 1
 };
@@ -376,20 +376,21 @@ const badgeWrap: CSSProperties = {
   alignItems: "flex-end",
   gap: 2,
   padding: "8px 12px",
-  borderRadius: 12,
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
-  background: "var(--bg-nested)",
+  borderRadius: 14,
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)",
+  background: "rgba(255,255,255,0.02)",
   minWidth: 140
 };
 
 const badgeLabel: CSSProperties = {
   fontSize: 10,
-  color: SNAPSHOT_THEME.mute,
-  letterSpacing: "0.06em",
-  textTransform: "uppercase"
+  color: "#64748b",
+  letterSpacing: "0.1em",
+  textTransform: "uppercase",
+  fontWeight: 700
 };
 
 const badgePct: CSSProperties = {
   fontSize: 18,
-  fontWeight: 800
+  fontWeight: 700
 };

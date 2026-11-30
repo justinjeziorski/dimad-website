@@ -205,14 +205,25 @@ export default function GrowthWorkspace() {
       subtitle="Unified audience events across YouTube, X, MailerLite, and future channels — same metric model for every platform."
       actions={
         syncing ? (
-          <span style={{ fontSize: 10, color: SNAPSHOT_THEME.mute, fontWeight: 700, letterSpacing: "0.08em" }}>
-            SYNCING LATEST DATA…
+          <span
+            style={{
+              fontSize: 10,
+              color: "#fcd34d",
+              fontWeight: 600,
+              letterSpacing: "0.08em",
+              padding: "6px 11px",
+              borderRadius: 999,
+              background: "rgba(245,158,11,0.15)",
+              boxShadow: "inset 0 0 0 1px rgba(245,158,11,0.35)"
+            }}
+          >
+            Syncing…
           </span>
         ) : null
       }
     >
       {usingMock ? (
-        <p style={{ margin: "0 0 12px", color: SNAPSHOT_THEME.mute, fontSize: 11 }}>
+        <p style={{ margin: "0 0 12px", color: "#64748b", fontSize: 11 }}>
           Demo growth events active — connect YouTube, X, or MailerLite to replace mock series.
         </p>
       ) : null}
@@ -224,12 +235,13 @@ export default function GrowthWorkspace() {
           customRange={customRange}
           onChange={setTimeframe}
           onCustomRangeChange={setCustomRange}
+          compact
         />
       </section>
 
       <section style={{ ...panelStyle, marginTop: 12 }}>
         <p style={labelStyle}>Sources</p>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {SOURCES.map((s) => (
             <button key={s.id} type="button" onClick={() => toggle(s.id)} style={pill(sources.has(s.id))}>
               {s.label}
@@ -266,7 +278,7 @@ export default function GrowthWorkspace() {
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
             <thead>
-              <tr style={{ color: SNAPSHOT_THEME.mute, textAlign: "left" }}>
+              <tr style={{ color: "#64748b", textAlign: "left" }}>
                 {["Date", "Platform", "Metric", "Value", "Campaign / Type"].map((h) => (
                   <th key={h} style={thStyle}>
                     {h}
@@ -276,7 +288,7 @@ export default function GrowthWorkspace() {
             </thead>
             <tbody>
               {visible.slice(0, 80).map((e) => (
-                <tr key={e.id} style={{ borderTop: `1px solid ${SNAPSHOT_THEME.navyLine}` }}>
+                <tr key={e.id} style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
                   <td style={tdStyle}>{e.date.slice(0, 10)}</td>
                   <td style={tdStyle}>{e.platformLabel}</td>
                   <td style={tdStyle}>{e.metricType.replace(/_/g, " ")}</td>
@@ -298,10 +310,16 @@ export default function GrowthWorkspace() {
 
 function Kpi({ label, value, delta }: { label: string; value: string; delta: number }) {
   return (
-    <div style={panelStyle}>
+    <div style={kpiCard}>
       <p style={labelStyle}>{label}</p>
-      <div style={{ fontSize: 22, fontWeight: 700 }}>{value}</div>
-      <p style={{ margin: "4px 0 0", fontSize: 11, color: delta >= 0 ? SNAPSHOT_THEME.ok : SNAPSHOT_THEME.danger }}>
+      <div style={{ fontSize: 18, fontWeight: 700, color: "#f8fafc", letterSpacing: "-0.02em" }}>{value}</div>
+      <p
+        style={{
+          margin: "4px 0 0",
+          fontSize: 11,
+          color: delta >= 0 ? SNAPSHOT_THEME.ok : SNAPSHOT_THEME.danger
+        }}
+      >
         {formatDelta(delta)}
       </p>
     </div>
@@ -309,10 +327,15 @@ function Kpi({ label, value, delta }: { label: string; value: string; delta: num
 }
 
 const panelStyle: CSSProperties = {
-  background: "var(--card-surface)",
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
+  background: "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, transparent 100%)",
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)",
   borderRadius: 16,
   padding: 16
+};
+
+const kpiCard: CSSProperties = {
+  ...panelStyle,
+  padding: "12px 14px"
 };
 
 const labelStyle: CSSProperties = {
@@ -320,29 +343,38 @@ const labelStyle: CSSProperties = {
   fontSize: 10,
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  color: SNAPSHOT_THEME.gold,
+  color: "#64748b",
   fontWeight: 700
 };
 
 const grid4: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-  gap: 12,
+  gap: 8,
   marginTop: 14
 };
 
-const thStyle: CSSProperties = { padding: "8px 6px", fontWeight: 600 };
-const tdStyle: CSSProperties = { padding: "10px 6px", color: SNAPSHOT_THEME.ink };
+const thStyle: CSSProperties = {
+  padding: "8px 6px",
+  fontWeight: 700,
+  fontSize: 10,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase"
+};
+const tdStyle: CSSProperties = { padding: "10px 6px", color: "#e2e8f0" };
 
 function pill(active: boolean): CSSProperties {
   return {
-    border: `1px solid ${active ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.navyLine}`,
-    background: active ? SNAPSHOT_THEME.goldSoft : "transparent",
-    color: active ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.mute,
+    border: "none",
+    background: active ? "rgba(245,158,11,0.15)" : "transparent",
+    color: active ? "#fcd34d" : "#94a3b8",
     borderRadius: 999,
-    padding: "6px 10px",
-    fontSize: 11,
-    fontWeight: 700,
-    cursor: "pointer"
+    padding: "6px 11px",
+    fontSize: 10,
+    fontWeight: 600,
+    cursor: "pointer",
+    boxShadow: active
+      ? "inset 0 0 0 1px rgba(245,158,11,0.35)"
+      : "inset 0 0 0 1px rgba(255,255,255,0.06)"
   };
 }

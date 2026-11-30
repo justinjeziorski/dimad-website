@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -701,6 +701,46 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
     .cc-dimpad textarea::placeholder { color: rgba(26, 20, 8, 0.45); }
+    /* Floating quick Checklists & SOPs */
+    .cc-sop-quick {
+      width: min(380px, calc(100vw - 32px));
+      height: min(460px, calc(100vh - 32px));
+      min-width: 260px;
+      min-height: 280px;
+      max-width: calc(100vw - 16px);
+      max-height: calc(100vh - 16px);
+      background: linear-gradient(180deg, #151b24 0%, #0f141c 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+      color: #e2e8f0;
+      border-radius: 16px;
+    }
+    .cc-sop-quick-drag {
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .cc-sop-quick-drag.is-dragging { cursor: grabbing; }
+    .cc-sop-quick-resize {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      width: 18px;
+      height: 18px;
+      cursor: nwse-resize;
+      touch-action: none;
+      z-index: 5;
+      border: 0;
+      padding: 0;
+      background:
+        linear-gradient(135deg, transparent 0 46%, rgba(148, 163, 184, 0.35) 46% 54%, transparent 54%) 10px 4px / 8px 8px no-repeat,
+        linear-gradient(135deg, transparent 0 46%, rgba(148, 163, 184, 0.55) 46% 54%, transparent 54%) 6px 8px / 8px 8px no-repeat;
+      opacity: 0.85;
+    }
+    .cc-sop-quick-resize:hover,
+    .cc-sop-quick-resize.is-resizing { opacity: 1; }
     .cc-dimad-ai-logo {
       position: fixed;
       right: 18px;
@@ -1024,6 +1064,9 @@
   <button type="button" onclick="ccDimPadOpen()" title="Open dimPad" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-400/45 bg-amber-500/20 text-amber-200 hover:bg-amber-400/30 hover:text-amber-50 transition" aria-label="Open dimPad">
     <i class="fa-solid fa-note-sticky text-[12px]"></i>
   </button>
+  <button type="button" onclick="ccSopQuickOpen()" title="Open Checklists & SOPs" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-400/45 bg-amber-500/20 text-amber-200 hover:bg-amber-400/30 hover:text-amber-50 transition" aria-label="Open Checklists and SOPs">
+    <i class="fa-solid fa-list-check text-[12px]"></i>
+  </button>
   <button type="button" onclick="ccDimadAiCollapseDock()" title="Minimize to logo" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-200/30 bg-sky-950/25 text-sky-100 hover:bg-sky-300/20 transition" aria-label="Minimize Dimad AI">
     <i class="fa-solid fa-minus text-[10px]"></i>
   </button>
@@ -1084,6 +1127,21 @@
     </div>
   </div>
   <button type="button" id="cc-dimpad-resize" class="cc-dimpad-resize" title="Drag to resize" aria-label="Resize dimPad"></button>
+</div>
+
+<!-- Floating quick Checklists & SOPs — movable like dimPad -->
+<div id="cc-sop-quick" class="cc-sop-quick hidden fixed z-[250] overflow-hidden flex flex-col" aria-hidden="true">
+  <div id="cc-sop-quick-drag" class="cc-sop-quick-drag flex items-center justify-between gap-2 px-3 py-2 shrink-0">
+    <button type="button" data-sop-quick-action="open-full" title="Open Checklists & SOPs in Task Manager" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300 tracking-wide hover:text-amber-200 transition">
+      <i class="fa-solid fa-list-check text-[11px]"></i>
+      Checklists
+    </button>
+    <button type="button" onclick="ccSopQuickMinimize()" title="Minimize" class="w-7 h-7 rounded-lg border border-white/15 bg-white/[0.04] text-slate-300 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition" aria-label="Minimize Checklists">
+      <i class="fa-solid fa-minus text-[10px]"></i>
+    </button>
+  </div>
+  <div id="cc-sop-quick-body" class="flex-1 min-h-0 overflow-y-auto p-3 pb-5 text-[11px]"></div>
+  <button type="button" id="cc-sop-quick-resize" class="cc-sop-quick-resize" title="Drag to resize" aria-label="Resize Checklists"></button>
 </div>
 
 <div id="dimad-ai-panel" class="hidden fixed inset-0 z-[200] min-h-screen bg-slate-950 text-slate-100 flex-col md:flex-row">
@@ -1265,10 +1323,10 @@
 </div>
 
 <!-- SETTINGS & VAULT SUB-NAVIGATION PANEL (HIDDEN BY DEFAULT) -->
-<div id="settings-vault-panel" class="hidden fixed inset-0 z-[500] min-h-screen flex-col md:flex-row" style="background:var(--bg-canvas);color:var(--text-primary)">
+<div id="settings-vault-panel" class="hidden fixed inset-0 z-[500] min-h-0 flex flex-col md:flex-row overflow-y-auto" style="background:var(--bg-canvas);color:var(--text-primary)">
 
   <!-- LEFT SUB-NAV SIDEBAR -->
-  <aside class="w-full md:w-64 p-5 space-y-6 flex-shrink-0" style="background:var(--bg-nav);border-right:1px solid var(--border-subtle)">
+  <aside class="w-full md:w-64 p-5 space-y-6 flex-shrink-0 md:sticky md:top-0 md:self-start md:min-h-screen" style="background:var(--bg-nav);border-right:1px solid var(--border-subtle)">
 
     <button type="button" onclick="closeSettingsVaultNav()" class="w-full flex items-center justify-center space-x-2 text-xs font-semibold py-2.5 px-4 rounded-xl transition shadow-sm group" style="background:var(--bg-canvas);border:1px solid var(--border-subtle);color:var(--text-secondary)">
       <span class="group-hover:-translate-x-1 transition-transform">←</span>
@@ -1328,8 +1386,8 @@
     </nav>
   </aside>
 
-  <!-- RIGHT CONTENT AREA -->
-  <main class="flex-1 p-6 md:p-10 max-w-6xl overflow-y-auto">
+  <!-- RIGHT CONTENT AREA — scrolls with vault panel (no nested scrollbar) -->
+  <main class="flex-1 p-6 md:p-10 max-w-6xl min-w-0">
 
     <div id="vault-tab-profile" class="vault-tab-content hidden">
       <h2 class="text-xl font-bold text-white mb-2">Profile Details</h2>
@@ -1455,7 +1513,7 @@
         src="/integrations/settings-integrations"
         class="block w-full"
         scrolling="no"
-        style="width:100%;min-height:640px;border:0;overflow:hidden;background:transparent"
+        style="width:100%;min-height:640px;height:640px;border:0;overflow:hidden;background:transparent"
       ></iframe>
     </div>
 
@@ -1781,9 +1839,10 @@
 </script>
 <script type="module" src="../firebase.js"></script>
 <script type="module" src="../auth/dimdrive.js?v=dimdrive-cloud"></script>
+<script type="module" src="../auth/sops.js?v=sops-lean-26"></script>
 <script type="module" src="../auth/aurinko-status.js?v=aurinko-connect-badge-2"></script>
 <script type="module" src="../auth/email.js?v=mail-nav-case"></script>
-<script src="../script.js?v=header-account-menu-1"></script>
+<script src="../script.js?v=tm-warm-8"></script>
 </body>
 </html>
 

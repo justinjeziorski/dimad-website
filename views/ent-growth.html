@@ -1,16 +1,20 @@
 <div id="view-ent-growth" class="tab-view hidden space-y-3 w-full">
   <div class="flex items-center justify-between gap-2 px-1">
     <div>
-      <p class="micro-label text-[9px]">Growth</p>
-      <h2 class="page-title mt-0.5">Acquisition & Channels</h2>
+      <p class="text-[10px] font-bold tracking-[0.18em] uppercase text-amber-500/90">Growth</p>
+      <h2 class="text-[15px] font-semibold text-slate-50 tracking-tight mt-1">Acquisition &amp; Channels</h2>
     </div>
-    <button type="button" id="growth-api-filter-btn" onclick="GROWTH_HUB.toggleFilter('api')" class="text-[10px] font-semibold text-slate-300 hover:text-brand-gold border border-slate-700 bg-slate-950 px-2.5 py-1 rounded-lg transition">
-      API Widgets
+    <button
+      type="button"
+      onclick="typeof openSettingsVaultNav==='function'&&openSettingsVaultNav('integrations')"
+      class="text-[10px] font-semibold px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 transition"
+    >
+      Set Up Integrations
     </button>
   </div>
 
   <div id="growth-workspace-board" class="w-full">
-    <div id="growth-workspace-root" class="w-full min-h-[520px] rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden" data-workspace-root="growth" aria-label="Growth workspace">
+    <div id="growth-workspace-root" class="w-full min-h-[520px] rounded-2xl ring-1 ring-white/[0.06] bg-gradient-to-b from-white/[0.035] to-transparent overflow-hidden" data-workspace-root="growth" aria-label="Growth workspace">
       <div data-workspace-skeleton class="p-4 space-y-3" aria-hidden="true">
         <div class="flex items-center justify-between gap-2">
           <div class="space-y-1.5">
@@ -20,80 +24,16 @@
           <div class="h-6 w-36 rounded-full bg-white/10 animate-pulse"></div>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-          <div class="h-20 rounded-xl border border-white/10 bg-white/[0.03] animate-pulse"></div>
-          <div class="h-20 rounded-xl border border-white/10 bg-white/[0.03] animate-pulse"></div>
-          <div class="h-20 rounded-xl border border-white/10 bg-white/[0.03] animate-pulse"></div>
-          <div class="h-20 rounded-xl border border-white/10 bg-white/[0.03] animate-pulse"></div>
+          <div class="h-20 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] animate-pulse"></div>
+          <div class="h-20 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] animate-pulse"></div>
+          <div class="h-20 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] animate-pulse"></div>
+          <div class="h-20 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] animate-pulse"></div>
         </div>
         <div class="flex gap-2">
-          <div class="h-2 flex-1 rounded-full bg-brand-gold/30 animate-pulse"></div>
+          <div class="h-2 flex-1 rounded-full bg-amber-500/30 animate-pulse"></div>
           <div class="h-2 flex-1 rounded-full bg-emerald-400/30 animate-pulse"></div>
           <div class="h-2 flex-1 rounded-full bg-sky-400/30 animate-pulse"></div>
           <div class="h-2 flex-1 rounded-full bg-violet-400/30 animate-pulse"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="growth-integrations" class="flex flex-col items-start gap-2 w-full">
-    <div data-growth-module="youtube" id="growth-module-youtube" class="cc-rail-card min-w-0 max-w-full w-full rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
-      <div id="youtube-card-root" class="min-h-[240px]" data-integration-root="youtube">
-        <div data-workspace-skeleton class="p-3 space-y-2" aria-hidden="true">
-          <div class="flex items-center justify-between">
-            <div class="h-4 w-28 rounded bg-white/10 animate-pulse"></div>
-            <div class="h-7 w-24 rounded-full bg-white/10 animate-pulse"></div>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <div class="h-14 rounded-lg bg-white/[0.03] border border-white/10 animate-pulse"></div>
-            <div class="h-14 rounded-lg bg-white/[0.03] border border-white/10 animate-pulse"></div>
-            <div class="h-14 rounded-lg bg-white/[0.03] border border-white/10 animate-pulse"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div data-growth-module="substack" class="cc-rail-card bg-slate-900 border border-slate-800 p-3 rounded-2xl transition-all duration-300 flex items-center gap-3 min-w-0 w-full">
-      <div class="shrink-0 min-w-[132px] space-y-1">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[9px] font-mono bg-orange-500/10 border border-orange-500/20 text-orange-400 px-1.5 py-0.5 rounded">NEWSLETTER</span>
-          <span class="w-2 h-2 rounded-full bg-slate-600" id="growth-substack-indicator"></span>
-        </div>
-        <h4 class="text-xs font-bold text-white">Substack</h4>
-      </div>
-      <div data-growth-body class="flex-1 min-w-0 space-y-1.5">
-        <p class="text-[10px] text-slate-400">Drafts, list growth, and publish rhythm.</p>
-        <button type="button" onclick="GROWTH_HUB.markConnected('substack')" class="w-full bg-slate-950 hover:bg-slate-800 border border-slate-700 text-[10px] font-semibold text-orange-400 py-1.5 rounded-xl transition">Connect Substack</button>
-      </div>
-    </div>
-
-    <div data-growth-module="mailerlite" id="growth-module-mailerlite" class="cc-rail-card min-w-0 max-w-full w-full rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
-      <div id="mailerlite-card-root" class="min-h-[240px]" data-integration-root="mailerlite">
-        <div data-workspace-skeleton class="p-3 space-y-2" aria-hidden="true">
-          <div class="flex items-center justify-between">
-            <div class="h-4 w-28 rounded bg-white/10 animate-pulse"></div>
-            <div class="h-7 w-24 rounded-full bg-white/10 animate-pulse"></div>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <div class="h-14 rounded-lg bg-white/[0.03] border border-white/10 animate-pulse"></div>
-            <div class="h-14 rounded-lg bg-white/[0.03] border border-white/10 animate-pulse"></div>
-            <div class="h-14 rounded-lg bg-white/[0.03] border border-white/10 animate-pulse"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div data-growth-module="x" id="growth-module-x" class="cc-rail-card min-w-0 max-w-full w-full rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
-      <div id="x-card-root" class="min-h-[240px]" data-integration-root="x">
-        <div data-workspace-skeleton class="p-3 space-y-2" aria-hidden="true">
-          <div class="flex items-center justify-between">
-            <div class="h-4 w-16 rounded bg-white/10 animate-pulse"></div>
-            <div class="h-7 w-24 rounded-full bg-white/10 animate-pulse"></div>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <div class="h-14 rounded-lg bg-white/[0.03] border border-white/10 animate-pulse"></div>
-            <div class="h-14 rounded-lg bg-white/[0.03] border border-white/10 animate-pulse"></div>
-            <div class="h-14 rounded-lg bg-white/[0.03] border border-white/10 animate-pulse"></div>
-          </div>
         </div>
       </div>
     </div>
