@@ -80,6 +80,29 @@ body {
   transform: none;
 }
 
+/* Hero lockup stops just before the night-sky globe (cx 81vw, radius clamp). */
+.hero-lockup {
+  max-width: 100%;
+}
+
+.hero-lockup h1 {
+  font-size: clamp(1.5rem, 5.6vw, 1.9rem);
+}
+
+@media (min-width: 1024px) {
+  .hero-lockup {
+    --hero-inset: max(2rem, calc((100vw - 80rem) / 2 + 2rem));
+    --globe-left: calc(81vw - clamp(290px, 23vw, 360px));
+    width: calc(var(--globe-left) - var(--hero-inset) - 1.75rem);
+    max-width: none;
+    container-type: inline-size;
+  }
+
+  .hero-lockup h1 {
+    font-size: clamp(1.2rem, 4.35cqi, 2.45rem);
+  }
+}
+
 .brand-gold {
   background-image: linear-gradient(90deg, #fbbf24, #fde68a, #f59e0b);
   -webkit-background-clip: text;
