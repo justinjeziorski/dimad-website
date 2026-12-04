@@ -20,7 +20,7 @@ export default function FinancesNav({
         return (
           <a
             key={tab.id}
-            href={tab.href}
+            href="/dashboard#ent-crm"
             onClick={(event) => {
               event.preventDefault();
               if (tab.kind === "finances") goFinances(tab.href);

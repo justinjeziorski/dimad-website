@@ -6,7 +6,14 @@ import { perfMark } from "@/lib/perf/timing";
 export default function FinancesLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     perfMark("client.finances.layout.mount");
-    if (typeof window === "undefined" || window.parent === window) return;
+    const embedded = window.parent !== window;
+    if (embedded) document.documentElement.dataset.workspaceEmbed = "1";
+    else delete document.documentElement.dataset.workspaceEmbed;
+    if (!embedded) {
+      return () => {
+        delete document.documentElement.dataset.workspaceEmbed;
+      };
+    }
 
     let last = 0;
     const publish = () => {
@@ -28,6 +35,7 @@ export default function FinancesLayout({ children }: { children: ReactNode }) {
     observer.observe(root);
     window.addEventListener("load", publish);
     return () => {
+      delete document.documentElement.dataset.workspaceEmbed;
       observer.disconnect();
       window.removeEventListener("load", publish);
     };
@@ -40,6 +48,12 @@ export default function FinancesLayout({ children }: { children: ReactNode }) {
           margin: 0;
           background: var(--bg-canvas, #060911);
           color: var(--text-primary, #f1f5f9);
+          overflow: auto;
+          height: auto;
+          min-height: 100%;
+        }
+        html[data-workspace-embed="1"],
+        html[data-workspace-embed="1"] body {
           overflow: hidden !important;
           height: auto !important;
           min-height: 0 !important;

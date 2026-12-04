@@ -318,7 +318,7 @@ async function mountDashboardSnapshots() {
 
 /** Lazy-loaded workspace islands (Finances / Growth / Markets) — replace tab iframes. */
 const WORKSPACE_ISLAND_BUNDLES = {
-  finances: '/embeds/finances-workspace.js?v=tm-warm-1',
+  finances: '/embeds/finances-workspace.js?v=tm-warm-6',
   growth: '/embeds/growth-workspace.js?v=tm-warm-2',
   market: '/embeds/market-board.js?v=2'
 };
@@ -1778,6 +1778,26 @@ function switchIdentity(id) {
   sub.classList.remove('hidden');
   setIdentityHeaderState(id, true);
   switchTab(MODE_NAV[id].defaultTab);
+}
+
+function focusNavForTab(tabId) {
+  const mode = Object.keys(MODE_NAV).find((key) =>
+    MODE_NAV[key].items.some((item) => item.id === tabId)
+  );
+  if (!mode) return;
+  ['entrepreneur', 'creator', 'nomad', 'community'].forEach((id) => {
+    const sub = document.getElementById(`subnav-${id}`);
+    if (!sub) return;
+    const open = id === mode;
+    if (open) {
+      currentActiveMode = id;
+      renderModeNav(id);
+      sub.classList.remove('hidden');
+    } else {
+      sub.classList.add('hidden');
+    }
+    setIdentityHeaderState(id, open);
+  });
 }
 
 function switchTab(tabId) {
@@ -5496,9 +5516,9 @@ const DIMAD_GOALS = {
 
   periodRow(title, sub, items, horizon, date, highlight) {
     const empty = '<p class="text-[9px] text-slate-600 py-px">No goals</p>';
-    return `<div class="rounded-lg border ${highlight ? 'border-brand-gold/50 bg-amber-500/5' : 'border-slate-800 bg-slate-900'} px-2 py-1 flex items-start gap-2">
+    return `<div class="rounded-xl ring-1 ${highlight ? 'ring-amber-500/30 bg-amber-500/10' : 'ring-white/[0.06] bg-white/[0.02]'} px-2 py-1.5 flex items-start gap-2">
       <div class="w-[4.75rem] shrink-0">
-        <div class="text-[8px] font-black uppercase tracking-wide ${highlight ? 'text-brand-gold' : 'text-slate-200'}">${this.escape(title)}</div>
+        <div class="text-[8px] font-semibold uppercase tracking-wide ${highlight ? 'text-amber-300' : 'text-slate-300'}">${this.escape(title)}</div>
         <div class="text-[8px] font-mono text-slate-500">${this.escape(sub)}</div>
       </div>
       <div class="flex-1 min-w-0 space-y-0.5">${items.map((g) => this.goalCardHtml(g, horizon, date)).join('') || empty}</div>
@@ -5705,8 +5725,8 @@ const DIMAD_GOALS = {
         const sc = this.score(h.id);
         const on = h.id === live;
         const pct = sc.entered ? Math.round((sc.complete / sc.entered) * 100) : 0;
-        return `<button type="button" onclick="DIMAD_GOALS.setHorizon('${h.id}')" class="text-left rounded-xl border px-3 py-2.5 ${on ? 'border-brand-gold/50 bg-amber-500/10' : 'border-slate-800 bg-slate-950 hover:border-slate-700'}">
-          <div class="text-[9px] font-bold uppercase tracking-wider ${on ? 'text-brand-gold' : 'text-slate-400'}">${this.escape(h.label)}</div>
+        return `<button type="button" onclick="DIMAD_GOALS.setHorizon('${h.id}')" class="text-left rounded-xl ring-1 px-3 py-2.5 ${on ? 'ring-amber-500/35 bg-amber-500/10' : 'ring-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]'}">
+          <div class="text-[9px] font-semibold uppercase tracking-wider ${on ? 'text-amber-300' : 'text-slate-500'}">${this.escape(h.label)}</div>
           <div class="mt-1 flex items-baseline justify-between gap-2">
             <span class="text-sm font-black font-mono text-white">${sc.complete}<span class="text-slate-500 font-bold">/${sc.entered}</span></span>
             <span class="text-[10px] font-mono ${pct === 100 && sc.entered ? 'text-brand-mint' : 'text-slate-500'}">${sc.entered ? pct + '%' : '—'}</span>
@@ -5718,7 +5738,7 @@ const DIMAD_GOALS = {
     if (toggles) {
       toggles.innerHTML = shown.map((h) => {
         const on = h.id === live;
-        return `<button type="button" onclick="DIMAD_GOALS.setHorizon('${h.id}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wide border ${on ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-brand-gold/40 hover:text-white'}">${this.escape(h.label)}</button>`;
+        return `<button type="button" onclick="DIMAD_GOALS.setHorizon('${h.id}')" class="px-3 py-1.5 rounded-full text-[10px] font-semibold ${on ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}">${this.escape(h.label)}</button>`;
       }).join('');
     }
     this.renderBoard();
@@ -6991,13 +7011,13 @@ const FOCUS_LOG = {
       const btn = document.getElementById(`focus-view-${mode}`);
       if (!btn) return;
       const on = this.viewMode === mode;
-      btn.className = `px-2.5 py-1 text-[10px] font-bold ${mode === 'timesheet' ? '' : 'border-l border-slate-800 '}${on ? 'text-brand-gold bg-amber-500/10' : 'text-slate-400 hover:text-slate-200'}`;
+      btn.className = `text-[10px] font-semibold px-3 py-1.5 rounded-full ${on ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}`;
     });
     ['day', 'week', 'month', 'year'].forEach((period, i) => {
       const btn = document.getElementById(`focus-period-${period}`);
       if (!btn) return;
       const on = this.period === period;
-      btn.className = `px-2 py-1 text-[10px] font-bold ${i ? 'border-l border-slate-800 ' : ''}${on ? 'text-brand-gold bg-amber-500/10' : 'text-slate-400 hover:text-slate-200'}`;
+      btn.className = `text-[10px] font-semibold px-2.5 py-1.5 rounded-full ${on ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}`;
     });
     const sheet = document.getElementById('focus-hours-timesheet');
     const graph = document.getElementById('focus-hours-graph');
@@ -25596,9 +25616,14 @@ window.onload = async function() {
   DIM_ENGINE.updateUI();
   FOCUS_TIMER.init();
   if (typeof DIMAD_GOALS !== 'undefined') DIMAD_GOALS.checkReminders();
+  const requestedTab = String(location.hash || '').replace(/^#/, '');
+  const hashTab = VIEW_FILES.includes(requestedTab) || requestedTab === 'settings' ? requestedTab : '';
   if (bootParams.get('aurinko') === 'success') switchTab('ent-email');
   else if (youtubeStatus || xStatus) switchTab('ent-growth');
-  else switchTab('ent-dashboard');
+  else if (hashTab) {
+    focusNavForTab(hashTab);
+    switchTab(hashTab);
+  } else switchTab('ent-dashboard');
   if (typeof window.DIMAD_AURINKO?.boot === 'function') void window.DIMAD_AURINKO.boot();
   if (typeof CALENDAR_NAV !== 'undefined' && CALENDAR_NAV.render) CALENDAR_NAV.render();
   if (typeof MARKET_STRIP !== 'undefined') MARKET_STRIP.init();

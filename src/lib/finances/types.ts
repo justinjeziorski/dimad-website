@@ -2,8 +2,6 @@ import type { LedgerSource, UnifiedTransaction } from "@/lib/revenue/types";
 
 export type { UnifiedTransaction, LedgerSource };
 
-export type FinanceChartMode = "hybrid" | "sankey" | "waterfall";
-
 export type FinancePrimaryMetric =
   | "gross_revenue"
   | "net_profit"
@@ -34,38 +32,29 @@ export type ExecutiveBriefing = {
   generatedAt: string;
 };
 
-export type SankeyNode = {
-  id: string;
-  label: string;
-  value: number;
-  column: number;
-  color: string;
+export type ChartRangePreset = "7D" | "30D" | "90D" | "12M";
+
+export type ChartBucket = "daily" | "weekly" | "monthly";
+
+/** One Revenue vs Expenses view. Amounts are already converted into `currency`. */
+export type ChartViewState = {
+  range: ChartRangePreset;
+  grouping: ChartBucket;
+  sources: LedgerSource[];
+  /** Display currency. Other currencies are converted into this via Frankfurter. */
+  currency: string;
+  /** "all" or an expense category label. */
+  category: string;
+  showNet: boolean;
 };
 
-export type SankeyLink = {
-  source: string;
-  target: string;
-  value: number;
-  color: string;
-};
-
-export type WaterfallStep = {
-  id: string;
-  label: string;
-  value: number;
-  /** Absolute bar start (for floating bridge steps). */
-  base: number;
-  kind: "total" | "increase" | "decrease" | "result";
-};
-
-export type HybridSeriesPoint = {
+export type CashPoint = {
   key: string;
   label: string;
-  grossRevenue: number;
-  netProfit: number;
-  opex: number;
-  marginPct: number;
-  bySource: Record<string, number>;
+  revenue: number;
+  expenses: number;
+  net: number;
+  items: UnifiedTransaction[];
 };
 
 export type FinanceExportPayload = {

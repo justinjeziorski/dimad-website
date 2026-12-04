@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import FinancesCommandCenter from "@/components/finances/FinancesCommandCenter";
+import FinancesWorkspace from "@/components/finances/FinancesWorkspace";
 
 const roots = new WeakMap<Element, Root>();
 
@@ -15,7 +15,7 @@ function mountInto(el: HTMLElement, node: ReactNode): void {
 }
 
 export function mountFinancesWorkspace(el: HTMLElement): void {
-  mountInto(el, <FinancesCommandCenter />);
+  mountInto(el, <FinancesWorkspace />);
 }
 
 export function unmountFinancesWorkspace(el: HTMLElement): void {

@@ -12,9 +12,8 @@ import { useRevenueData } from "@/hooks/useRevenueData";
 import { detectRecurringExpenses, money } from "@/lib/revenue/ledgerEngine";
 import { goRevenue } from "@/lib/revenue/nav";
 import type { UnifiedTransaction } from "@/lib/revenue/types";
-import { SNAPSHOT_THEME } from "@/lib/snapshots/theme";
 
-export default function RevenueExpensesPage() {
+export default function RevenueExpensesPage({ embedded = false }: { embedded?: boolean }) {
   const { ledger, setLedger, usingMock, loading, syncing, plaid, refresh } = useRevenueData();
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"all" | "recurring">("all");
@@ -59,28 +58,13 @@ export default function RevenueExpensesPage() {
     );
   }
 
-  return (
-    <DashboardShell
-      kicker="Finance"
-      title="Expenses"
-      subtitle="Plaid-synced bank expenses and detected recurring subscriptions. Mark rows Business or Excluded/Personal."
-      actions={
-        <>
-          <SyncPill syncing={syncing} />
-          <button type="button" style={btnStyle} onClick={() => goRevenue("/dashboard/revenue")}>
-            ← Back to Revenue
-          </button>
-          <button type="button" style={btnStyle} onClick={() => void refresh({ forceSync: true })}>
-            Refresh
-          </button>
-        </>
-      }
-    >
+  const inner = (
+    <>
       <RevenueSkeletonStyles />
       <RevenueNav active="expenses" />
 
       {usingMock ? (
-        <p style={{ margin: "0 0 12px", color: SNAPSHOT_THEME.mute, fontSize: 11 }}>
+        <p style={{ margin: "0 0 12px", color: "#64748b", fontSize: 11 }}>
           Demo Plaid expenses shown — connect Plaid in Settings → Integrations for live bank data.
         </p>
       ) : null}
@@ -95,7 +79,7 @@ export default function RevenueExpensesPage() {
                   height: 22,
                   width: 160,
                   borderRadius: 8,
-                  background: "rgba(212,175,55,0.12)"
+                  background: "rgba(255,255,255,0.06)"
                 }}
               />
             ) : (
@@ -103,7 +87,7 @@ export default function RevenueExpensesPage() {
                 {connected ? institution || "Connected bank" : "Not connected"}
               </div>
             )}
-            <p style={{ margin: "4px 0 0", fontSize: 11, color: SNAPSHOT_THEME.mute }}>
+            <p style={{ margin: "4px 0 0", fontSize: 11, color: "#64748b" }}>
               {connected ? "Live expenses from linked accounts" : "Connect Plaid to replace demo spend"}
             </p>
           </div>
@@ -116,7 +100,7 @@ export default function RevenueExpensesPage() {
                   width: 96,
                   marginLeft: "auto",
                   borderRadius: 8,
-                  background: "rgba(212,175,55,0.12)"
+                  background: "rgba(255,255,255,0.06)"
                 }}
               />
             ) : (
@@ -151,18 +135,18 @@ export default function RevenueExpensesPage() {
                 <div key={r.merchant} style={rowCard}>
                   <div>
                     <strong style={{ fontSize: 13 }}>{r.merchant}</strong>
-                    <p style={{ margin: "3px 0 0", fontSize: 11, color: SNAPSHOT_THEME.mute }}>
+                    <p style={{ margin: "3px 0 0", fontSize: 11, color: "#64748b" }}>
                       {r.interval} · confidence {(r.confidence * 100).toFixed(0)}%
                     </p>
                   </div>
                   <div style={{ textAlign: "right" }}>
                     <div style={{ fontWeight: 700 }}>{money(r.monthlyAmount)}/mo</div>
-                    <div style={{ fontSize: 11, color: SNAPSHOT_THEME.mute }}>{money(r.annualizedAmount)}/yr</div>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>{money(r.annualizedAmount)}/yr</div>
                   </div>
                 </div>
               ))
             ) : (
-              <p style={{ color: SNAPSHOT_THEME.mute, fontSize: 12 }}>No recurring merchants detected.</p>
+              <p style={{ color: "#64748b", fontSize: 12 }}>No recurring merchants detected.</p>
             )}
           </div>
         ) : (
@@ -176,7 +160,7 @@ export default function RevenueExpensesPage() {
                   <div key={row.id} style={rowCard}>
                     <div>
                       <strong style={{ fontSize: 13 }}>{row.merchantOrCustomer || row.platformLabel}</strong>
-                      <p style={{ margin: "3px 0 0", fontSize: 11, color: SNAPSHOT_THEME.mute }}>
+                      <p style={{ margin: "3px 0 0", fontSize: 11, color: "#64748b" }}>
                         {row.date.slice(0, 10)} · {row.category} · {row.platformLabel}
                       </p>
                     </div>
@@ -190,28 +174,63 @@ export default function RevenueExpensesPage() {
                 );
               })
             ) : (
-              <p style={{ color: SNAPSHOT_THEME.mute, fontSize: 12 }}>No Plaid expenses in view.</p>
+              <p style={{ color: "#64748b", fontSize: 12 }}>No Plaid expenses in view.</p>
             )}
           </div>
         )}
       </section>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div style={{ padding: "16px 16px 28px", maxWidth: 1120, margin: "0 auto" }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 12 }}>
+          <SyncPill syncing={syncing} />
+          <button type="button" style={btnStyle} onClick={() => void refresh({ forceSync: true })}>
+            Refresh
+          </button>
+        </div>
+        {inner}
+      </div>
+    );
+  }
+
+  return (
+    <DashboardShell
+      kicker="Finance"
+      title="Expenses"
+      subtitle="Plaid-synced bank expenses and detected recurring subscriptions. Mark rows Business or Excluded/Personal."
+      actions={
+        <>
+          <SyncPill syncing={syncing} />
+          <button type="button" style={btnStyle} onClick={() => goRevenue("/dashboard/revenue")}>
+            ← Back to Revenue
+          </button>
+          <button type="button" style={btnStyle} onClick={() => void refresh({ forceSync: true })}>
+            Refresh
+          </button>
+        </>
+      }
+    >
+      {inner}
     </DashboardShell>
   );
 }
 
 const panelStyle: CSSProperties = {
-  background: "var(--card-surface)",
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
   borderRadius: 16,
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)",
+  background: "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, transparent 100%)",
   padding: 16
 };
 
 const labelStyle: CSSProperties = {
   margin: "0 0 8px",
   fontSize: 10,
-  letterSpacing: "0.14em",
+  letterSpacing: "0.16em",
   textTransform: "uppercase",
-  color: SNAPSHOT_THEME.gold,
+  color: "#94a3b8",
   fontWeight: 700
 };
 
@@ -220,44 +239,50 @@ const rowCard: CSSProperties = {
   justifyContent: "space-between",
   gap: 12,
   alignItems: "center",
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
   borderRadius: 12,
   padding: "10px 12px",
-  background: "var(--bg-nested)"
+  background: "rgba(255,255,255,0.02)",
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)",
+  color: "#e2e8f0"
 };
 
 const inputStyle: CSSProperties = {
   flex: 1,
   minWidth: 220,
-  background: "var(--bg-card)",
-  border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
-  borderRadius: 10,
+  background: "rgba(255,255,255,0.03)",
+  border: "none",
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)",
+  borderRadius: 12,
   padding: "8px 10px",
-  color: SNAPSHOT_THEME.ink,
+  color: "#f1f5f9",
   font: "inherit",
   fontSize: 12
 };
 
 const btnStyle: CSSProperties = {
-  border: `1px solid ${SNAPSHOT_THEME.gold}`,
-  background: SNAPSHOT_THEME.goldSoft,
-  color: SNAPSHOT_THEME.gold,
+  border: "none",
+  background: "transparent",
+  color: "#94a3b8",
   borderRadius: 999,
-  padding: "8px 12px",
-  fontSize: 11,
-  fontWeight: 700,
-  cursor: "pointer"
+  padding: "7px 12px",
+  fontSize: 10,
+  fontWeight: 600,
+  cursor: "pointer",
+  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)"
 };
 
 function pill(active: boolean): CSSProperties {
   return {
-    border: `1px solid ${active ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.navyLine}`,
-    background: active ? SNAPSHOT_THEME.goldSoft : "transparent",
-    color: active ? SNAPSHOT_THEME.gold : SNAPSHOT_THEME.mute,
+    border: "none",
+    background: active ? "rgba(245,158,11,0.15)" : "transparent",
+    color: active ? "#fcd34d" : "#94a3b8",
     borderRadius: 999,
-    padding: "6px 10px",
-    fontSize: 11,
-    fontWeight: 700,
-    cursor: "pointer"
+    padding: "6px 11px",
+    fontSize: 10,
+    fontWeight: 600,
+    cursor: "pointer",
+    boxShadow: active
+      ? "inset 0 0 0 1px rgba(245,158,11,0.35)"
+      : "inset 0 0 0 1px rgba(255,255,255,0.06)"
   };
 }

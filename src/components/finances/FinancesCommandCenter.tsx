@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import AIFinancialInsights from "@/components/finances/AIFinancialInsights";
 import EmailDispatchModal from "@/components/finances/EmailDispatchModal";
 import FinanceFilters from "@/components/finances/FinanceFilters";
 import FinancialChartWorkspace from "@/components/finances/FinancialChartWorkspace";
@@ -136,12 +135,6 @@ export default function FinancesCommandCenter() {
     () => groupByFinanceGranularity(filtered, grouping),
     [filtered, grouping]
   );
-  const compareBuckets = useMemo(
-    () => groupByFinanceGranularity(previous, grouping),
-    [previous, grouping]
-  );
-  const compareLabel = compare === "prior_year" ? "Prior Year" : "Prior Month";
-
   const runway = useMemo(() => {
     const cashProxy = Math.max(0, partition.netProfit) + kpis.mrr * 2;
     return estimateRunwayMonths(cashProxy, kpis.monthlyRecurringBurn || partition.opexTotal / 1);
@@ -451,18 +444,7 @@ export default function FinancesCommandCenter() {
       </div>
 
       <div style={{ marginTop: 14 }}>
-        <AIFinancialInsights briefing={briefing} syncing={syncing} />
-      </div>
-
-      <div style={{ marginTop: 14 }}>
-        <FinancialChartWorkspace
-          rows={filtered}
-          buckets={buckets}
-          compareBuckets={compareBuckets}
-          compareLabel={compareLabel}
-          viewMode={viewMode}
-          enabledSources={sources}
-        />
+        <FinancialChartWorkspace ledger={ledger} />
       </div>
 
       <div style={split}>

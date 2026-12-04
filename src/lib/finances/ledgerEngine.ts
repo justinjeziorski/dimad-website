@@ -26,15 +26,7 @@ import {
   money
 } from "@/lib/revenue/ledgerEngine";
 import type { UnifiedTransaction } from "@/lib/revenue/types";
-import type {
-  ExecutiveBriefing,
-  FinanceGrouping,
-  HybridSeriesPoint,
-  LedgerPartition,
-  SankeyLink,
-  SankeyNode,
-  WaterfallStep
-} from "@/lib/finances/types";
+import type { ExecutiveBriefing, FinanceGrouping, LedgerPartition } from "@/lib/finances/types";
 
 const COGS_HINTS = [
   "cogs",
@@ -51,6 +43,11 @@ const COGS_HINTS = [
 function isCogsCategory(category: string): boolean {
   const c = category.toLowerCase();
   return COGS_HINTS.some((h) => c.includes(h));
+}
+
+export function isRefundRow(row: UnifiedTransaction): boolean {
+  const text = `${row.category} ${row.notes || ""} ${row.merchantOrCustomer || ""}`.toLowerCase();
+  return /refund|dispute|chargeback/.test(text);
 }
 
 /** Partition a filtered ledger into institutional P&L buckets. */
@@ -90,239 +87,6 @@ export function partitionLedger(rows: UnifiedTransaction[]): LedgerPartition {
   };
 }
 
-/** Build hybrid multi-axis series from pre-bucketed ledger slices. */
-export function buildHybridSeries(
-  buckets: Array<{ key: string; label: string; items: UnifiedTransaction[] }>
-): HybridSeriesPoint[] {
-  return buckets.map((b) => {
-    const p = partitionLedger(b.items);
-    const netRev = p.grossRevenueTotal - p.fees;
-    const marginPct = netRev > 0 ? (p.netProfit / netRev) * 100 : 0;
-    const bySource: Record<string, number> = {};
-    for (const row of p.grossRevenue) {
-      bySource[row.source] = (bySource[row.source] || 0) + row.amount;
-    }
-    return {
-      key: b.key,
-      label: b.label,
-      grossRevenue: p.grossRevenueTotal,
-      netProfit: p.netProfit,
-      opex: p.opexTotal + p.cogsTotal,
-      marginPct,
-      bySource
-    };
-  });
-}
-
-const SOURCE_COLORS: Record<string, string> = {
-  stripe: "#635BFF",
-  shopify: "#96BF48",
-  gumroad: "#FF90E8",
-  patreon: "#FF424D",
-  lemon_squeezy: "#FFC233",
-  manual: "#D4AF37",
-  plaid: "#0A85FF"
-};
-
-/** Cash-flow Sankey model: money-in → deductions → retention. */
-export function buildSankeyModel(rows: UnifiedTransaction[]): {
-  nodes: SankeyNode[];
-  links: SankeyLink[];
-} {
-  const p = partitionLedger(rows);
-  const nodes: SankeyNode[] = [];
-  const links: SankeyLink[] = [];
-
-  const sourceTotals = new Map<string, { label: string; value: number }>();
-  for (const r of p.grossRevenue) {
-    const cur = sourceTotals.get(r.source) || { label: r.platformLabel, value: 0 };
-    cur.value += r.amount;
-    sourceTotals.set(r.source, cur);
-  }
-
-  let col0 = 0;
-  for (const [source, meta] of sourceTotals) {
-    if (meta.value <= 0) continue;
-    const id = `src_${source}`;
-    nodes.push({
-      id,
-      label: meta.label,
-      value: meta.value,
-      column: 0,
-      color: SOURCE_COLORS[source] || "#8BA0B8"
-    });
-    links.push({
-      source: id,
-      target: "gross",
-      value: meta.value,
-      color: SOURCE_COLORS[source] || "#8BA0B8"
-    });
-    col0 += meta.value;
-  }
-
-  nodes.push({
-    id: "gross",
-    label: "Gross Revenue",
-    value: Math.max(p.grossRevenueTotal, col0),
-    column: 1,
-    color: "#D4AF37"
-  });
-
-  if (p.fees > 0) {
-    nodes.push({ id: "fees", label: "Platform Fees", value: p.fees, column: 2, color: "#E57373" });
-    links.push({ source: "gross", target: "fees", value: p.fees, color: "rgba(229,115,115,0.55)" });
-  }
-  if (p.cogsTotal > 0) {
-    nodes.push({ id: "cogs", label: "COGS", value: p.cogsTotal, column: 2, color: "#F0A060" });
-    links.push({ source: "gross", target: "cogs", value: p.cogsTotal, color: "rgba(240,160,96,0.55)" });
-  }
-
-  // OpEx by top categories
-  const opexByCat = new Map<string, number>();
-  for (const r of p.opex) {
-    const key = r.category || "Other OpEx";
-    opexByCat.set(key, (opexByCat.get(key) || 0) + r.amount);
-  }
-  const topOpex = [...opexByCat.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const otherOpex =
-    p.opexTotal - topOpex.reduce((s, [, v]) => s + v, 0);
-  for (const [cat, value] of topOpex) {
-    if (value <= 0) continue;
-    const id = `opex_${cat.replace(/\W+/g, "_").slice(0, 24)}`;
-    nodes.push({ id, label: cat, value, column: 2, color: "#8BA0B8" });
-    links.push({ source: "gross", target: id, value, color: "rgba(139,160,184,0.45)" });
-  }
-  if (otherOpex > 1) {
-    nodes.push({ id: "opex_other", label: "Other OpEx", value: otherOpex, column: 2, color: "#6B7C93" });
-    links.push({
-      source: "gross",
-      target: "opex_other",
-      value: otherOpex,
-      color: "rgba(107,124,147,0.45)"
-    });
-  }
-
-  const retained = Math.max(0, p.netProfit);
-  const buffer = retained * 0.35;
-  const profitKeep = retained - buffer;
-  if (retained > 0) {
-    nodes.push({
-      id: "retained",
-      label: "Net Profit",
-      value: retained,
-      column: 2,
-      color: "#7DCEA0"
-    });
-    links.push({
-      source: "gross",
-      target: "retained",
-      value: retained,
-      color: "rgba(125,206,160,0.55)"
-    });
-    if (buffer > 0) {
-      nodes.push({
-        id: "savings",
-        label: "Savings Buffer",
-        value: buffer,
-        column: 3,
-        color: "#5DADE2"
-      });
-      links.push({
-        source: "retained",
-        target: "savings",
-        value: buffer,
-        color: "rgba(93,173,226,0.5)"
-      });
-    }
-    if (profitKeep > 0) {
-      nodes.push({
-        id: "keep",
-        label: "Operating Surplus",
-        value: profitKeep,
-        column: 3,
-        color: "#7DCEA0"
-      });
-      links.push({
-        source: "retained",
-        target: "keep",
-        value: profitKeep,
-        color: "rgba(125,206,160,0.5)"
-      });
-    }
-  } else if (p.netProfit < 0) {
-    nodes.push({
-      id: "deficit",
-      label: "Operating Deficit",
-      value: Math.abs(p.netProfit),
-      column: 2,
-      color: "#E57373"
-    });
-  }
-
-  return { nodes, links };
-}
-
-/** Waterfall P&L bridge from Gross → Net Operating Income. */
-export function buildWaterfallSteps(rows: UnifiedTransaction[]): WaterfallStep[] {
-  const p = partitionLedger(rows);
-  const steps: WaterfallStep[] = [];
-  let running = 0;
-
-  steps.push({
-    id: "gross",
-    label: "Gross Revenue",
-    value: p.grossRevenueTotal,
-    base: 0,
-    kind: "total"
-  });
-  running = p.grossRevenueTotal;
-
-  if (p.fees > 0) {
-    steps.push({
-      id: "fees",
-      label: "Platform Fees",
-      value: -p.fees,
-      base: running - p.fees,
-      kind: "decrease"
-    });
-    running -= p.fees;
-  }
-  if (p.cogsTotal > 0) {
-    steps.push({
-      id: "cogs",
-      label: "COGS",
-      value: -p.cogsTotal,
-      base: running - p.cogsTotal,
-      kind: "decrease"
-    });
-    running -= p.cogsTotal;
-  }
-  if (p.opexTotal > 0) {
-    steps.push({
-      id: "opex",
-      label: "Operating Expenses",
-      value: -p.opexTotal,
-      base: running - p.opexTotal,
-      kind: "decrease"
-    });
-    running -= p.opexTotal;
-  }
-
-  steps.push({
-    id: "noi",
-    label: "Net Operating Income",
-    value: running,
-    base: 0,
-    kind: "result"
-  });
-
-  return steps;
-}
-
-/**
- * Deterministic 3-bullet executive briefing for solo operators.
- * Uses ledger anomalies + coverage ratios — no external LLM required.
- */
 export function buildExecutiveBriefing(
   current: UnifiedTransaction[],
   previous: UnifiedTransaction[] = []
@@ -463,10 +227,46 @@ function bucketMeta(d: Date, grouping: FinanceGrouping): { key: string; label: s
   };
 }
 
+function addStep(d: Date, grouping: FinanceGrouping) {
+  const next = new Date(d.getTime());
+  if (grouping === "daily") next.setDate(next.getDate() + 1);
+  else if (grouping === "weekly") next.setDate(next.getDate() + 7);
+  else if (grouping === "quarterly") next.setMonth(next.getMonth() + 3);
+  else next.setMonth(next.getMonth() + 1);
+  return next;
+}
+
+function slotStart(d: Date, grouping: FinanceGrouping) {
+  if (grouping === "weekly") return weekStart(d);
+  if (grouping === "monthly") return new Date(d.getFullYear(), d.getMonth(), 1);
+  if (grouping === "quarterly") return new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+/** Every contiguous bucket from `from` through `to`, including empty periods. */
+export function enumerateFinanceSlots(
+  from: Date,
+  to: Date,
+  grouping: FinanceGrouping
+): Array<{ key: string; label: string }> {
+  const slots: Array<{ key: string; label: string }> = [];
+  const end = slotStart(to, grouping).getTime();
+  let cursor = slotStart(from, grouping);
+  let guard = 0;
+  while (cursor.getTime() <= end && guard < 400) {
+    const meta = bucketMeta(cursor, grouping);
+    if (!slots.some((slot) => slot.key === meta.key)) slots.push(meta);
+    cursor = addStep(cursor, grouping);
+    guard += 1;
+  }
+  return slots;
+}
+
 /** Group filtered rows into chart buckets by explicit finance grouping. */
 export function groupByFinanceGranularity(
   rows: UnifiedTransaction[],
-  grouping: FinanceGrouping
+  grouping: FinanceGrouping,
+  range?: { from: Date; to: Date }
 ): Array<{ key: string; label: string; items: UnifiedTransaction[] }> {
   const map = new Map<string, UnifiedTransaction[]>();
   const labels = new Map<string, string>();
@@ -479,11 +279,18 @@ export function groupByFinanceGranularity(
     map.set(key, list);
     if (!labels.has(key)) labels.set(key, label);
   }
-  return Array.from(map.keys())
-    .sort()
-    .map((key) => ({
-      key,
-      label: labels.get(key) || key,
-      items: map.get(key) || []
-    }));
+  if (!range) {
+    return Array.from(map.keys())
+      .sort()
+      .map((key) => ({
+        key,
+        label: labels.get(key) || key,
+        items: map.get(key) || []
+      }));
+  }
+  return enumerateFinanceSlots(range.from, range.to, grouping).map((slot) => ({
+    key: slot.key,
+    label: slot.label,
+    items: map.get(slot.key) || []
+  }));
 }

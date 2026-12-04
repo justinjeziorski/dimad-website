@@ -92,6 +92,20 @@ export default function FinanceFilters(props: Props) {
 
   return (
     <div style={wrap}>
+      <style>{`
+        select.finance-native-select:focus {
+          color: #000000 !important;
+          background-color: #ffffff !important;
+          color-scheme: light !important;
+        }
+        select.finance-native-select option,
+        select.finance-native-select option:checked,
+        select.finance-native-select option:hover {
+          color: #000000 !important;
+          background-color: #ffffff !important;
+          color-scheme: light !important;
+        }
+      `}</style>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
         <div style={{ flex: "1 1 320px", minWidth: 0 }}>
           <div style={sectionLabel}>Time range</div>
@@ -226,12 +240,13 @@ export default function FinanceFilters(props: Props) {
         <label style={field}>
           <span style={sectionLabel}>Primary metric</span>
           <select
+            className="finance-native-select"
             value={primaryMetric}
             onChange={(e) => onPrimaryMetricChange(e.target.value as FinancePrimaryMetric)}
             style={select}
           >
             {METRIC_OPTIONS.map((o) => (
-              <option key={o.id} value={o.id}>
+              <option key={o.id} value={o.id} style={nativeOption}>
                 {o.label}
               </option>
             ))}
@@ -240,12 +255,13 @@ export default function FinanceFilters(props: Props) {
         <label style={field}>
           <span style={sectionLabel}>Grouping</span>
           <select
+            className="finance-native-select"
             value={grouping}
             onChange={(e) => onGroupingChange(e.target.value as FinanceGrouping)}
             style={select}
           >
             {GROUP_OPTIONS.map((o) => (
-              <option key={o.id} value={o.id}>
+              <option key={o.id} value={o.id} style={nativeOption}>
                 {o.label}
               </option>
             ))}
@@ -254,12 +270,17 @@ export default function FinanceFilters(props: Props) {
         <label style={field}>
           <span style={sectionLabel}>View</span>
           <select
+            className="finance-native-select"
             value={viewMode}
             onChange={(e) => onViewModeChange(e.target.value as ViewMode)}
             style={select}
           >
-            <option value="consolidated">Consolidated</option>
-            <option value="per_channel">Channel-by-channel</option>
+            <option value="consolidated" style={nativeOption}>
+              Consolidated
+            </option>
+            <option value="per_channel" style={nativeOption}>
+              Channel-by-channel
+            </option>
           </select>
         </label>
       </div>
@@ -325,6 +346,12 @@ const select: CSSProperties = {
   fontSize: 12,
   fontFamily: "inherit",
   colorScheme: "dark"
+};
+
+const nativeOption: CSSProperties = {
+  color: "#000000",
+  backgroundColor: "#ffffff",
+  colorScheme: "light"
 };
 
 const dropdown: CSSProperties = {
