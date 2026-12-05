@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import FinancesCommandCenter from "@/components/finances/FinancesCommandCenter";
-import RevenueExpensesPage from "@/app/dashboard/revenue/expenses/page";
+import RevenueExpenses from "@/components/revenue/RevenueExpenses";
 import type { FinancePanel } from "@/lib/finances/nav";
 
 function panelFromLocation(): FinancePanel {
@@ -35,6 +35,6 @@ export default function FinancesWorkspace() {
     return () => window.removeEventListener("dimad-finance-panel", onPanel);
   }, []);
 
-  if (panel === "expenses") return <RevenueExpensesPage embedded />;
+  if (panel === "expenses") return <RevenueExpenses embedded />;
   return <FinancesCommandCenter />;
 }

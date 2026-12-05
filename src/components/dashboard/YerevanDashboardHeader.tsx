@@ -838,7 +838,7 @@ export default function YerevanDashboardHeader({
                           key={item.id}
                           disabled={item.comingSoon}
                           onClick={() => {
-                            if (item.comingSoon || item.id === "city-preferred") return;
+                            if (item.comingSoon || item.id === "visa" || item.id === "city-preferred") return;
                             setActiveTab(item.id);
                             setDropdownOpen(false);
                           }}
