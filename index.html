@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/landing/landing.css?v=wordmark-1">
+  <link rel="stylesheet" href="/landing/landing.css?v=terms-1">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -73,7 +73,7 @@
           </h1>
 
           <p class="text-base sm:text-lg lg:text-[20px] font-normal text-slate-200 leading-relaxed mb-5 max-w-xl">
-            Designed for entrepreneurs, creators, and nomads. Our all-in-one workspace gives you the space to build your ideas and manage your business—backed by a loyalty points program and a human-led travel agency, so you can live life on your own terms.
+            Designed for entrepreneurs, creators, and nomads. Our all-in-one workspace gives you the space to build your ideas and manage your business—backed by a loyalty points program and a human-led travel concierge, so you can live life on your own terms.
           </p>
 
           <p class="text-sm sm:text-base font-normal text-slate-400 tracking-wide mb-8">
@@ -179,7 +179,7 @@
               “I didn't leave the 9-to-5 to build another one.”
             </p>
             <p class="text-sm text-slate-400 leading-relaxed mb-6">
-              You write your own path. You left the structure because you wanted to steer. Now every decision, client, and day is yours, and you wouldn't trade it. You don't need hype. You need to clearly see what's working. And what isn't.
+              You don't want to inherit someone else's path. You want to create your own. Now every decision, client, and day is yours, but you wish you had a way to clearly see what's working and what isn't.
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="identity-start">Start here</span>
@@ -290,10 +290,13 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div class="landing-panel rounded-2xl p-8">
-            <div class="w-10 h-10 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 font-bold mb-4">✈️</div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-10 h-10 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 font-bold">✈️</div>
+              <span class="text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full">Preview</span>
+            </div>
             <h4 class="text-2xl font-bold text-white mb-3">Human Concierge Service</h4>
             <p class="text-slate-400 text-sm mb-6 leading-relaxed">
-              Dimad is proud to use Nexion Travel Group as their host agency to assist with end-to-end trip planning for your business or personal needs. Put your loyalty points to good use.
+              Any AI travel planner can recommend your next destination but lacks the ability to book travel on your behalf. Dimad books the trip. Our premium travel planning service focuses on end-to-end planning for your business or personal travel. Put your loyalty points to use on your next trip.
             </p>
             <div class="grid grid-cols-3 gap-3 text-left">
               <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl space-y-2">
@@ -314,9 +317,10 @@
               </div>
               <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl space-y-1.5">
                 <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">Confirm</div>
-                <div class="text-[11px] text-white font-semibold">Total $632.00</div>
-                <div class="text-[10px] text-slate-300 leading-snug">Use <span class="text-amber-300 font-semibold">50,000 DIM</span></div>
-                <div class="text-[10px] text-emerald-400 font-medium">$31.25 off trip</div>
+                <div class="text-[10px] text-slate-500 line-through leading-snug">$632.00</div>
+                <div class="text-[11px] text-white font-semibold">Total $600.75</div>
+                <div class="text-[10px] text-slate-300 leading-snug">DIM points applied</div>
+                <div class="text-[10px] text-emerald-400 font-medium">$31.25 off this trip</div>
                 <button type="button" tabindex="-1" class="w-full mt-1 rounded-lg bg-amber-500 text-slate-950 text-[10px] font-bold py-1.5 cursor-default">
                   Confirm
                 </button>
@@ -331,7 +335,7 @@
             </div>
             <h4 class="text-2xl font-bold text-white mb-3">Smart Geolocation Widgets</h4>
             <p class="text-slate-400 text-sm mb-6 leading-relaxed">
-              Your dashboard automatically updates with the exact local services for your current city so you never have to wonder what app to download next. From rideshares to ESIM's, we have you covered.
+              Your dashboard automatically updates with the exact local services for your current city so you never have to wonder what app to download next. From rideshares to eSIM's, we have you covered.
             </p>
             <div class="grid grid-cols-3 gap-3 text-center">
               <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl flex flex-col items-center gap-1.5">
@@ -453,7 +457,7 @@
         </div>
         <h3 class="text-3xl sm:text-4xl font-bold text-white mb-4">Earn Points For Using Your Subscription</h3>
         <p class="text-slate-400 text-base leading-relaxed max-w-3xl mx-auto">
-          dimad Points reward you for simply building inside your workspace without the micromanagement of a bad boss. Put your points earned toward discounts on flights and hotels through our concierge services, additional in-app purchases, or a break on your monthly subscription.
+          dimad Points reward you for simply building inside your workspace without the micromanagement of a bad boss. Put your points earned toward discounts on flights and hotels through our concierge services, additional in-platform purchases, or a break on your monthly subscription.
         </p>
       </div>
     </section>
@@ -617,16 +621,197 @@
     </div>
   </div>
 
+  <!-- TERMS OF SERVICE -->
+  <div id="terms-modal" class="fixed inset-0 bg-[#02040a]/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title" onclick="closeTermsModal()">
+    <div class="landing-panel terms-modal-panel rounded-2xl shadow-2xl relative" onclick="event.stopPropagation()">
+      <div class="terms-modal-head">
+        <div>
+          <h2 id="terms-modal-title" class="text-amber-400 font-black text-xl tracking-wide">Terms of Service</h2>
+          <p class="text-slate-400 text-xs mt-1">Dimad Co, LLC · Effective November 30, 2026 · Last updated December 5, 2026</p>
+        </div>
+        <button type="button" onclick="closeTermsModal()" class="text-slate-500 hover:text-white text-sm shrink-0" aria-label="Close terms of service">✕</button>
+      </div>
+      <div id="terms-modal-body" class="terms-doc">
+        <h3>1. Agreement to These Terms</h3>
+        <p>These Terms of Service (the “Terms”) are a binding agreement between you and Dimad Co, LLC, an Illinois limited liability company (“Dimad,” “we,” “us,” or “our”). They govern your access to and use of dimad.co and all related websites, applications, dashboards, tools, artificial intelligence features, integrations, concierge services, and the DIM Points Program (together, the “Services”).</p>
+        <p>By creating an account, checking the acceptance box, or otherwise accessing or using the Services, you agree to these Terms and acknowledge our Privacy Policy and Cookie Policy. Our Security and Compliance Statement is provided for information. If you do not agree, you must not use the Services. If you use the Services for a business or other entity, you represent that you are authorized to bind it, and “you” includes that entity.</p>
+
+        <h3>2. Eligibility</h3>
+        <p>You must be at least eighteen (18) years old and legally able to enter into a binding contract. The Services are generally available worldwide, except where prohibited by law or by the restrictions of our payment processors and other service providers. You may not use the Services if you are prohibited from doing so under applicable law, including the sanctions laws described in Section 20.</p>
+
+        <h3>3. Accounts</h3>
+        <p>(a) You must provide accurate, current, and complete information when registering and keep it updated.</p>
+        <p>(b) You are responsible for safeguarding your credentials and for all activity under your account. Notify us promptly at <a href="mailto:admin@dimad.co">admin@dimad.co</a> of any unauthorized use.</p>
+        <p>(c) You may not share, sell, rent, or transfer your account, or create multiple accounts to obtain benefits, points, or trial access more than once.</p>
+        <p>(d) Authorized operators and administrators of Dimad may access account, subscription, and usage and points records as needed to provide support, troubleshoot technical issues, enforce these Terms, or prevent abuse.</p>
+
+        <h3>4. The Services</h3>
+        <p>The Services include a productivity dashboard; tools for creators and business owners; connections to third-party services; AI-assisted features; concierge services relating to travel; and the DIM Points Program. The Services are offered as an evolving product. We may add, modify, suspend, or discontinue any feature at any time, subject to the notice commitments in these Terms.</p>
+        <p>The Services are tools. We do not promise income, business growth, savings, or any particular outcome, and your results depend on your own effort, decisions, and circumstances.</p>
+
+        <h3>5. Memberships, Billing, and Payments</h3>
+        <h4>5.1 Plans</h4>
+        <p>You may hold a free account or a paid membership. Paid membership tiers, their features, and their prices are described on our pricing page and may change as provided in Section 5.5.</p>
+        <h4>5.2 Payment processing</h4>
+        <p>Payments are processed by Stripe, Inc. or another payment processor we designate. You authorize us and our processor to charge your selected payment method for all amounts due. We do not store full payment card numbers.</p>
+        <h4>5.3 Automatic renewal</h4>
+        <p>Paid memberships renew automatically at the end of each billing period (monthly unless stated otherwise at checkout), and you authorize recurring charges at the then-current price until you cancel. You can cancel at any time in your account settings. To avoid the next charge, cancel before the renewal date.</p>
+        <h4>5.4 Taxes</h4>
+        <p>Prices exclude taxes, duties, and similar charges unless stated. You are responsible for applicable taxes, and we may collect them where required by law.</p>
+        <h4>5.5 Price changes</h4>
+        <p>We will give you at least thirty (30) days’ notice, by email or in the Services, before a price change takes effect for your membership. If you do not cancel before the change takes effect, you accept the new price.</p>
+        <h4>5.6 Free trials</h4>
+        <p>If we offer a free trial (currently anticipated to be seven (7) days), its length and terms will be shown at sign-up. Unless you cancel before the trial ends, your membership converts to a paid membership and your payment method will be charged.</p>
+        <h4>5.7 Failed payments</h4>
+        <p>If a payment fails, we may retry the charge, suspend paid features, or move your account to free access until payment is resolved.</p>
+        <h4>5.8 Refunds</h4>
+        <p>All fees are non-refundable except where required by applicable law. If you believe an exception is warranted, you must submit a written request to <a href="mailto:admin@dimad.co">admin@dimad.co</a> within thirty (30) days of the date of payment. Requests are reviewed individually and in our discretion, and approval of one request does not obligate us to approve another. Nothing in this Section limits any non-waivable statutory right you may have as a consumer under the laws of your country of residence, including any right of withdrawal or cancellation.</p>
+        <h4>5.9 Chargebacks</h4>
+        <p>Please contact us before disputing a charge with your bank or card issuer. If a payment is reversed or charged back, we may suspend your account and reverse or forfeit points associated with that payment.</p>
+        <h4>5.10 Freeze</h4>
+        <p>Where we make the option available, you may freeze your membership and pause payments for up to three (3) consecutive months. While frozen, no monthly points deposits are made, points cannot be redeemed, and paid-tier features may be limited. If you do not resume payment before the freeze period ends, your membership is cancelled and Section 5.11 applies.</p>
+        <h4>5.11 Cancellation</h4>
+        <p>You may cancel at any time in your account settings. Your membership remains active through the end of the current paid period, and we do not provide prorated refunds for unused time except where required by law. When the cancellation takes effect, your points balance is forfeited, and your points, wallet, time-tracking, and milestone records are deleted as described in our Privacy Policy. Documents, files, AI history, and integration connections remain until you delete them or your account is deleted. Keep your own copies of anything you want to retain. To delete your account, email <a href="mailto:admin@dimad.co">admin@dimad.co</a>. If you have a paid membership, account deletion takes effect at the end of the current billing period. Otherwise we delete the account after we verify the request. No refunds are provided except where required by law.</p>
+
+        <h3>6. DIM Points Program</h3>
+        <h4>6.1 Nature of points</h4>
+        <p>“DIM points” (“points”) are a discretionary loyalty reward offered by Dimad. Points are not money, electronic money, stored value, a security, or any other financial instrument. They have no cash value, are not the property of the member, and cannot be redeemed for cash. We do not publish an exchange rate between points and any currency, and no such rate may be relied on.</p>
+        <h4>6.2 Earning</h4>
+        <p>Points may be earned as described in the program rules shown in the Services (the “Program Rules”), which may include monthly deposits for paid members, time-based activity tracking, and milestone awards. Accounts without a paid membership, including trial accounts, may earn points under the Program Rules but may not redeem them. Earning rates, caps (including daily and monthly limits on tracked time), wallet limits by membership tier, and other Program Rules may change from time to time.</p>
+        <h4>6.3 Time-tracking integrity</h4>
+        <p>Points for tracked time are calculated by our systems using server-recorded times. We may pause or end a tracking session after a period of inactivity, apply daily and monthly limits, and determine in good faith the time that qualifies. You may not manipulate time tracking, including by automation, scripts, false location or time-zone data, or multiple concurrent sessions.</p>
+        <h4>6.4 Wallet limits</h4>
+        <p>Each membership tier has a maximum points balance. Points that would exceed your limit may be reduced, deferred, or not credited, as described in the Program Rules.</p>
+        <h4>6.5 No transfer</h4>
+        <p>Points may not be sold, traded, gifted, bartered, assigned, pledged, or otherwise transferred. Any attempted transfer is void and may result in forfeiture.</p>
+        <h4>6.6 Redemption</h4>
+        <p>Points may be redeemed only by members with an active paid membership, and only for rewards we make available. Those rewards will include travel credit on concierge bookings when travel booking opens, and may include additional AI usage, additional data storage, and other in-platform features. Redemption is subject to availability and to the Program Rules. Points are applied by Dimad as a separate transaction on our website. Once redeemed, points are not restored except at our discretion or as required by law.</p>
+        <h4>6.7 Forfeiture</h4>
+        <p>Points do not expire solely because of the passage of time while your paid membership remains active. All points are forfeited, without compensation, upon (a) the effective date of cancellation of your membership or closure of your account; (b) closure of the Services, subject to Section 6.9; or (c) termination or suspension of your account for breach of these Terms.</p>
+        <h4>6.8 Fraud, abuse, and reversals</h4>
+        <p>We may suspend, reverse, or forfeit points, and suspend or terminate accounts, in cases of fraud, abuse, violation of the Program Rules, or chargebacks. Where a payment is refunded or charged back, we may reverse the points deposited for it, up to the points then available in your balance.</p>
+        <h4>6.9 Changes to the program</h4>
+        <p>We may modify, suspend, or end the Points Program, or close the Services, on at least thirty (30) days’ notice. Points earned before the notice remain redeemable under the Program Rules during the notice period, and points not redeemed by the end of the notice period are forfeited. We may make changes immediately where necessary to address fraud, security, or legal requirements.</p>
+        <h4>6.10 No guarantee of value</h4>
+        <p>We do not guarantee the availability, price, or value of any reward. Travel prices and availability are set by third parties and change frequently.</p>
+        <h4>6.11 Taxes</h4>
+        <p>You are responsible for any taxes arising from your receipt or redemption of rewards.</p>
+
+        <h3>7. Travel Services and Concierge</h3>
+        <h4>7.1 Roles</h4>
+        <p>Dimad will offer travel booking. It is not available yet, and we will not book a trip until a host travel agency is in place. When booking opens, that agency will be the seller of record and will be named in Annex A and identified to you before you book. Dimad will provide concierge support for those bookings. Dimad is not an airline, hotel, tour operator, or other travel supplier, and is not the seller of those bookings.</p>
+        <h4>7.2 Bookings and personal information</h4>
+        <p>When booking is offered, bookings, ticketing, payments, and the collection of passport, loyalty-program, and other personal information relating to travel are handled on the host agency’s systems or by third-party travel suppliers, and are subject to their terms, rules, and privacy policies. Dimad is not responsible for how third-party travel providers or host agencies store, process, or secure information submitted directly to them, nor for changes, delays, or cancellations imposed by travel suppliers.</p>
+        <h4>7.3 Supplier rules</h4>
+        <p>Cancellations, changes, refunds, and no-shows are governed by each supplier’s rules, fare conditions, and policies. You are responsible for reviewing them before booking.</p>
+        <h4>7.4 Pricing and compensation</h4>
+        <p>Dimad does not add fees to the price of flights or hotels. Dimad may receive commissions or other compensation from the host agency or travel suppliers in connection with bookings.</p>
+        <h4>7.5 Points and bookings</h4>
+        <p>Where you redeem points for travel credit, the credit is applied by Dimad as a separate transaction on our website. It is not a discount, offer, or obligation of the host agency or any travel supplier, and it is not affiliated with them.</p>
+        <h4>7.6 Your responsibilities</h4>
+        <p>You are responsible for valid travel documents, visas, entry requirements, health requirements, and insurance, and for the accuracy of traveler information you provide.</p>
+        <h4>7.7 Seller of travel disclosures</h4>
+        <p>See Annex A. Seller-of-travel registrations will be listed there when a host agency is in place, and only for the states that apply.</p>
+
+        <h3>8. Third-Party Services and Integrations</h3>
+        <p>The Services let you connect third-party accounts and services, including Google, Microsoft, Stripe, Shopify, Lemon Squeezy, Gumroad, Patreon, YouTube, X, Plaid, Beehiiv, Aurinko, TradingView, and Open-Meteo. Your use of those services is governed by their own terms and privacy policies, and we do not control and are not responsible for them. By connecting an account, you authorize us to access and process the data the integration makes available under the permissions you grant, in order to provide the Services. You may disconnect an integration at any time in the Services or with the third party. If you use YouTube features, you also agree to be bound by the YouTube Terms of Service (<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">https://www.youtube.com/t/terms</a>) and the Google Privacy Policy (<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">https://policies.google.com/privacy</a>).</p>
+
+        <h3>9. AI Features</h3>
+        <p>The Services include AI-assisted features that process your prompts through third-party model providers. AI outputs may be inaccurate, incomplete, or inappropriate, and are provided for general informational purposes only. You are responsible for reviewing outputs before relying on or publishing them. Outputs are not professional advice. Your prompts and outputs are stored to show your history, and we do not use them to train AI models. Additional AI usage may be subject to limits or available through points redemption. You may not use AI features to violate the law or Section 11.</p>
+
+        <h3>10. Your Content</h3>
+        <h4>10.1 Ownership and license</h4>
+        <p>You retain ownership of the documents, files, data, and other materials you upload or create in the Services (“Your Content”). You grant Dimad a worldwide, non-exclusive, royalty-free license to host, store, reproduce, process, and display Your Content solely as needed to provide, secure, and support the Services for you.</p>
+        <h4>10.2 Responsibility</h4>
+        <p>You are solely responsible for Your Content and for having all rights, consents, and notices required to upload it, including where it contains personal data of other people. You represent that your use of the Services to process other people’s personal data complies with applicable law. As between you and Dimad, you are the party responsible for that data, and we process it on your behalf in accordance with our Privacy Policy.</p>
+        <h4>10.3 Reviews and testimonials</h4>
+        <p>If you submit a review or testimonial, you grant Dimad a worldwide, non-exclusive, royalty-free, perpetual license to display and use it, with the attribution you provide, on our website and in our marketing. You may ask us to remove it at any time by emailing <a href="mailto:admin@dimad.co">admin@dimad.co</a>, and we will remove it going forward.</p>
+        <h4>10.4 Feedback</h4>
+        <p>If you give us suggestions or feedback, we may use them without restriction or compensation to you.</p>
+        <h4>10.5 Removal</h4>
+        <p>We may remove or disable Your Content that we reasonably believe violates these Terms or the law.</p>
+
+        <h3>11. Acceptable Use</h3>
+        <p>You may not, and may not permit others to: (a) violate any law or third-party right; (b) upload unlawful, infringing, defamatory, harassing, or deceptive content; (c) introduce malware or interfere with or disrupt the Services; (d) probe, scan, or test the vulnerability of the Services, or circumvent security, rate limits, or usage caps; (e) scrape, crawl, or extract data from the Services by automated means except as we permit; (f) reverse engineer or copy the Services except as law allows; (g) resell or provide the Services to third parties except as we permit; (h) manipulate points, time tracking, or referral or trial benefits, including by creating multiple accounts, automation, or false location or time-zone data; (i) use the Services or AI features to produce unlawful, harmful, or deceptive material; (j) misrepresent your identity or affiliation; or (k) use a connected third-party service in violation of its terms.</p>
+
+        <h3>12. Intellectual Property</h3>
+        <p>The Services, including their software, design, text, graphics, and the Dimad name and marks, are owned by Dimad or its licensors and are protected by law. Subject to these Terms, we grant you a limited, revocable, non-exclusive, non-transferable license to use the Services for your own lawful purposes. All rights not expressly granted are reserved. Third-party trademarks belong to their owners.</p>
+
+        <h3>13. Copyright Complaints</h3>
+        <p>If you believe material on the Services infringes your copyright, send a notice to <a href="mailto:admin@dimad.co">admin@dimad.co</a> that identifies the work and the material, includes your contact information, states your good-faith belief that the use is unauthorized, and states under penalty of perjury that your notice is accurate and that you are authorized to act. We may remove material and terminate the accounts of repeat infringers.</p>
+
+        <h3>14. Privacy and Cookies</h3>
+        <p>Our Privacy Policy describes how we collect, use, and share personal information, and our Cookie Policy describes how we use cookies and similar technologies. Both are incorporated into these Terms by reference.</p>
+
+        <h3>15. Suspension and Termination</h3>
+        <p>You may stop using the Services and cancel or delete your account at any time. We may suspend or terminate your access, with or without notice, if you breach these Terms, create risk or legal exposure for us or others, or if we are required to do so by law or by a payment processor or other provider. Where practicable and lawful, we will tell you why. Upon termination, your right to use the Services ends, and Sections 5.8, 5.9, 6, 10.3, 10.4, 12, 16 through 19, and 22 through 24 survive.</p>
+
+        <h3>16. Disclaimers</h3>
+        <p>TO THE FULLEST EXTENT PERMITTED BY LAW, THE SERVICES ARE PROVIDED “AS IS” AND “AS AVAILABLE,” WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, AND ANY WARRANTY ARISING FROM COURSE OF DEALING. WE DO NOT WARRANT THAT THE SERVICES WILL BE UNINTERRUPTED, ERROR-FREE, OR SECURE, OR THAT ANY CONTENT, AI OUTPUT, OR THIRD-PARTY DATA WILL BE ACCURATE OR COMPLETE. THE SERVICES, INCLUDING FINANCIAL, MARKET, WEATHER, AND AI-GENERATED INFORMATION, DO NOT CONSTITUTE FINANCIAL, INVESTMENT, TAX, LEGAL, MEDICAL, OR TRAVEL ADVICE. WE ARE NOT RESPONSIBLE FOR THE ACTS, OMISSIONS, OR SERVICES OF THIRD PARTIES, INCLUDING ANY HOST AGENCY AND TRAVEL SUPPLIERS.</p>
+        <p>Some jurisdictions do not allow certain disclaimers, so some of the above may not apply to you.</p>
+
+        <h3>17. Limitation of Liability</h3>
+        <p>TO THE FULLEST EXTENT PERMITTED BY LAW, DIMAD AND ITS MEMBERS, MANAGERS, OFFICERS, EMPLOYEES, AND CONTRACTORS WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE DAMAGES, OR FOR LOSS OF PROFITS, REVENUE, DATA, GOODWILL, OR BUSINESS OPPORTUNITY, ARISING OUT OF OR RELATED TO THE SERVICES OR THESE TERMS, EVEN IF ADVISED OF THE POSSIBILITY. OUR TOTAL LIABILITY FOR ALL CLAIMS RELATING TO THE SERVICES WILL NOT EXCEED THE GREATER OF (A) THE AMOUNTS YOU PAID TO DIMAD IN THE TWELVE (12) MONTHS BEFORE THE EVENT GIVING RISE TO THE CLAIM AND (B) ONE HUNDRED U.S. DOLLARS (US$100).</p>
+        <p>These limits do not exclude liability that cannot be excluded or limited under applicable law.</p>
+
+        <h3>18. Indemnification</h3>
+        <p>You will defend, indemnify, and hold harmless Dimad and its members, managers, officers, employees, and contractors from claims, damages, liabilities, and expenses (including reasonable attorneys’ fees) arising out of Your Content, your use of the Services in violation of these Terms or the law, your violation of third-party rights, or personal data you process through the Services without proper rights or consents. Where you are a consumer, this Section applies only to the extent permitted by the law of your country of residence.</p>
+
+        <h3>19. Governing Law and Disputes</h3>
+        <h4>19.1 Governing law</h4>
+        <p>These Terms and any dispute relating to them or the Services are governed by the laws of the State of Illinois, USA, without regard to its conflict-of-laws rules.</p>
+        <h4>19.2 Informal resolution</h4>
+        <p>Before filing a claim, you agree to send a written description of the dispute to <a href="mailto:admin@dimad.co">admin@dimad.co</a> and to allow thirty (30) days to attempt to resolve it informally.</p>
+        <h4>19.3 Courts</h4>
+        <p>Any dispute that is not resolved informally will be brought exclusively in the state courts of Illinois or the United States District Court for the Northern District of Illinois, and you and Dimad consent to the personal jurisdiction and venue of those courts. These Terms do not require arbitration.</p>
+        <h4>19.4 Consumers outside the United States</h4>
+        <p>If you are a consumer residing outside the United States, you keep the benefit of any mandatory consumer-protection laws of your country of residence and any right to bring proceedings in your local courts that cannot be waived by contract.</p>
+
+        <h3>20. Sanctions and Export Compliance</h3>
+        <p>You represent that you are not located in, or ordinarily resident in, a country or territory subject to comprehensive U.S. sanctions, and that you are not on any U.S. or other applicable restricted-party list. You will not use the Services in violation of applicable export control or sanctions laws.</p>
+
+        <h3>21. Changes to These Terms</h3>
+        <p>We may update these Terms from time to time. For material changes, we will give at least thirty (30) days’ notice by email or in the Services, except where a shorter period is required for legal or security reasons. Your continued use after the effective date is acceptance of the updated Terms. If you do not agree, you may cancel before the effective date. We keep a record of the version of these Terms you accept and when.</p>
+
+        <h3>22. Electronic Communications and Notices</h3>
+        <p>You consent to receive notices and other communications from us electronically, including by email and in the Services. Notices to us must be sent to <a href="mailto:admin@dimad.co">admin@dimad.co</a> or to the mailing address in Section 24.</p>
+
+        <h3>23. General</h3>
+        <p>These Terms, together with the Privacy Policy, Cookie Policy, and Program Rules, are the entire agreement between you and Dimad about the Services and supersede prior understandings. If any provision is unenforceable, the remainder remains in effect. Our failure to enforce a provision is not a waiver. You may not assign these Terms without our written consent; we may assign them in connection with a merger, acquisition, or sale of assets. We are not liable for delay or failure caused by events beyond our reasonable control. Nothing in these Terms creates a partnership, agency, or employment relationship, and there are no third-party beneficiaries. These Terms are written in English, and the English version controls where permitted by law.</p>
+
+        <h3>24. Contact</h3>
+        <p>Dimad Co, LLC<br>Attn: Justin Jeziorski, 6615 Grand Ave, Unit #6096, Gurnee, IL 60031, USA<br>Email: <a href="mailto:admin@dimad.co">admin@dimad.co</a></p>
+
+        <h3>Annex A. Seller of Travel Disclosures</h3>
+        <p>Travel booking is part of what Dimad will offer. It is not open yet, and no host agency is appointed. Dimad is not a seller of travel. Before booking opens, this Annex will name the host agency that is the seller of record and list the seller-of-travel registrations that cover bookings made through the Services. Registration as a seller of travel does not constitute approval by the state that issued it.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRIVACY, SECURITY, COOKIES -->
+  <div id="legal-modal" class="fixed inset-0 bg-[#02040a]/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title" onclick="closeLegalModal()">
+    <div class="landing-panel terms-modal-panel rounded-2xl shadow-2xl relative" onclick="event.stopPropagation()">
+      <div class="terms-modal-head">
+        <div>
+          <h2 id="legal-modal-title" class="text-amber-400 font-black text-xl tracking-wide"></h2>
+          <p id="legal-modal-meta" class="text-slate-400 text-xs mt-1"></p>
+        </div>
+        <button type="button" onclick="closeLegalModal()" class="text-slate-500 hover:text-white text-sm shrink-0" aria-label="Close policy">✕</button>
+      </div>
+      <div id="legal-modal-body" class="terms-doc"></div>
+    </div>
+  </div>
+
   <!-- FOOTER -->
   <footer class="relative z-20 border-t border-white/10 py-8 px-5 sm:px-8">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
       <div class="font-bold tracking-wider text-slate-300">dimad</div>
       <div>© 2026 dimad. All rights reserved.</div>
       <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-        <button type="button" onclick="openModal('Privacy Policy')" class="hover:text-slate-300 transition-colors">Privacy Policy</button>
-        <button type="button" onclick="openModal('Terms of Service')" class="hover:text-slate-300 transition-colors">Terms of Service</button>
-        <button type="button" onclick="openModal('Security and Compliance')" class="hover:text-slate-300 transition-colors">Security and Compliance</button>
-        <button type="button" onclick="openModal('Cookie Policy')" class="hover:text-slate-300 transition-colors">Cookie Policy</button>
+        <button type="button" onclick="openLegalModal('privacy')" class="hover:text-slate-300 transition-colors">Privacy Policy</button>
+        <button type="button" onclick="openTermsModal()" class="hover:text-slate-300 transition-colors">Terms of Service</button>
+        <button type="button" onclick="openLegalModal('security')" class="hover:text-slate-300 transition-colors">Security and Compliance</button>
+        <button type="button" onclick="openLegalModal('cookies')" class="hover:text-slate-300 transition-colors">Cookie Policy</button>
         <button type="button" onclick="openModal('Partnerships')" class="hover:text-slate-300 transition-colors">Partnerships</button>
         <button type="button" onclick="openModal('About')" class="hover:text-slate-300 transition-colors">About</button>
         <button type="button" onclick="openContactModal()" class="hover:text-slate-300 transition-colors">Contact</button>

@@ -491,3 +491,57 @@ button.identity-badge:hover {
     font-size: 1.55rem;
   }
 }
+
+.terms-modal-panel {
+  width: min(760px, 100%);
+  max-height: min(88vh, 920px);
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.terms-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.35rem 1.5rem 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.terms-doc {
+  overflow-y: auto;
+  padding: 0.35rem 1.5rem 1.6rem;
+  color: #cbd5e1;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.terms-doc h3 {
+  margin: 1.35rem 0 0.35rem;
+  color: #f8fafc;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.terms-doc h4 {
+  margin: 0.95rem 0 0.2rem;
+  color: #e2e8f0;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.terms-doc p {
+  margin: 0.3rem 0 0.65rem;
+}
+
+.terms-doc a {
+  color: #fcd34d;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.terms-doc a:hover {
+  color: #fde68a;
+}

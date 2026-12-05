@@ -42,6 +42,68 @@
     if (modal) modal.classList.add("hidden");
   };
 
+  window.openTermsModal = function () {
+    const modal = document.getElementById("terms-modal");
+    const body = document.getElementById("terms-modal-body");
+    if (!modal) return;
+    if (body) body.scrollTop = 0;
+    modal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  };
+
+  window.closeTermsModal = function () {
+    const modal = document.getElementById("terms-modal");
+    if (modal) modal.classList.add("hidden");
+    document.body.style.overflow = "";
+  };
+
+  const LEGAL_DOCS = {
+    privacy: {
+      file: "/landing/legal/privacy.html",
+      title: "Privacy Policy",
+      meta: "Dimad Co, LLC · Effective November 30, 2026 · Last updated December 5, 2026"
+    },
+    security: {
+      file: "/landing/legal/security.html",
+      title: "Security and Compliance",
+      meta: "Dimad Co, LLC · Effective November 30, 2026 · Last updated December 5, 2026"
+    },
+    cookies: {
+      file: "/landing/legal/cookies.html",
+      title: "Cookie Policy",
+      meta: "Dimad Co, LLC · Effective November 30, 2026 · Last updated December 5, 2026"
+    }
+  };
+
+  window.openLegalModal = async function (id) {
+    const doc = LEGAL_DOCS[id];
+    const modal = document.getElementById("legal-modal");
+    const title = document.getElementById("legal-modal-title");
+    const meta = document.getElementById("legal-modal-meta");
+    const body = document.getElementById("legal-modal-body");
+    if (!doc || !modal || !title || !meta || !body) return;
+    title.textContent = doc.title;
+    meta.textContent = doc.meta;
+    body.textContent = "Loading…";
+    modal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    try {
+      const res = await fetch(doc.file, { cache: "no-cache" });
+      if (!res.ok) throw new Error("missing");
+      body.innerHTML = await res.text();
+      body.scrollTop = 0;
+    } catch (_) {
+      body.textContent = "This policy could not be loaded. Email admin@dimad.co.";
+    }
+  };
+
+  window.closeLegalModal = function () {
+    const modal = document.getElementById("legal-modal");
+    if (modal) modal.classList.add("hidden");
+    const terms = document.getElementById("terms-modal");
+    if (!terms || terms.classList.contains("hidden")) document.body.style.overflow = "";
+  };
+
   window.openPinModal = function (event) {
     if (event) event.preventDefault();
     const error = document.getElementById("pin-error");
@@ -240,6 +302,16 @@
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    const legalModal = document.getElementById("legal-modal");
+    if (legalModal && !legalModal.classList.contains("hidden")) {
+      window.closeLegalModal();
+      return;
+    }
+    const termsModal = document.getElementById("terms-modal");
+    if (termsModal && !termsModal.classList.contains("hidden")) {
+      window.closeTermsModal();
+      return;
+    }
     const contactModal = document.getElementById("contact-modal");
     if (contactModal && !contactModal.classList.contains("hidden")) {
       window.closeContactModal();
@@ -292,7 +364,7 @@
       label: "Book",
       step: "04 / Book",
       slogan: "Because You Can",
-      desc: "Real human connection is rare in a productive platform these days. But we believe technology should make life easier, not less personal. That's why we chose to keep the human element alive. Whether you're traveling for work or leisure, our team is here to make your experience seamless.",
+      desc: "Real human connection is rare in a productivity platform these days. But we believe technology should make life easier, not less personal. That's why we chose to keep the human element alive. Whether you're traveling for work or leisure, our team is here to make your experience seamless.",
       bullets: [
         ["Curated experiences.", "Our professional team handles end-to-end travel services from inquiries to booking from flights, to accommodations, to dining."],
         ["Research.", "Leave the research to us. Whether you're looking for the cheapest flights or the most luxurious hotels. You pick your preferences. We'll handle the rest."],
