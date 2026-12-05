@@ -512,14 +512,14 @@ export default function IntegrationsHub() {
       ref={rootRef}
       style={{
         color: SNAPSHOT_THEME.ink,
-        fontFamily: '"JetBrains Mono", ui-monospace, monospace'
+        fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
       }}
     >
-      <p style={{ margin: 0, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: SNAPSHOT_THEME.gold }}>
-        Settings & Vault
-      </p>
-      <h1 style={{ margin: "8px 0 6px", fontSize: 24, fontWeight: 700 }}>Integrations</h1>
-      <p style={{ margin: "0 0 18px", color: SNAPSHOT_THEME.mute, fontSize: 12, maxWidth: 560, lineHeight: 1.5 }}>
+      <h1 style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", display: "inline-flex", alignItems: "center", gap: 8 }}>
+        <span style={{ width: 6, height: 6, borderRadius: 999, background: "rgba(251,191,36,0.9)", boxShadow: "0 0 8px rgba(251,191,36,0.35)" }} />
+        Integrations
+      </h1>
+      <p style={{ margin: "0 0 18px", color: "#94a3b8", fontSize: 13, maxWidth: 560, lineHeight: 1.45 }}>
         Connect commerce and audience platforms. Revenue snapshots never include Plaid bank balances.
       </p>
 
@@ -545,8 +545,8 @@ export default function IntegrationsHub() {
           <section
             key={group}
             style={{
-              background: "var(--card-surface)",
-              border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
+              background: "linear-gradient(to bottom, rgba(255,255,255,0.035), transparent)",
+              border: "1px solid rgba(255,255,255,0.06)",
               borderRadius: 16,
               padding: 16
             }}
@@ -554,10 +554,11 @@ export default function IntegrationsHub() {
             <h2
               style={{
                 margin: "0 0 12px",
-                fontSize: 11,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: SNAPSHOT_THEME.gold
+                fontSize: 13,
+                fontWeight: 600,
+                letterSpacing: "-0.01em",
+                textTransform: "none",
+                color: "#f8fafc"
               }}
             >
               {group}
@@ -575,7 +576,7 @@ export default function IntegrationsHub() {
                   <div
                     key={item.id}
                     style={{
-                      border: `1px solid ${SNAPSHOT_THEME.navyLine}`,
+                      border: "1px solid rgba(255,255,255,0.06)",
                       borderRadius: 12,
                       padding: "12px 14px",
                       background: "var(--bg-nested)"

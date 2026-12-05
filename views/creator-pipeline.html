@@ -1,13 +1,10 @@
 <div id="view-creator-pipeline" class="tab-view hidden w-full overflow-hidden">
-  <div id="pl-root" class="h-[calc(100vh-7.25rem)] min-h-0 flex flex-col bg-brand-black text-slate-200 p-5 selection:bg-brand-gold selection:text-slate-950 rounded border border-brand-border">
+  <div id="pl-root" class="h-[calc(100vh-7.25rem)] min-h-0 flex flex-col text-slate-200 p-5 selection:bg-amber-500 selection:text-slate-950">
 
-    <header class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-4 pb-4 border-b border-slate-800 shrink-0">
+    <header class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-4 pb-4 border-b border-white/[0.06] shrink-0">
       <div>
-        <div class="flex items-center gap-3">
-          <span class="h-3 w-3 rounded-full bg-amber-500 animate-pulse"></span>
-          <h1 id="pl-heading" class="text-2xl font-bold tracking-tight text-white">Brand Outreach &amp; Content Pipeline</h1>
-        </div>
-        <p id="pl-subhead" class="text-sm text-slate-400 mt-1">Spreadsheet view. Click a business to open the full pitch record.</p>
+        <h1 id="pl-heading" class="page-title">Creator Pipeline</h1>
+        <p id="pl-subhead" class="page-subtitle">Spreadsheet view. Click a business to open the full pitch record.</p>
       </div>
       <div class="flex items-center gap-3 flex-wrap justify-end">
         <div id="pl-metrics" class="bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl text-xs flex flex-wrap gap-x-5 gap-y-2">
@@ -16,10 +13,10 @@
             <span id="pl-total" class="text-base font-semibold text-brand-gold">$0</span>
           </div>
         </div>
-        <button type="button" onclick="PIPELINE.openDetail()" class="bg-amber-600 hover:bg-amber-500 text-white font-medium px-4 py-2.5 rounded-xl text-sm transition-all shadow-lg shadow-amber-950/40 flex items-center gap-2">
+        <button type="button" onclick="PIPELINE.openDetail()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 py-2 rounded-full text-sm transition-all flex items-center gap-2">
           <span>+</span> New Reach-Out
         </button>
-        <button type="button" id="pl-closed-btn" onclick="PIPELINE.toggleClosedFolder()" class="border border-slate-800 bg-slate-900 hover:border-amber-500/50 text-slate-200 font-medium px-4 py-2.5 rounded-xl text-sm transition-all flex items-center gap-2">
+        <button type="button" id="pl-closed-btn" onclick="PIPELINE.toggleClosedFolder()" class="ring-1 ring-white/[0.08] hover:bg-white/[0.04] text-slate-300 font-semibold px-4 py-2 rounded-full text-sm transition-all flex items-center gap-2">
           View Closed
         </button>
       </div>

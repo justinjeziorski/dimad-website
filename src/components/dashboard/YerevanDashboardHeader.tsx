@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Car,
   ChevronDown,
@@ -11,6 +12,7 @@ import {
   Droplets,
   HeartPulse,
   Landmark,
+  Building2,
   LayoutGrid,
   PhoneCall,
   Plug,
@@ -20,6 +22,7 @@ import {
   ShieldAlert,
   ShoppingCart,
   Smartphone,
+  Stamp,
   Star,
   Sun,
   Sunrise,
@@ -56,10 +59,10 @@ import LocalCityPicker from "@/components/dashboard/LocalCityPicker";
 import CityHeaderSettings from "@/components/dashboard/CityHeaderSettings";
 import CurrencyConverterTab from "@/components/dashboard/CurrencyConverterTab";
 
-type UtilityTab = "overview" | "logistics" | "emergency" | "weather" | "currency";
+type UtilityTab = "overview" | "logistics" | "emergency" | "weather" | "infrastructure" | "currency";
 
 type MenuOption = {
-  id: UtilityTab | "city-preferred";
+  id: UtilityTab | "visa" | "city-preferred";
   label: string;
   icon: React.ReactNode;
   comingSoon?: boolean;
@@ -150,6 +153,12 @@ function buildLogisticsTiles(toolkit: ReturnType<typeof resolveCountryToolkit>):
     }
   ];
 
+  return tiles;
+}
+
+function buildInfrastructureTiles(toolkit: ReturnType<typeof resolveCountryToolkit>): LogisticsTile[] {
+  const tiles: LogisticsTile[] = [];
+
   if (toolkit.nordVpn) {
     tiles.push({
       title: "VPN",
@@ -176,6 +185,64 @@ function buildLogisticsTiles(toolkit: ReturnType<typeof resolveCountryToolkit>):
   });
 
   return tiles;
+}
+
+function ToolkitTileGrid({ tiles }: { tiles: LogisticsTile[] }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+      {tiles.map((item) => {
+        const Icon = item.icon;
+        const iconClass = "w-4 h-4 text-amber-400";
+        const body = (
+          <>
+            <div>
+              <p className="text-xs font-semibold text-slate-100 group-hover:text-amber-300 transition-colors">
+                {item.title}
+              </p>
+              <p className={`text-[11px] ${item.comingSoon ? "text-amber-300/90" : "text-slate-400"}`}>
+                {item.sub}
+              </p>
+            </div>
+            <Icon className={iconClass} />
+          </>
+        );
+        const sharedClass =
+          "flex items-center justify-between px-3 py-2 rounded-xl bg-[#0d121d]/85 backdrop-blur-md border border-white/10 transition-all group";
+
+        if (item.comingSoon) {
+          return (
+            <div key={item.title} className={`${sharedClass} opacity-80 cursor-default`} aria-disabled="true">
+              {body}
+            </div>
+          );
+        }
+
+        if (item.href) {
+          return (
+            <a
+              key={item.title}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${sharedClass} hover:bg-[#151c2c] hover:border-amber-400/40`}
+            >
+              {body}
+            </a>
+          );
+        }
+
+        return (
+          <div
+            key={item.title}
+            className={sharedClass}
+            style={{ cursor: "default", opacity: item.sub === "None" ? 0.72 : 1 }}
+          >
+            {body}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function displayTemp(value: number | null | undefined, unit: TempUnit) {
@@ -270,6 +337,8 @@ export default function YerevanDashboardHeader({
   /** Dev-only local preview — never triggers geolocation, weather, or Firestore. */
   const [previewCountry, setPreviewCountry] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number } | null>(null);
   const greetingAnchorRef = useRef<HTMLDivElement>(null);
   const settingsBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -299,20 +368,49 @@ export default function YerevanDashboardHeader({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setDropdownOpen(false);
-      }
+      const target = e.target as Node;
+      if (dropdownRef.current?.contains(target) || menuPanelRef.current?.contains(target)) return;
+      setDropdownOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!dropdownOpen) {
+      setMenuPos(null);
+      return;
+    }
+    const place = () => {
+      const el = dropdownRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const width = Math.max(rect.width, 220);
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+      setMenuPos({ top: rect.bottom + 8, left, width });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [dropdownOpen]);
 
   const menuOptions: MenuOption[] = [
     { id: "overview", label: "Overview", icon: <LayoutGrid className="w-3 h-3 text-amber-400" /> },
     { id: "logistics", label: "Getting Around", icon: <Truck className="w-3 h-3 text-emerald-400" /> },
     { id: "emergency", label: "Emergency", icon: <ShieldAlert className="w-3 h-3 text-rose-400" /> },
     { id: "weather", label: "Weather", icon: <CloudSun className="w-3 h-3 text-sky-400" /> },
+    { id: "infrastructure", label: "Infrastructure", icon: <Building2 className="w-3 h-3 text-slate-300" /> },
     { id: "currency", label: "Currency", icon: <CircleDollarSign className="w-3 h-3 text-amber-300" /> },
+    {
+      id: "visa",
+      label: "Visa",
+      icon: <Stamp className="w-3 h-3 text-slate-500" />,
+      comingSoon: true
+    },
     {
       id: "city-preferred",
       label: "City Preferred",
@@ -343,6 +441,7 @@ export default function YerevanDashboardHeader({
   const placeBadge = countryLabel ? `${greetingCity}, ${countryLabel}` : greetingCity;
   const countryFlagSrc = flagSvgUrlFromIso2(toolkit.iso2);
   const logisticsTiles = buildLogisticsTiles(toolkit);
+  const infrastructureTiles = buildInfrastructureTiles(toolkit);
   const emergencyTel = toolkit.emergencyNumber.replace(/[^\d+]/g, "") || toolkit.emergencyNumber;
 
   const playfairStyle = fontClassName
@@ -353,7 +452,9 @@ export default function YerevanDashboardHeader({
   const shellStyle: React.CSSProperties = {
     position: "relative",
     width: "100%",
+    height: 300,
     minHeight: 300,
+    maxHeight: 300,
     borderRadius: 16,
     overflow: "hidden",
     border: "1px solid rgba(30, 41, 59, 0.9)",
@@ -363,12 +464,13 @@ export default function YerevanDashboardHeader({
   const gridStyle: React.CSSProperties = {
     position: "relative",
     zIndex: 10,
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "nowrap",
+    display: "grid",
+    gridTemplateColumns: "minmax(240px, 1.05fr) minmax(0, 1.15fr) minmax(280px, 1.35fr)",
+    gridTemplateRows: "minmax(0, 1fr)",
     alignItems: "stretch",
     gap: 28,
-    minHeight: 300,
+    height: "100%",
+    minHeight: 0,
     padding: "16px 28px 30px",
     boxSizing: "border-box",
     width: "100%"
@@ -424,7 +526,8 @@ export default function YerevanDashboardHeader({
           <div
             style={{
               ...colStyle,
-              flex: activeTab === "overview" ? "1.05 1 0" : "1.2 1 0",
+              gridColumn: "1",
+              minHeight: 0,
               justifyContent: "space-between",
               gap: 14
             }}
@@ -578,42 +681,53 @@ export default function YerevanDashboardHeader({
           </div>
 
           {activeTab === "overview" ? (
-            <div style={{ ...colStyle, flex: "1.15 1 0", justifyContent: "space-between", gap: 12 }}>
+            <div style={{ ...colStyle, gridColumn: "2", minHeight: 0, overflow: "visible", justifyContent: "space-between", gap: 12 }}>
               <div style={toolbarSpacerStyle} aria-hidden="true" />
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", minWidth: 0 }}>
+              <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center", overflow: "visible" }}>
                 {sections.quote ? (
                 <a
                   href="/dashboard/quotes"
                   target="_top"
-                  className="relative rounded-xl bg-slate-950/55 backdrop-blur-md border border-white/10 p-5 shadow-inner block hover:border-amber-400/30 transition"
-                  style={{ maxWidth: "100%", minWidth: 0 }}
+                  className="relative rounded-xl bg-slate-950/55 backdrop-blur-md border border-white/10 shadow-inner block hover:border-amber-400/30 transition"
+                  style={{ maxWidth: "100%", minWidth: 0, maxHeight: "100%", overflow: "visible", padding: "14px 14px 10px" }}
                 >
                   <span
-                    style={playfairStyle}
-                    className="absolute -top-4 left-4 text-5xl text-amber-400/80 leading-none select-none"
+                    style={{
+                      ...playfairStyle,
+                      position: "absolute",
+                      top: 0,
+                      left: 16,
+                      fontSize: 56,
+                      lineHeight: 1,
+                      transform: "translateY(-50%)",
+                      color: "rgba(251,191,36,0.8)",
+                      pointerEvents: "none"
+                    }}
+                    className="select-none"
                   >
                     “
                   </span>
                   <blockquote
                     style={{
                       ...playfairStyle,
-                      fontSize: "clamp(0.95rem, 1.05vw + 0.55rem, 1.22rem)",
+                      fontSize: 13,
                       fontStyle: "italic",
-                      lineHeight: 1.45,
+                      lineHeight: 1.35,
                       color: "#f1f5f9",
-                      paddingTop: 4,
+                      paddingTop: 2,
                       margin: 0,
-                      overflowWrap: "anywhere",
-                      wordBreak: "normal",
-                      whiteSpace: "normal"
+                      display: "-webkit-box",
+                      WebkitLineClamp: 4,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden"
                     }}
                   >
                     “{quote.quote}”
                   </blockquote>
                   <div
                     style={{
-                      marginTop: 12,
-                      paddingTop: 10,
+                      marginTop: 8,
+                      paddingTop: 6,
                       borderTop: "1px solid rgba(255,255,255,0.1)",
                       display: "grid",
                       gridTemplateColumns: quote.context ? "minmax(0, 0.9fr) minmax(0, 1.1fr)" : "1fr",
@@ -662,32 +776,35 @@ export default function YerevanDashboardHeader({
           <div
             style={{
               ...colStyle,
-              flex: activeTab === "overview" ? "1.35 1 0" : "1.6 1 0",
-              justifyContent: "space-between",
+              gridColumn: activeTab === "overview" ? "3" : "2 / span 2",
+              minHeight: 0,
+              overflow: "hidden",
+              paddingTop: 40,
+              justifyContent: "flex-start",
               gap: 12
             }}
           >
             <div
               style={{
-                display: "grid",
-                gridTemplateColumns: "minmax(0, 5fr) minmax(0, 7fr)",
-                gap: 10,
-                width: "100%",
-                minHeight: 32,
-                alignItems: "center"
+                position: "absolute",
+                top: 16,
+                right: 28,
+                zIndex: 30,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-end",
+                gap: 6
               }}
             >
-              <div aria-hidden="true" />
-              <div className="flex items-center gap-1.5 min-w-0">
-              <div ref={dropdownRef} className="relative min-w-0" style={{ flex: "1 1 auto" }}>
+              <div ref={dropdownRef} className="relative" style={{ flex: "0 0 187px", width: 187 }}>
                 <button
                   type="button"
                   onClick={() => setDropdownOpen((prev) => !prev)}
                   className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-[#0e131f]/90 hover:bg-[#141b2b] backdrop-blur-md border border-amber-400/40 text-[11px] font-medium text-slate-100 shadow-lg transition-all"
                 >
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex items-center gap-1.5 min-w-0">
                     {currentOption.icon}
-                    <span>{currentOption.label}</span>
+                    <span className="truncate">{currentOption.label}</span>
                   </span>
                   {dropdownOpen ? (
                     <ChevronUp className="w-3 h-3 text-slate-400" />
@@ -696,8 +813,23 @@ export default function YerevanDashboardHeader({
                   )}
                 </button>
 
-                {dropdownOpen && (
-                  <div className="absolute left-0 mt-2 w-full min-w-[200px] rounded-xl bg-[#0d121d]/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl py-1.5 z-50">
+                {dropdownOpen && menuPos
+                  ? createPortal(
+                  <div
+                    ref={menuPanelRef}
+                    style={{
+                      position: "fixed",
+                      top: menuPos.top,
+                      left: menuPos.left,
+                      width: menuPos.width,
+                      zIndex: 400,
+                      borderRadius: 12,
+                      background: "rgba(13,18,29,0.98)",
+                      border: "1px solid rgba(51,65,85,0.85)",
+                      boxShadow: "0 20px 40px rgba(0,0,0,0.55)",
+                      padding: "6px 0"
+                    }}
+                  >
                     {menuOptions.map((item) => {
                       const isSelected = !item.comingSoon && activeTab === item.id;
                       return (
@@ -744,8 +876,10 @@ export default function YerevanDashboardHeader({
                         </button>
                       );
                     })}
-                  </div>
-                )}
+                  </div>,
+                  document.body
+                )
+                  : null}
               </div>
 
               <button
@@ -761,7 +895,6 @@ export default function YerevanDashboardHeader({
               >
                 <Settings className="w-3.5 h-3.5" />
               </button>
-              </div>
             </div>
             <CityHeaderSettings
               open={settingsOpen}
@@ -786,7 +919,7 @@ export default function YerevanDashboardHeader({
               permissionState={permissionState}
             />
 
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 10 }}>
+            <div style={{ flex: 1, minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column", justifyContent: "center", gap: 10 }}>
               {activeTab === "overview" && (
                 <>
                   <div
@@ -926,69 +1059,9 @@ export default function YerevanDashboardHeader({
                 </>
               )}
 
-              {activeTab === "logistics" && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                  {logisticsTiles.map((item) => {
-                    const Icon = item.icon;
-                    const iconClass = "w-4 h-4 text-amber-400";
-                    const body = (
-                      <>
-                        <div>
-                          <p className="text-xs font-semibold text-slate-100 group-hover:text-amber-300 transition-colors">
-                            {item.title}
-                          </p>
-                          <p
-                            className={`text-[11px] ${
-                              item.comingSoon ? "text-amber-300/90" : "text-slate-400"
-                            }`}
-                          >
-                            {item.sub}
-                          </p>
-                        </div>
-                        <Icon className={iconClass} />
-                      </>
-                    );
-                    const sharedClass =
-                      "flex items-center justify-between px-3 py-2 rounded-xl bg-[#0d121d]/85 backdrop-blur-md border border-white/10 transition-all group";
+              {activeTab === "logistics" && <ToolkitTileGrid tiles={logisticsTiles} />}
 
-                    if (item.comingSoon) {
-                      return (
-                        <div
-                          key={item.title}
-                          className={`${sharedClass} opacity-80 cursor-default`}
-                          aria-disabled="true"
-                        >
-                          {body}
-                        </div>
-                      );
-                    }
-
-                    if (item.href) {
-                      return (
-                        <a
-                          key={item.title}
-                          href={item.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`${sharedClass} hover:bg-[#151c2c] hover:border-amber-400/40`}
-                        >
-                          {body}
-                        </a>
-                      );
-                    }
-
-                    return (
-                      <div
-                        key={item.title}
-                        className={sharedClass}
-                        style={{ cursor: "default", opacity: item.sub === "None" ? 0.72 : 1 }}
-                      >
-                        {body}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              {activeTab === "infrastructure" && <ToolkitTileGrid tiles={infrastructureTiles} />}
 
               {activeTab === "currency" && (
                 <CurrencyConverterTab

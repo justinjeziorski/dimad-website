@@ -332,8 +332,10 @@ window.DIMAD_MAIL = {
     if (readerLabel) readerLabel.classList.toggle("hidden", reading);
     document.querySelectorAll("[data-mail-layout]").forEach((btn) => {
       const on = btn.getAttribute("data-mail-layout") === this.layout;
-      btn.classList.toggle("bg-amber-500", on);
-      btn.classList.toggle("text-slate-950", on);
+      btn.classList.toggle("bg-amber-500/15", on);
+      btn.classList.toggle("text-amber-300", on);
+      btn.classList.toggle("ring-1", on);
+      btn.classList.toggle("ring-amber-500/35", on);
       btn.classList.toggle("text-slate-400", !on);
     });
   },
@@ -649,7 +651,7 @@ window.DIMAD_MAIL = {
     if (!root) return;
     this.bindFolders();
     if (!this.folders.length) {
-      root.innerHTML = `<button type="button" data-folder-id="${SCHEDULED_ID}" data-folder-name="Scheduled" class="flex items-center gap-2 w-full text-left px-3 py-1.5 text-[11px] font-mono font-semibold border-l-2 ${this.folderId === SCHEDULED_ID ? "border-amber-500 bg-amber-500/10 text-white" : "border-transparent text-slate-300 hover:bg-brand-black/50"}">
+      root.innerHTML = `<button type="button" data-folder-id="${SCHEDULED_ID}" data-folder-name="Scheduled" class="flex items-center gap-2 mx-1.5 my-0.5 rounded-lg text-left px-2.5 py-1.5 text-[11px] font-semibold ${this.folderId === SCHEDULED_ID ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35" : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"}">
         <i class="fa-solid fa-clock w-3.5 text-center text-slate-400"></i>
         <span class="truncate">Scheduled</span>
       </button>
@@ -683,13 +685,13 @@ window.DIMAD_MAIL = {
     const item = (folder) => {
       const active = String(folder.id) === String(this.folderId);
       const unread = folder.unread
-        ? `<span class="ml-auto text-[9px] font-mono tabular-nums text-brand-gold">${folder.unread}</span>`
+        ? `<span class="ml-auto text-[9px] tabular-nums text-amber-300">${folder.unread}</span>`
         : "";
       const tone = active
-        ? "border-amber-500 bg-amber-500/10 text-white"
-        : "border-transparent text-slate-300 hover:bg-brand-black/50";
+        ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35"
+        : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]";
       const label = navLabel(folder.name);
-      return `<button type="button" data-folder-id="${escapeHtml(folder.id)}" data-folder-name="${escapeHtml(label)}" class="flex items-center gap-2 w-full text-left px-3 py-1.5 text-[11px] font-mono font-semibold border-l-2 ${tone} whitespace-nowrap">
+      return `<button type="button" data-folder-id="${escapeHtml(folder.id)}" data-folder-name="${escapeHtml(label)}" class="flex items-center gap-2 mx-1.5 my-0.5 rounded-lg text-left px-2.5 py-1.5 text-[11px] font-semibold ${tone} whitespace-nowrap">
         <i class="fa-solid ${folderIcon(folder.type)} w-3.5 text-center text-slate-400"></i>
         <span class="truncate">${escapeHtml(label)}</span>
         ${unread}
@@ -857,14 +859,14 @@ window.DIMAD_MAIL = {
     const active = msg.id === this.activeId;
     const unread = !!msg.unread;
     const wrap = active
-      ? "border-l-2 border-amber-500 bg-amber-500/10"
-      : "border-l-2 border-transparent hover:bg-brand-black/40";
-    return `<button type="button" data-mail-id="${escapeHtml(msg.id)}" class="w-full text-left px-3 py-2.5 border-b border-brand-border/80 mail-doc-sans ${wrap}">
+      ? "bg-amber-500/10"
+      : "hover:bg-white/[0.03]";
+    return `<button type="button" data-mail-id="${escapeHtml(msg.id)}" class="w-full text-left px-3 py-2.5 border-b border-white/[0.06] mail-doc-sans ${wrap}">
       <div class="flex gap-2.5">
-        <span class="mt-0.5 w-7 h-7 rounded-full bg-amber-500/15 border border-amber-500/30 text-brand-gold text-[10px] font-mono font-bold flex items-center justify-center shrink-0">${escapeHtml(senderInitial(msg))}</span>
+        <span class="mt-0.5 w-7 h-7 rounded-full bg-amber-500/10 ring-1 ring-amber-500/25 text-amber-300 text-[10px] font-semibold flex items-center justify-center shrink-0">${escapeHtml(senderInitial(msg))}</span>
         <span class="min-w-0 flex-1">
           <span class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold truncate ${unread ? "text-white" : "text-slate-100"}">${escapeHtml(senderLabel(msg))}${msg.flagged ? ' <i class="fa-solid fa-star text-brand-gold text-[9px]"></i>' : ""}</span>
+            <span class="text-[11px] font-semibold truncate ${unread ? "text-white" : "text-slate-100"}">${escapeHtml(senderLabel(msg))}${msg.flagged ? ' <i class="fa-solid fa-star text-amber-300 text-[9px]"></i>' : ""}</span>
             <span class="text-[9px] font-mono text-slate-500 flex-shrink-0">${escapeHtml(formatStamp(msg.receivedAt))}</span>
           </span>
           <span class="block text-[11px] ${unread ? "text-slate-100" : "text-slate-300"} truncate">${escapeHtml(msg.subject)}</span>
@@ -877,13 +879,13 @@ window.DIMAD_MAIL = {
   listRowHtml(msg) {
     const unread = !!msg.unread;
     const chips = messageChips(msg)
-      .map((chip) => `<span class="px-1.5 py-0.5 rounded bg-brand-black border border-brand-border text-[8px] font-mono tracking-wide text-slate-400">${escapeHtml(chip)}</span>`)
+      .map((chip) => `<span class="px-1.5 py-0.5 rounded-full ring-1 ring-white/[0.08] text-[8px] tracking-wide text-slate-400">${escapeHtml(chip)}</span>`)
       .join("");
-    return `<div data-mail-id="${escapeHtml(msg.id)}" class="group flex items-center gap-2 w-full px-2 py-1.5 border-b border-brand-border/80 mail-doc-sans cursor-pointer hover:bg-brand-black/50 ${unread ? "bg-brand-black/20" : ""}">
+    return `<div data-mail-id="${escapeHtml(msg.id)}" class="group flex items-center gap-2 w-full px-2 py-1.5 border-b border-white/[0.06] mail-doc-sans cursor-pointer hover:bg-white/[0.03] ${unread ? "bg-white/[0.02]" : ""}">
       <label class="shrink-0 flex items-center" data-mail-check>
         <input type="checkbox" class="w-3.5 h-3.5 rounded border-brand-border bg-brand-black text-amber-500 focus:ring-0" tabindex="-1">
       </label>
-      <button type="button" data-mail-star class="shrink-0 w-6 h-6 rounded text-[11px] ${msg.flagged ? "text-brand-gold" : "text-slate-600 hover:text-brand-gold"}" title="${msg.flagged ? "Unstar" : "Star"}">
+      <button type="button" data-mail-star class="shrink-0 w-6 h-6 rounded text-[11px] ${msg.flagged ? "text-amber-300" : "text-slate-600 hover:text-amber-300"}" title="${msg.flagged ? "Unstar" : "Star"}">
         <i class="fa-${msg.flagged ? "solid" : "regular"} fa-star"></i>
       </button>
       <span class="w-[11.5rem] shrink-0 text-[12px] truncate ${unread ? "font-bold text-white" : "font-semibold text-slate-200"}">${escapeHtml(senderLabel(msg))}</span>
@@ -902,8 +904,8 @@ window.DIMAD_MAIL = {
     this.applyReadFont();
     if (!message) {
       this.activeMessage = null;
-      root.innerHTML = `<div class="h-full min-h-[280px] flex flex-col items-center justify-center text-center px-6 gap-2">
-        <div class="w-12 h-12 rounded-full border border-brand-border bg-brand-black/50 flex items-center justify-center text-slate-500">
+      root.innerHTML = `        <div class="h-full min-h-[280px] flex flex-col items-center justify-center text-center px-6 gap-2">
+        <div class="w-12 h-12 rounded-full ring-1 ring-white/[0.08] bg-white/[0.03] flex items-center justify-center text-slate-500">
           <i class="fa-regular fa-envelope"></i>
         </div>
         <div class="text-[12px] text-slate-300">Select a message</div>
@@ -926,11 +928,11 @@ window.DIMAD_MAIL = {
       .join(", ");
     root.innerHTML = `
       <div class="flex flex-col h-full min-h-0">
-        <div class="px-5 pt-4 pb-3 border-b border-brand-border space-y-3 shrink-0">
+        <div class="px-5 pt-4 pb-3 border-b border-white/[0.06] space-y-3 shrink-0">
           <h3 class="text-[18px] font-semibold text-white leading-snug">${escapeHtml(message.subject || "(no subject)")}</h3>
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-9 h-9 rounded-full bg-amber-500/15 border border-amber-500/30 text-brand-gold text-[12px] font-mono font-bold flex items-center justify-center shrink-0">${escapeHtml(senderInitial(message))}</span>
+              <span class="w-9 h-9 rounded-full bg-amber-500/10 ring-1 ring-amber-500/25 text-amber-300 text-[12px] font-semibold flex items-center justify-center shrink-0">${escapeHtml(senderInitial(message))}</span>
               <div class="min-w-0">
                 <div class="text-[13px] text-slate-100 truncate">${fromName}</div>
                 <div class="text-[10px] font-mono text-slate-500 truncate">${fromAddr}${toLine ? ` · to ${escapeHtml(toLine)}` : ""}</div>
@@ -939,26 +941,26 @@ window.DIMAD_MAIL = {
             <div class="text-[10px] font-mono text-slate-500 shrink-0">${escapeHtml(formatStamp(message.receivedAt))}</div>
           </div>
           <div class="flex flex-wrap gap-1">
-            <button type="button" onclick="DIMAD_MAIL.startInline('reply')" class="px-2 py-1 rounded-md border border-brand-border text-[9px] font-mono font-bold text-slate-200 hover:text-brand-gold">Reply</button>
-            <button type="button" onclick="DIMAD_MAIL.startInline('replyAll')" class="px-2 py-1 rounded-md border border-brand-border text-[9px] font-mono font-bold text-slate-200 hover:text-brand-gold">Reply all</button>
-            <button type="button" onclick="DIMAD_MAIL.startInline('forward')" class="px-2 py-1 rounded-md border border-brand-border text-[9px] font-mono font-bold text-slate-200 hover:text-brand-gold">Forward</button>
-            <button type="button" onclick="DIMAD_MAIL.toggleRead()" class="px-2 py-1 rounded-md border border-brand-border text-[9px] font-mono font-bold text-slate-200 hover:text-brand-gold">${message.unread ? "Mark read" : "Mark unread"}</button>
-            <button type="button" onclick="DIMAD_MAIL.star()" class="px-2 py-1 rounded-md border border-brand-border text-[9px] font-mono font-bold ${message.flagged ? "text-brand-gold" : "text-slate-200"} hover:text-brand-gold">${message.flagged ? "Starred" : "Star"}</button>
-            <button type="button" onclick="DIMAD_MAIL.trash()" class="px-2 py-1 rounded-md border border-brand-border text-[9px] font-mono font-bold text-slate-200 hover:text-brand-gold">Trash</button>
+            <button type="button" onclick="DIMAD_MAIL.startInline('reply')" class="px-2.5 py-1 rounded-full ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-300 hover:bg-white/[0.04] hover:text-slate-100">Reply</button>
+            <button type="button" onclick="DIMAD_MAIL.startInline('replyAll')" class="px-2.5 py-1 rounded-full ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-300 hover:bg-white/[0.04] hover:text-slate-100">Reply all</button>
+            <button type="button" onclick="DIMAD_MAIL.startInline('forward')" class="px-2.5 py-1 rounded-full ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-300 hover:bg-white/[0.04] hover:text-slate-100">Forward</button>
+            <button type="button" onclick="DIMAD_MAIL.toggleRead()" class="px-2.5 py-1 rounded-full ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-300 hover:bg-white/[0.04] hover:text-slate-100">${message.unread ? "Mark read" : "Mark unread"}</button>
+            <button type="button" onclick="DIMAD_MAIL.star()" class="px-2.5 py-1 rounded-full ring-1 ring-white/[0.08] text-[10px] font-semibold ${message.flagged ? "text-amber-300" : "text-slate-300"} hover:bg-white/[0.04] hover:text-slate-100">${message.flagged ? "Starred" : "Star"}</button>
+            <button type="button" onclick="DIMAD_MAIL.trash()" class="px-2.5 py-1 rounded-full ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-300 hover:bg-white/[0.04] hover:text-slate-100">Trash</button>
           </div>
         </div>
         <div class="flex-1 overflow-y-auto px-5 py-4 space-y-6">
           <div class="mail-doc-body"></div>
           <div id="mail-inline-actions" class="flex flex-wrap gap-2">
-            <button type="button" onclick="DIMAD_MAIL.startInline('reply')" class="px-4 py-1.5 rounded-lg text-xs font-mono bg-amber-500 hover:bg-amber-400 text-neutral-950 font-semibold">Reply</button>
-            <button type="button" onclick="DIMAD_MAIL.startInline('forward')" class="px-4 py-1.5 rounded-lg text-xs font-mono border border-brand-border text-slate-200 hover:text-brand-gold">Forward</button>
+            <button type="button" onclick="DIMAD_MAIL.startInline('reply')" class="px-4 py-1.5 rounded-full text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold">Reply</button>
+            <button type="button" onclick="DIMAD_MAIL.startInline('forward')" class="px-4 py-1.5 rounded-full text-xs ring-1 ring-white/[0.08] text-slate-300 hover:bg-white/[0.04] hover:text-slate-100">Forward</button>
           </div>
-          <div id="mail-compose-inline" class="hidden max-w-3xl rounded-xl border border-amber-500/30 bg-neutral-900/80 p-4 space-y-3">
+          <div id="mail-compose-inline" class="hidden max-w-3xl rounded-2xl ring-1 ring-white/[0.08] bg-white/[0.02] p-4 space-y-3">
             <div class="flex items-center justify-between gap-2 text-xs font-mono text-neutral-400">
               <span id="mail-inline-label">REPLYING TO: <strong class="text-amber-400">${fromAddr || "Recipient"}</strong></span>
               ${this.replyToolsHtml("mail-quick-reply")}
             </div>
-            <div class="space-y-2 rounded-lg border border-neutral-800 bg-neutral-950/70 px-3 py-2">
+            <div class="space-y-2 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.02] px-3 py-2">
               <div class="flex items-start gap-2">
                 <span class="w-9 mt-1.5 text-[10px] font-mono text-slate-500 shrink-0">To:</span>
                 <div class="min-w-0 flex-1 flex flex-wrap items-center gap-1">
@@ -984,11 +986,11 @@ window.DIMAD_MAIL = {
                 </div>
               </div>
             </div>
-            <div id="mail-quick-reply" contenteditable="true" data-mail-editor data-placeholder="Type your reply here..." class="w-full min-h-[6rem] p-3 rounded-lg bg-neutral-950 border border-neutral-800 text-neutral-100 focus:outline-none focus:border-amber-500 text-sm mail-doc-sans"></div>
+            <div id="mail-quick-reply" contenteditable="true" data-mail-editor data-placeholder="Type your reply here..." class="w-full min-h-[6rem] p-3 rounded-xl bg-white/[0.03] ring-1 ring-white/[0.08] text-slate-100 focus:outline-none focus:ring-amber-500/40 text-sm mail-doc-sans"></div>
             <div id="mail-quick-files" class="flex flex-wrap gap-1"></div>
             <div id="mail-schedule-row" class="hidden items-center gap-2">
               <input id="mail-schedule-at" type="datetime-local" class="bg-neutral-950 border border-neutral-800 rounded-md px-2 py-1 text-[11px] font-mono text-slate-200">
-              <button type="button" onclick="DIMAD_MAIL.confirmSchedule()" class="px-3 py-1 rounded-md text-[10px] font-mono font-bold bg-amber-500 text-slate-950">Confirm schedule</button>
+              <button type="button" onclick="DIMAD_MAIL.confirmSchedule()" class="px-3 py-1 rounded-full text-[10px] font-semibold bg-amber-500 text-slate-950">Confirm schedule</button>
             </div>
             <div class="flex items-center justify-between gap-2">
               <p id="mail-quick-status" class="hidden text-[10px] font-mono"></p>
@@ -997,11 +999,11 @@ window.DIMAD_MAIL = {
                   <i class="fa-solid fa-trash text-[11px]"></i>
                 </button>
                 <div class="relative inline-flex">
-                  <button type="button" id="mail-quick-send" onclick="DIMAD_MAIL.sendInline()" class="px-4 py-1.5 rounded-l-lg text-xs font-mono bg-amber-500 hover:bg-amber-400 text-neutral-950 font-semibold disabled:opacity-50">Send</button>
-                  <button type="button" onclick="DIMAD_MAIL.toggleSendMenu()" title="More send options" class="px-2 py-1.5 rounded-r-lg text-xs font-mono bg-amber-500 hover:bg-amber-400 text-neutral-950 border-l border-amber-700/40">
+                  <button type="button" id="mail-quick-send" onclick="DIMAD_MAIL.sendInline()" class="px-4 py-1.5 rounded-l-full text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold disabled:opacity-50">Send</button>
+                  <button type="button" onclick="DIMAD_MAIL.toggleSendMenu()" title="More send options" class="px-2 py-1.5 rounded-r-full text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 border-l border-amber-700/40">
                     <i class="fa-solid fa-caret-down"></i>
                   </button>
-                  <div id="mail-send-menu" class="hidden absolute right-0 bottom-full mb-1 w-40 rounded-md border border-brand-border bg-neutral-950 shadow-xl z-10">
+                  <div id="mail-send-menu" class="hidden absolute right-0 bottom-full mb-1 w-40 rounded-xl ring-1 ring-white/[0.08] bg-[#0c1220] shadow-xl z-10">
                     <button type="button" onclick="DIMAD_MAIL.sendInline()" class="w-full text-left px-3 py-2 text-[11px] font-mono text-slate-200 hover:bg-neutral-800">Send now</button>
                     <button type="button" onclick="DIMAD_MAIL.showSchedule()" class="w-full text-left px-3 py-2 text-[11px] font-mono text-slate-200 hover:bg-neutral-800">Schedule send</button>
                   </div>

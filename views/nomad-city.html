@@ -1,182 +1,121 @@
 <!-- TAB: YOUR CITY (NOMAD GEOLOCATION COCKPIT) -->
-<div id="view-nomad-city" class="tab-view hidden relative w-full min-h-full -m-4 p-4 overflow-hidden">
-  <div class="pointer-events-none absolute inset-0 bg-cover bg-no-repeat" style="background-image: url('../assets/yerevan-hero.jpg'); background-position: center 42%;"></div>
-  <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-brand-black/30 via-brand-black/20 to-brand-black/55"></div>
+<div id="view-nomad-city" class="tab-view hidden relative w-full min-h-full">
   <div class="relative z-10 space-y-3">
-  <div class="border border-brand-gold/40 bg-brand-panel/80 backdrop-blur-md p-4 rounded flex items-center justify-between">
-    <div>
-      <h2 id="nomad-city-heading" class="page-title flex items-center gap-2"><i class="fa-solid fa-city"></i> Your City: Yerevan, Armenia</h2>
-      <p class="page-subtitle">Geolocation operational node. Local emergency numbers, delivery services, and pinned nomad spots.</p>
+  <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-4 flex items-start justify-between gap-3">
+    <div class="min-w-0 flex-1">
+      <h2 id="nomad-city-heading" class="page-title">Your City: Yerevan, Armenia</h2>
+      <p class="page-subtitle">Your current location is the default. Search to research another city hub.</p>
+      <div class="relative mt-3 max-w-md">
+        <input id="nomad-city-search" type="search" autocomplete="off" placeholder="Search city or country" class="w-full bg-white/[0.03] text-xs text-slate-100 ring-1 ring-white/[0.08] rounded-full px-3 py-2 focus:outline-none focus:ring-amber-500/40 placeholder:text-slate-500" />
+        <div id="nomad-city-results" class="hidden absolute left-0 right-0 top-full mt-2 z-30 rounded-2xl bg-[#0b0e14] ring-1 ring-white/[0.08] shadow-2xl max-h-64 overflow-y-auto p-1"></div>
+      </div>
+      <button type="button" id="nomad-city-current" class="hidden mt-2 text-[11px] font-semibold text-amber-300 ring-1 ring-amber-500/35 px-2.5 py-1 rounded-full hover:bg-amber-500/10">Current city</button>
     </div>
-    <button type="button" id="geo-refresh-btn" onclick="DIMAD_GEO.openRefresh()" title="Update location" aria-label="Update location" class="w-8 h-8 rounded border border-brand-gold/40 bg-brand-gold/10 text-brand-gold hover:bg-brand-gold hover:text-slate-950 hover:border-brand-gold transition flex items-center justify-center shrink-0">
+    <button type="button" id="geo-refresh-btn" onclick="DIMAD_GEO.openRefresh()" title="Update location" aria-label="Update location" class="w-8 h-8 rounded-full ring-1 ring-white/[0.08] text-slate-300 hover:text-slate-100 hover:bg-white/[0.06] transition flex items-center justify-center shrink-0">
       <i class="fa-solid fa-rotate-right text-[12px]"></i>
     </button>
   </div>
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-    <div class="border border-brand-border bg-brand-panel/80 backdrop-blur-md p-3.5 rounded space-y-3">
-      <h3 class="font-bold text-slate-200 text-xs border-b border-brand-border pb-2 flex items-center gap-2">
-        <i class="fa-solid fa-truck-fast text-brand-mint"></i> Logistics, Public Transit & Delivery
+    <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-4 space-y-3">
+      <h3 class="text-[12px] font-semibold text-slate-100 border-b border-white/[0.06] pb-2 flex items-center gap-2">
+        <i class="fa-solid fa-truck-fast text-emerald-300"></i> Logistics, Public Transit &amp; Delivery
       </h3>
-      <div class="grid grid-cols-2 gap-2 text-[10px]">
-        <a href="https://go.yandex/en_am/" target="_blank" rel="noopener noreferrer" class="bg-brand-black/50 p-2.5 rounded border border-brand-border/60 hover:border-brand-gold/50 transition flex items-center justify-between gap-2">
-          <span>
-            <span class="font-bold text-slate-200 block">Rideshare</span>
-            <span class="text-slate-400">YandexGo</span>
-          </span>
-          <i class="fa-solid fa-car text-lg text-brand-gold"></i>
-        </a>
-        <a href="https://eats.yandex.com/" target="_blank" rel="noopener noreferrer" class="bg-brand-black/50 p-2.5 rounded border border-brand-border/60 hover:border-brand-gold/50 transition flex items-center justify-between gap-2">
-          <span>
-            <span class="font-bold text-slate-200 block">Food Delivery</span>
-            <span class="text-slate-400">YandexEats</span>
-          </span>
-          <i class="fa-solid fa-utensils text-lg text-brand-gold"></i>
-        </a>
-        <a href="https://eats.yandex.com/" target="_blank" rel="noopener noreferrer" class="bg-brand-black/50 p-2.5 rounded border border-brand-border/60 hover:border-brand-gold/50 transition flex items-center justify-between gap-2">
-          <span>
-            <span class="font-bold text-slate-200 block">Grocery Delivery</span>
-            <span class="text-slate-400">YandexEats</span>
-          </span>
-          <i class="fa-solid fa-cart-shopping text-lg text-brand-gold"></i>
-        </a>
-        <a href="https://yandex.com/metro/yerevan" target="_blank" rel="noopener noreferrer" class="bg-brand-black/50 p-2.5 rounded border border-brand-border/60 hover:border-brand-gold/50 transition flex items-center justify-between gap-2">
-          <span>
-            <span class="font-bold text-slate-200 block">Public Transit</span>
-            <span class="text-slate-400">Yerevan Metro &amp; Bus Pass</span>
-          </span>
-          <i class="fa-solid fa-train-subway text-lg text-brand-gold"></i>
-        </a>
-        <a href="https://nordvpn.com/" target="_blank" rel="noopener noreferrer" class="bg-brand-black/50 p-2.5 rounded border border-brand-border/60 hover:border-brand-gold/50 transition flex items-center justify-between gap-2">
-          <span>
-            <span class="font-bold text-slate-200 block">VPN</span>
-            <span class="text-slate-400">NordVPN</span>
-          </span>
-          <i class="fa-solid fa-shield-halved text-lg text-brand-gold"></i>
-        </a>
-        <a href="https://www.airalo.com/" target="_blank" rel="noopener noreferrer" class="bg-brand-black/50 p-2.5 rounded border border-brand-border/60 hover:border-brand-gold/50 transition flex items-center justify-between gap-2">
-          <span>
-            <span class="font-bold text-slate-200 block">eSIM</span>
-            <span class="text-slate-400">Airalo</span>
-          </span>
-          <i class="fa-solid fa-sim-card text-lg text-brand-gold"></i>
-        </a>
-      </div>
+      <div id="nomad-city-logistics" class="grid grid-cols-2 gap-2 text-[10px]"></div>
     </div>
 
-    <div class="border border-brand-alert/40 bg-brand-panel/80 backdrop-blur-md p-3.5 rounded space-y-3">
-      <h3 class="font-bold text-slate-100 text-xs border-b border-brand-border pb-2 flex items-center gap-2">
-        <i class="fa-solid fa-kit-medical text-brand-alert"></i> Emergency & Health Services
+    <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-4 space-y-3">
+      <h3 class="text-[12px] font-semibold text-slate-100 border-b border-white/[0.06] pb-2 flex items-center gap-2">
+        <i class="fa-solid fa-kit-medical text-rose-300"></i> Emergency &amp; Health Services
       </h3>
-      <div class="space-y-2 text-[10px]">
-        <div class="flex items-center justify-between bg-brand-black/60 p-2 rounded border border-brand-border/60">
-          <span class="text-slate-300">General Emergency (Police / Ambulance)</span>
-          <span class="font-bold text-brand-alert font-mono">112 / 103</span>
-        </div>
-        <div class="flex items-center justify-between bg-brand-black/60 p-2 rounded border border-brand-border/60">
-          <span class="text-slate-300">Primary Hospital (Armenia Medical Center)</span>
-          <span class="font-bold text-brand-mint font-mono">+374 10 318000</span>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <a href="https://safetywing.com/" target="_blank" rel="noopener noreferrer" class="bg-brand-black/50 p-2.5 rounded border border-brand-border/60 hover:border-brand-gold/50 transition flex items-center justify-between gap-2">
-            <span>
-              <span class="font-bold text-slate-200 block">Travel Insurance</span>
-              <span class="text-slate-400">SafetyWing</span>
-            </span>
-            <i class="fa-solid fa-heart-pulse text-lg text-brand-gold"></i>
-          </a>
-          <a href="https://www.embassypages.com/" target="_blank" rel="noopener noreferrer" class="bg-brand-black/50 p-2.5 rounded border border-brand-border/60 hover:border-brand-gold/50 transition flex items-center justify-between gap-2">
-            <span>
-              <span class="font-bold text-slate-200 block">Embassies and Consulates</span>
-              <span class="text-slate-400">EmbassyPages</span>
-            </span>
-            <i class="fa-solid fa-landmark-flag text-lg text-brand-gold"></i>
-          </a>
-        </div>
-      </div>
+      <div id="nomad-city-emergency" class="space-y-2 text-[10px]"></div>
     </div>
   </div>
 
-  <div class="border border-brand-border bg-brand-panel/80 backdrop-blur-md p-4 rounded space-y-3">
-    <h3 class="font-bold text-slate-200 text-xs border-b border-brand-border/60 pb-2 flex items-center gap-2">
-      <i class="fa-solid fa-star text-brand-gold"></i> Your City Preferred
+  <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-4 space-y-3">
+    <h3 class="text-[12px] font-semibold text-slate-100 border-b border-white/[0.06] pb-2 flex items-center gap-2">
+      <i class="fa-solid fa-star text-amber-300"></i> Your City Preferred
     </h3>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-[10px]">
-      <div class="bg-brand-black/40 border border-brand-border p-3 rounded space-y-2">
-        <span class="text-[8px] text-brand-gold font-bold tracking-wider uppercase flex items-center justify-between gap-2">Preferred Hotel <i class="fa-solid fa-hotel text-base"></i></span>
-        <a href="https://www.ariamboutiquehotel.com/home" target="_blank" rel="noopener noreferrer" class="block p-2 rounded border border-brand-border/60 hover:border-brand-gold/50 transition">
-          <span class="text-[8px] text-slate-500 font-bold uppercase">Budget</span>
-          <span class="font-bold text-slate-100 block">Ariam Boutique Hotel</span>
-        </a>
-        <a href="https://www.marriott.com/en-us/hotels/evnmc-armenia-marriott-hotel-yerevan/overview/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded border border-brand-border/60 hover:border-brand-gold/50 transition">
-          <span class="text-[8px] text-slate-500 font-bold uppercase">Premium</span>
-          <span class="font-bold text-slate-100 block">Armenia Marriott Yerevan</span>
-        </a>
-        <a href="https://www.marriott.com/en-us/hotels/evnlc-the-alexander-a-luxury-collection-hotel-yerevan/overview/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded border border-brand-border/60 hover:border-brand-gold/50 transition">
-          <span class="text-[8px] text-slate-500 font-bold uppercase">Luxury</span>
-          <span class="font-bold text-slate-100 block">The Alexander, a Luxury Collection Hotel</span>
-        </a>
-      </div>
-      <div class="bg-brand-black/40 border border-brand-border p-3 rounded space-y-2">
-        <span class="text-[8px] text-brand-gold font-bold tracking-wider uppercase flex items-center justify-between gap-2">Preferred Cafe <i class="fa-solid fa-mug-saucer text-base"></i></span>
-        <a href="https://www.instagram.com/surfcoffee.am/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded border border-brand-border/60 hover:border-brand-gold/50 transition">
-          <span class="text-[8px] text-slate-500 font-bold uppercase">Workspace</span>
-          <span class="font-bold text-slate-100 block">Surf Coffee</span>
-        </a>
-        <a href="https://www.instagram.com/sweet__coast" target="_blank" rel="noopener noreferrer" class="block p-2 rounded border border-brand-border/60 hover:border-brand-gold/50 transition">
-          <span class="text-[8px] text-slate-500 font-bold uppercase">Experiential</span>
-          <span class="font-bold text-slate-100 block">Sweet Coast</span>
-        </a>
-      </div>
-      <div class="bg-brand-black/40 border border-brand-border p-3 rounded space-y-2">
-        <span class="text-[8px] text-brand-gold font-bold tracking-wider uppercase flex items-center justify-between gap-2">Preferred Gym <i class="fa-solid fa-dumbbell text-base"></i></span>
-        <a href="https://www.instagram.com/fitness_eleven_11" target="_blank" rel="noopener noreferrer" class="block p-2 rounded border border-brand-border/60 hover:border-brand-gold/50 transition">
-          <span class="text-[8px] text-slate-500 font-bold uppercase">Budget</span>
-          <span class="font-bold text-slate-100 block">Fitness Eleven 11</span>
-        </a>
-        <a href="https://reeboksportsclub.com/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded border border-brand-border/60 hover:border-brand-gold/50 transition">
-          <span class="text-[8px] text-slate-500 font-bold uppercase">Premium</span>
-          <span class="font-bold text-slate-100 block">Reebok Sports Club</span>
-        </a>
-      </div>
-      <div class="bg-brand-black/40 border border-brand-border p-3 rounded space-y-2">
-        <span class="text-[8px] text-brand-gold font-bold tracking-wider uppercase flex items-center justify-between gap-2">Preferred Grocery <i class="fa-solid fa-basket-shopping text-base"></i></span>
-        <a href="https://yerevan-city.am/shop/home" target="_blank" rel="noopener noreferrer" class="block p-2 rounded border border-brand-border/60 hover:border-brand-gold/50 transition">
-          <span class="text-[8px] text-slate-500 font-bold uppercase">Budget</span>
-          <span class="font-bold text-slate-100 block">Yerevan City</span>
-        </a>
-        <a href="https://www.sas.am/en/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded border border-brand-border/60 hover:border-brand-gold/50 transition">
-          <span class="text-[8px] text-slate-500 font-bold uppercase">Premium</span>
-          <span class="font-bold text-slate-100 block">SAS Supermarket</span>
-        </a>
-      </div>
-      <div class="bg-brand-black/40 border border-brand-border p-3 rounded space-y-2">
-        <span class="text-[8px] text-brand-gold font-bold tracking-wider uppercase flex items-center justify-between gap-2">Preferred Cowork <i class="fa-solid fa-laptop text-base"></i></span>
-        <a href="https://yerevan.impacthub.net/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded border border-brand-border/60 hover:border-brand-gold/50 transition">
-          <span class="font-bold text-slate-100 block">Impact Hub Yerevan</span>
-        </a>
-      </div>
-    </div>
+    <div id="nomad-city-preferred"></div>
   </div>
   </div>
 </div>
 
+<template id="nomad-city-preferred-yerevan">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-[10px]">
+    <div class="bg-white/[0.03] ring-1 ring-white/[0.06] p-3 rounded-xl space-y-2">
+      <span class="text-[12px] font-semibold text-slate-100 flex items-center justify-between gap-2">Preferred Hotel <i class="fa-solid fa-hotel text-base text-amber-300"></i></span>
+      <a href="https://www.ariamboutiquehotel.com/home" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition">
+        <span class="text-[8px] text-slate-500 font-semibold uppercase">Budget</span>
+        <span class="font-semibold text-slate-100 block">Ariam Boutique Hotel</span>
+      </a>
+      <a href="https://www.marriott.com/en-us/hotels/evnmc-armenia-marriott-hotel-yerevan/overview/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition">
+        <span class="text-[8px] text-slate-500 font-semibold uppercase">Premium</span>
+        <span class="font-semibold text-slate-100 block">Armenia Marriott Yerevan</span>
+      </a>
+      <a href="https://www.marriott.com/en-us/hotels/evnlc-the-alexander-a-luxury-collection-hotel-yerevan/overview/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition">
+        <span class="text-[8px] text-slate-500 font-semibold uppercase">Luxury</span>
+        <span class="font-semibold text-slate-100 block">The Alexander, a Luxury Collection Hotel</span>
+      </a>
+    </div>
+    <div class="bg-white/[0.03] ring-1 ring-white/[0.06] p-3 rounded-xl space-y-2">
+      <span class="text-[12px] font-semibold text-slate-100 flex items-center justify-between gap-2">Preferred Cafe <i class="fa-solid fa-mug-saucer text-base text-amber-300"></i></span>
+      <a href="https://www.instagram.com/surfcoffee.am/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition">
+        <span class="text-[8px] text-slate-500 font-semibold uppercase">Workspace</span>
+        <span class="font-semibold text-slate-100 block">Surf Coffee</span>
+      </a>
+      <a href="https://www.instagram.com/sweet__coast" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition">
+        <span class="text-[8px] text-slate-500 font-semibold uppercase">Experiential</span>
+        <span class="font-semibold text-slate-100 block">Sweet Coast</span>
+      </a>
+    </div>
+    <div class="bg-white/[0.03] ring-1 ring-white/[0.06] p-3 rounded-xl space-y-2">
+      <span class="text-[12px] font-semibold text-slate-100 flex items-center justify-between gap-2">Preferred Gym <i class="fa-solid fa-dumbbell text-base text-amber-300"></i></span>
+      <a href="https://www.instagram.com/fitness_eleven_11" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition">
+        <span class="text-[8px] text-slate-500 font-semibold uppercase">Budget</span>
+        <span class="font-semibold text-slate-100 block">Fitness Eleven 11</span>
+      </a>
+      <a href="https://reeboksportsclub.com/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition">
+        <span class="text-[8px] text-slate-500 font-semibold uppercase">Premium</span>
+        <span class="font-semibold text-slate-100 block">Reebok Sports Club</span>
+      </a>
+    </div>
+    <div class="bg-white/[0.03] ring-1 ring-white/[0.06] p-3 rounded-xl space-y-2">
+      <span class="text-[12px] font-semibold text-slate-100 flex items-center justify-between gap-2">Preferred Grocery <i class="fa-solid fa-basket-shopping text-base text-amber-300"></i></span>
+      <a href="https://yerevan-city.am/shop/home" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition">
+        <span class="text-[8px] text-slate-500 font-semibold uppercase">Budget</span>
+        <span class="font-semibold text-slate-100 block">Yerevan City</span>
+      </a>
+      <a href="https://www.sas.am/en/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition">
+        <span class="text-[8px] text-slate-500 font-semibold uppercase">Premium</span>
+        <span class="font-semibold text-slate-100 block">SAS Supermarket</span>
+      </a>
+    </div>
+    <div class="bg-white/[0.03] ring-1 ring-white/[0.06] p-3 rounded-xl space-y-2">
+      <span class="text-[12px] font-semibold text-slate-100 flex items-center justify-between gap-2">Preferred Cowork <i class="fa-solid fa-laptop text-base text-amber-300"></i></span>
+      <a href="https://yerevan.impacthub.net/" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition">
+        <span class="font-semibold text-slate-100 block">Impact Hub Yerevan</span>
+      </a>
+    </div>
+  </div>
+</template>
+
 <div id="geo-refresh-modal" class="hidden fixed inset-0 z-[1100] bg-slate-950/80 backdrop-blur-md items-center justify-center p-4">
-  <div class="bg-brand-panel border border-brand-gold/40 rounded max-w-sm w-full p-5 text-slate-200 space-y-3 relative">
+  <div class="rounded-2xl bg-[#0b0e14] ring-1 ring-white/[0.08] max-w-sm w-full p-5 text-slate-200 space-y-3 relative">
     <button type="button" onclick="DIMAD_GEO.closeRefresh()" class="absolute right-3 top-3 text-slate-400 hover:text-white" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-    <div class="flex items-center gap-3 border-b border-brand-border pb-3 pr-6">
-      <div class="w-9 h-9 rounded bg-brand-gold/15 border border-brand-gold/40 flex items-center justify-center text-brand-gold"><i class="fa-solid fa-location-crosshairs"></i></div>
+    <div class="flex items-center gap-3 border-b border-white/[0.06] pb-3 pr-6">
+      <div class="w-9 h-9 rounded-full bg-amber-500/15 ring-1 ring-amber-500/35 flex items-center justify-center text-amber-300"><i class="fa-solid fa-location-crosshairs"></i></div>
       <div>
-        <h3 class="text-sm font-bold text-white">Update location</h3>
-        <p id="geo-refresh-state" class="text-[11px] text-brand-mint font-mono">Request site access</p>
+        <h3 class="text-sm font-semibold text-white">Update location</h3>
+        <p id="geo-refresh-state" class="text-[11px] text-emerald-300">Request site access</p>
       </div>
     </div>
     <p id="geo-refresh-copy" class="text-[11px] text-slate-400 leading-relaxed">Refresh Your City from this device. Allow location tracking for this site so DIMAD can pin your current node.</p>
-    <p id="geo-refresh-help" class="hidden text-[11px] text-slate-300 leading-relaxed bg-brand-black p-3 rounded border border-brand-border">Location is blocked. Click the lock/tune icon in the address bar → Site settings → Location → Allow, then hit Retry.</p>
-    <p id="geo-refresh-status" class="hidden text-[10px] font-mono"></p>
+    <p id="geo-refresh-help" class="hidden text-[11px] text-slate-300 leading-relaxed bg-white/[0.03] p-3 rounded-xl ring-1 ring-white/[0.06]">Location is blocked. Click the lock/tune icon in the address bar → Site settings → Location → Allow, then hit Retry.</p>
+    <p id="geo-refresh-status" class="hidden text-[10px]"></p>
     <div class="flex flex-wrap gap-2">
-      <button type="button" id="geo-refresh-allow" onclick="DIMAD_GEO.confirmRefresh()" class="flex-1 py-2 rounded bg-brand-gold hover:bg-amber-400 text-slate-950 font-bold text-[11px]">Allow &amp; update</button>
-      <button type="button" onclick="DIMAD_GEO.closeRefresh()" class="px-3 py-2 rounded border border-brand-border text-[11px] font-bold text-slate-300">Not now</button>
+      <button type="button" id="geo-refresh-allow" onclick="DIMAD_GEO.confirmRefresh()" class="flex-1 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-[11px]">Allow &amp; update</button>
+      <button type="button" onclick="DIMAD_GEO.closeRefresh()" class="px-3 py-2 rounded-full ring-1 ring-white/[0.08] text-[11px] font-semibold text-slate-300 hover:bg-white/[0.04]">Not now</button>
     </div>
   </div>
 </div>

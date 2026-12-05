@@ -36,14 +36,13 @@ export default function DashboardShell({
       <div style={{ maxWidth: 1120, margin: "0 auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 18 }}>
           <div>
-            <p
+            <h1
               style={{
-                margin: 0,
-                fontSize: 10,
-                letterSpacing: "0.18em",
-                textTransform: "uppercase",
-                color: "rgba(245,158,11,0.9)",
-                fontWeight: 700,
+                margin: "0 0 6px",
+                fontSize: 15,
+                fontWeight: 600,
+                letterSpacing: "-0.01em",
+                color: "#f8fafc",
                 display: "flex",
                 alignItems: "center",
                 gap: 8
@@ -57,22 +56,22 @@ export default function DashboardShell({
                   borderRadius: 999,
                   background: "rgba(251,191,36,0.9)",
                   boxShadow: "0 0 8px rgba(251,191,36,0.35)",
-                  display: "inline-block"
+                  display: "inline-block",
+                  flexShrink: 0
                 }}
               />
-              {kicker}
-            </p>
-            <h1
-              style={{
-                margin: "8px 0 6px",
-                fontSize: 15,
-                fontWeight: 600,
-                letterSpacing: "-0.01em",
-                color: "#f8fafc"
-              }}
-            >
               {title}
             </h1>
+            <p
+              style={{
+                margin: "0 0 4px",
+                fontSize: 13,
+                color: "#94a3b8",
+                fontWeight: 400
+              }}
+            >
+              {kicker}
+            </p>
             <p style={{ margin: 0, color: "#94a3b8", fontSize: 11, maxWidth: 560, lineHeight: 1.45 }}>
               {subtitle}
             </p>

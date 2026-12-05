@@ -1,6 +1,6 @@
 <div id="view-ent-invoices" class="tab-view hidden w-full">
   <style>
-    #view-ent-invoices { font-family: 'JetBrains Mono', monospace; }
+    #view-ent-invoices { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
     #view-ent-invoices .inv-surface {
       border-radius: 1rem;
       background: linear-gradient(180deg, rgba(255,255,255,0.035) 0%, transparent 100%);
@@ -22,9 +22,8 @@
   <div class="p-4 lg:p-6 max-w-6xl mx-auto w-full space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
       <div>
-        <p class="text-[10px] font-bold tracking-[0.18em] uppercase text-amber-500/90">Billing</p>
-        <h2 class="text-[15px] font-semibold text-slate-50 tracking-tight mt-1">Proposals &amp; invoices</h2>
-        <p class="text-[11px] text-slate-400 mt-1">Retainers, payment links, and client billing.</p>
+        <h2 class="page-title">Billing</h2>
+        <p class="page-subtitle">Proposals, invoices, and client billing.</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" onclick="INVOICES.openProposalModal()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200 transition"><i class="fa-solid fa-file-contract text-amber-400/90 mr-1"></i>+ Proposal</button>

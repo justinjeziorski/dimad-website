@@ -34,11 +34,6 @@ const VIEW_FILES = [
   'dimad-calendar',
   'dimad-notepad',
   'dimad-dimdrive',
-  'community-overview',
-  'community-map',
-  'community-meet',
-  'community-forum',
-  'community-announcements',
   'settings'
 ];
 
@@ -46,7 +41,6 @@ const MODE_NAV = {
   entrepreneur: {
     defaultTab: 'ent-dashboard',
     items: [
-      { id: 'ent-ai-business', label: '⚡ Business AI' },
       { id: 'ent-crm', label: 'Revenue' },
       { id: 'ent-growth', label: 'Growth' },
       { id: 'ent-invoices', label: 'Billing' },
@@ -56,11 +50,10 @@ const MODE_NAV = {
     ]
   },
   creator: {
-    defaultTab: 'creator-ai',
+    defaultTab: 'creator-writespace',
     items: [
-      { id: 'creator-ai', label: '⚡ Creator AI' },
       { id: 'creator-writespace', label: 'WriteSpace' },
-      { id: 'creator-design', label: 'Design Suite' },
+      { id: 'creator-design', label: 'Design Suite', badge: 'Demo' },
       { id: 'creator-pipeline', label: 'Creator Pipeline' },
       { id: 'creator-scheduler', label: 'Content Scheduler' },
       { id: 'creator-vault', label: 'Asset & Media Vault' }
@@ -70,24 +63,13 @@ const MODE_NAV = {
     defaultTab: 'nomad-city',
     items: [
       { id: 'nomad-city', label: 'Your City', icon: 'fa-city', highlight: true },
-      { id: 'nomad-ai', label: '⚡ Nomad AI' },
-      { id: 'nomad-concierge', label: 'Dimad Concierge', premium: true },
+      { id: 'nomad-concierge', label: 'Dimad Concierge' },
       { id: 'nomad-maps', label: 'Digital Maps' },
       { id: 'nomad-guides', label: 'Travel Guides' },
       { id: 'nomad-language', label: 'Language Survival Kit' },
       { id: 'nomad-toolbox', label: 'Travel Toolbox' }
     ]
   },
-  community: {
-    defaultTab: 'community-overview',
-    items: [
-      { id: 'community-overview', label: 'Club Overview', highlight: true },
-      { id: 'community-announcements', label: 'Announcements' },
-      { id: 'community-map', label: 'Members Map' },
-      { id: 'community-meet', label: 'Dimad Meet' },
-      { id: 'community-forum', label: 'Dimad Forum' }
-    ]
-  }
 };
 
 
@@ -114,7 +96,7 @@ async function loadViews() {
 }
 
 /** Native React City Header island (replaces slow iframe). */
-const YEREVAN_HEADER_BUNDLE = '/embeds/yerevan-header.js?v=51';
+const YEREVAN_HEADER_BUNDLE = '/embeds/yerevan-header.js?v=58';
 let _yerevanHeaderScriptPromise = null;
 
 function ensureYerevanHeaderBundle() {
@@ -645,16 +627,10 @@ const DIMAD_GEO = {
     if (!city) return;
     const el = document.getElementById('geo-location-label');
     if (el) el.textContent = city;
-    const heading = document.getElementById('nomad-city-heading');
-    if (heading) {
-      heading.replaceChildren();
-      const icon = document.createElement('i');
-      icon.className = 'fa-solid fa-city';
-      heading.append(icon, document.createTextNode(' YOUR CITY: ' + String(city).toUpperCase()));
-    }
     const dashTitle = document.getElementById('cc-city-title');
     if (dashTitle) dashTitle.textContent = city;
     if (typeof CC_YOUR_CITY !== 'undefined' && CC_YOUR_CITY.onCityLabel) CC_YOUR_CITY.onCityLabel(city);
+    if (typeof NOMAD_CITY !== 'undefined' && NOMAD_CITY.onHeaderLabel) NOMAD_CITY.onHeaderLabel(city);
   },
 
   modal() {
@@ -809,6 +785,7 @@ const DIMAD_GEO = {
     if (typeof CC_YOUR_CITY !== 'undefined' && CC_YOUR_CITY.writeLastLoc) {
       CC_YOUR_CITY.writeLastLoc({ lat, lon, city });
     }
+    if (typeof NOMAD_CITY !== 'undefined' && NOMAD_CITY.followHeader) NOMAD_CITY.followHeader();
   },
 
   async reverse(lat, lon) {
@@ -824,6 +801,236 @@ const DIMAD_GEO = {
       return listed ? listed.city : raw;
     } catch {
       return '';
+    }
+  }
+};
+
+const NOMAD_CITY = {
+  bundle: '/embeds/city-research.js?v=1',
+  ready: null,
+  home: null,
+  researching: false,
+  bound: false,
+
+  ensure() {
+    if (window.DIMAD_CITY_RESEARCH) return Promise.resolve();
+    if (this.ready) return this.ready;
+    this.ready = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-city-research]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error('city_research_failed')), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = this.bundle;
+      script.async = true;
+      script.dataset.cityResearch = '1';
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('city_research_failed'));
+      document.head.appendChild(script);
+    });
+    return this.ready;
+  },
+
+  readHome() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('dimad_local_location_v1') || '');
+      const city = String((raw && (raw.greetingPlaceName || raw.city)) || '').trim();
+      const country = String((raw && raw.country) || '').trim();
+      if (city) return { city, country, id: raw.curatedCityId || '' };
+    } catch (_) { /* ignore */ }
+    const cached = this.readCacheCity();
+    return {
+      city: cached || 'Yerevan',
+      country: !cached || cached.toLowerCase() === 'yerevan' ? 'Armenia' : '',
+      id: !cached || cached.toLowerCase() === 'yerevan' ? 'yerevan-armenia' : ''
+    };
+  },
+
+  readCacheCity() {
+    try { return localStorage.getItem('dimad_geo_city') || ''; } catch (_) { return ''; }
+  },
+
+  onHeaderLabel(city) {
+    const home = this.readHome();
+    if (city && !home.city) home.city = city;
+    this.home = home;
+    if (!this.researching) this.show(home);
+  },
+
+  followHeader() {
+    this.researching = false;
+    this.home = this.readHome();
+    this.closeResults();
+    const input = document.getElementById('nomad-city-search');
+    if (input) input.value = '';
+    this.show(this.home);
+  },
+
+  init() {
+    this.home = this.readHome();
+    this.bind();
+    this.ensure()
+      .then(() => { if (!this.researching) this.show(this.home); })
+      .catch(() => this.show(this.home));
+  },
+
+  bind() {
+    if (this.bound) return;
+    const input = document.getElementById('nomad-city-search');
+    const current = document.getElementById('nomad-city-current');
+    if (!input || !current) return;
+    this.bound = true;
+    input.addEventListener('input', () => this.renderResults(input.value));
+    input.addEventListener('focus', () => this.renderResults(input.value));
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        this.closeResults();
+        input.blur();
+      } else if (event.key === 'Enter') {
+        const first = document.querySelector('#nomad-city-results [data-city-id]');
+        if (first) {
+          event.preventDefault();
+          this.pick(first.getAttribute('data-city-id'));
+        }
+      }
+    });
+    current.addEventListener('click', () => this.followHeader());
+    document.addEventListener('mousedown', (event) => {
+      const panel = document.getElementById('nomad-city-results');
+      if (!panel || panel.classList.contains('hidden')) return;
+      if (panel.contains(event.target) || input.contains(event.target)) return;
+      this.closeResults();
+    });
+  },
+
+  closeResults() {
+    const panel = document.getElementById('nomad-city-results');
+    if (panel) panel.classList.add('hidden');
+  },
+
+  escape(value) {
+    return String(value || '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  },
+
+  renderResults(query) {
+    const panel = document.getElementById('nomad-city-results');
+    const api = window.DIMAD_CITY_RESEARCH;
+    if (!panel || !api) return;
+    const hits = api.search(query);
+    if (!hits.length) {
+      panel.innerHTML = '<p class="px-3 py-2 text-[11px] text-slate-500">No matching city.</p>';
+      panel.classList.remove('hidden');
+      return;
+    }
+    panel.innerHTML = hits.map((hit) => {
+      const meta = hit.stateOrRegion && hit.stateOrRegion !== hit.city
+        ? `${hit.stateOrRegion} · ${hit.country}`
+        : hit.country;
+      return `<button type="button" data-city-id="${this.escape(hit.id)}" class="w-full text-left px-3 py-2 rounded-xl hover:bg-white/[0.04] flex items-baseline gap-2">
+        <span class="text-[12px] text-slate-100">${this.escape(hit.city)}</span>
+        <span class="text-[10px] text-slate-500">${this.escape(meta)}</span>
+      </button>`;
+    }).join('');
+    panel.classList.remove('hidden');
+    panel.querySelectorAll('[data-city-id]').forEach((btn) => {
+      btn.addEventListener('click', () => this.pick(btn.getAttribute('data-city-id')));
+    });
+  },
+
+  pick(id) {
+    const api = window.DIMAD_CITY_RESEARCH;
+    const city = api && api.cityById(id);
+    if (!city) return;
+    this.researching = true;
+    this.closeResults();
+    const input = document.getElementById('nomad-city-search');
+    if (input) input.value = `${city.city}, ${city.country}`;
+    this.show(city);
+  },
+
+  isYerevan(place) {
+    return String(place && place.city || '').trim().toLowerCase() === 'yerevan';
+  },
+
+  tile(item) {
+    const body = `<span><span class="font-semibold text-slate-100 block">${this.escape(item.title)}</span><span class="${item.soon ? 'text-amber-300' : 'text-slate-400'}">${this.escape(item.sub)}</span></span><i class="fa-solid ${item.icon} text-lg ${item.soon ? 'text-slate-500' : 'text-amber-300'}"></i>`;
+    const shell = 'p-2.5 rounded-xl ring-1 ring-white/[0.06] flex items-center justify-between gap-2';
+    if (item.href && !item.soon) {
+      return `<a href="${this.escape(item.href)}" target="_blank" rel="noopener noreferrer" class="${shell} bg-white/[0.03] hover:ring-amber-500/35 transition">${body}</a>`;
+    }
+    return `<div class="${shell} bg-white/[0.02] ${item.soon || item.sub === 'None' ? 'opacity-80' : ''}">${body}</div>`;
+  },
+
+  logisticsTiles(toolkit) {
+    const tiles = [
+      { title: 'Rideshare', sub: toolkit.rideshare, href: toolkit.rideshareUrl, icon: 'fa-car' },
+      { title: 'Food Delivery', sub: toolkit.foodDelivery, href: toolkit.foodDeliveryUrl, icon: 'fa-utensils' },
+      { title: 'Grocery Delivery', sub: toolkit.groceryDelivery, href: toolkit.groceryDeliveryUrl, icon: 'fa-cart-shopping' },
+      { title: 'Public Transit', sub: 'Coming soon', href: null, icon: 'fa-train-subway', soon: true }
+    ];
+    if (toolkit.nordVpn) tiles.push({ title: 'VPN', sub: 'NordVPN', href: 'https://nordvpn.com/', icon: 'fa-shield-halved' });
+    if (toolkit.airalo) tiles.push({ title: 'eSIM', sub: 'Airalo', href: 'https://www.airalo.com/', icon: 'fa-sim-card' });
+    tiles.push({ title: 'Power', sub: `Type ${toolkit.plugTypes}`, href: null, icon: 'fa-plug' });
+    return tiles;
+  },
+
+  fallbackToolkit(country) {
+    return {
+      country: country || 'Unknown',
+      rideshare: 'None',
+      rideshareUrl: null,
+      foodDelivery: 'None',
+      foodDeliveryUrl: null,
+      groceryDelivery: 'None',
+      groceryDeliveryUrl: null,
+      emergencyNumber: '112',
+      plugTypes: '—',
+      nordVpn: true,
+      safetyWing: true,
+      airalo: true
+    };
+  },
+
+  show(place) {
+    const heading = document.getElementById('nomad-city-heading');
+    const logistics = document.getElementById('nomad-city-logistics');
+    const emergency = document.getElementById('nomad-city-emergency');
+    const preferred = document.getElementById('nomad-city-preferred');
+    const current = document.getElementById('nomad-city-current');
+    if (!heading || !logistics || !emergency || !preferred) return;
+    const city = String(place && place.city || 'Your City').trim();
+    const country = String(place && place.country || '').trim();
+    heading.textContent = country ? `Your City: ${city}, ${country}` : `Your City: ${city}`;
+    const api = window.DIMAD_CITY_RESEARCH;
+    const toolkit = api ? api.toolkit(country) : this.fallbackToolkit(country);
+    logistics.innerHTML = this.logisticsTiles(toolkit).map((item) => this.tile(item)).join('');
+    const tel = String(toolkit.emergencyNumber || '112').replace(/[^\d+]/g, '') || toolkit.emergencyNumber;
+    const insurance = toolkit.safetyWing ? `<a href="https://safetywing.com/" target="_blank" rel="noopener noreferrer" class="bg-white/[0.03] p-2.5 rounded-xl ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition flex items-center justify-between gap-2"><span><span class="font-semibold text-slate-100 block">Travel Insurance</span><span class="text-slate-400">SafetyWing</span></span><i class="fa-solid fa-heart-pulse text-lg text-amber-300"></i></a>` : '';
+    emergency.innerHTML = `
+      <a href="tel:${this.escape(tel)}" class="flex items-center justify-between bg-white/[0.03] p-2.5 rounded-xl ring-1 ring-rose-500/25 hover:ring-rose-400/40">
+        <span class="text-slate-300">General Emergency (Police / Ambulance)</span>
+        <span class="font-semibold text-rose-300">${this.escape(toolkit.emergencyNumber)}</span>
+      </a>
+      <div class="grid grid-cols-2 gap-2">
+        ${insurance}
+        <a href="https://www.embassypages.com/" target="_blank" rel="noopener noreferrer" class="bg-white/[0.03] p-2.5 rounded-xl ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition flex items-center justify-between gap-2">
+          <span><span class="font-semibold text-slate-100 block">Embassies and Consulates</span><span class="text-slate-400">EmbassyPages</span></span>
+          <i class="fa-solid fa-landmark-flag text-lg text-amber-300"></i>
+        </a>
+      </div>`;
+    if (this.isYerevan(place)) {
+      const tpl = document.getElementById('nomad-city-preferred-yerevan');
+      preferred.replaceChildren();
+      if (tpl && tpl.content) preferred.appendChild(tpl.content.cloneNode(true));
+    } else {
+      preferred.innerHTML = '<div class="py-6 flex justify-center"><span class="text-[11px] font-semibold text-amber-300 ring-1 ring-amber-500/35 px-3 py-1 rounded-full">Not available yet for your city.</span></div>';
+    }
+    if (current) {
+      const homeName = this.home && this.home.city ? this.home.city : 'current city';
+      current.textContent = `Current city: ${homeName}`;
+      current.classList.toggle('hidden', !this.researching);
     }
   }
 };
@@ -1693,12 +1900,12 @@ function renderModeNav(mode) {
 
   container.innerHTML = config.items.map((item) => {
     const color = item.highlight ? 'text-brand-gold font-semibold hover:text-amber-300' : 'text-slate-400 hover:text-slate-200';
-    const badge = item.premium
-      ? '<span class="text-[7px] bg-brand-gold/10 text-brand-gold border border-gold-soft px-1 py-0.5 rounded uppercase tracking-wide">Premium</span>'
+    const badge = item.badge
+      ? `<span class="text-[9px] leading-none font-semibold text-amber-300 ring-1 ring-amber-500/35 px-1.5 py-0.5 rounded-full shrink-0">${item.badge}</span>`
       : '';
     return `
-      <button type="button" data-nav-id="${item.id}" onclick="switchTab('${item.id}')" class="sub-nav-btn ${color} flex items-center justify-between gap-1 w-full text-left py-1.5 px-2 rounded-md transition-colors">
-        <span class="inline-flex items-center gap-1.5">${item.icon ? `<i class="fa-solid ${item.icon} text-[10px] w-3 text-center"></i>` : ''}${item.label}</span>
+      <button type="button" data-nav-id="${item.id}" onclick="switchTab('${item.id}')" class="sub-nav-btn ${color} flex items-center gap-1.5 w-full text-left py-1.5 px-2 rounded-md transition-colors">
+        <span class="inline-flex items-center gap-1.5 min-w-0">${item.icon ? `<i class="fa-solid ${item.icon} text-[10px] w-3 text-center"></i>` : ''}<span>${item.label}</span></span>
         ${badge}
       </button>
     `;
@@ -1739,7 +1946,7 @@ function openStocksFromTicker() {
 
 function openCreatorWriteSpace() {
   closeDimDriveNav();
-  ['entrepreneur', 'creator', 'nomad', 'community'].forEach((mode) => {
+  ['entrepreneur', 'creator', 'nomad'].forEach((mode) => {
     const sub = document.getElementById(`subnav-${mode}`);
     if (!sub) return;
     if (mode === 'creator') {
@@ -1785,7 +1992,7 @@ function focusNavForTab(tabId) {
     MODE_NAV[key].items.some((item) => item.id === tabId)
   );
   if (!mode) return;
-  ['entrepreneur', 'creator', 'nomad', 'community'].forEach((id) => {
+  ['entrepreneur', 'creator', 'nomad'].forEach((id) => {
     const sub = document.getElementById(`subnav-${id}`);
     if (!sub) return;
     const open = id === mode;
@@ -1801,6 +2008,10 @@ function focusNavForTab(tabId) {
 }
 
 function switchTab(tabId) {
+  if (String(tabId || '').startsWith('community-')) {
+    switchTab('ent-dashboard');
+    return;
+  }
   if (typeof markActiveSubNav === 'function') markActiveSubNav(tabId);
   if (tabId === 'settings') {
     openSettingsVaultNav('dim-wallet');
@@ -2488,8 +2699,8 @@ const DIM_POINT_HISTORY = {
       .map((row) => {
         const amount = Number(row.amount) || 0;
         const sign = amount > 0 ? '+' : '';
-        const amountClass = amount < 0 ? 'text-rose-300' : 'text-brand-gold';
-        return `<div class="flex justify-between items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+        const amountClass = amount < 0 ? 'text-rose-300' : 'text-amber-300';
+        return `<div class="flex justify-between items-center bg-white/[0.03] p-3 rounded-xl ring-1 ring-white/[0.06]">
           <div class="flex items-center space-x-3 min-w-0">
             <span>${this.iconFor(row)}</span>
             <div class="min-w-0">
@@ -2751,7 +2962,7 @@ function switchVaultTab(tabName) {
   document.querySelectorAll('.vault-tab-content').forEach((el) => el.classList.add('hidden'));
 
   document.querySelectorAll('.vault-tab-btn').forEach((btn) => {
-    btn.classList.remove('text-amber-400', 'bg-amber-500/10', 'border', 'border-amber-500/20', 'font-bold');
+    btn.classList.remove('text-amber-400', 'text-amber-300', 'bg-amber-500/10', 'bg-amber-500/15', 'border', 'border-amber-500/20', 'ring-1', 'ring-amber-500/35', 'font-bold', 'font-semibold');
     btn.classList.add('text-slate-400');
   });
 
@@ -2761,7 +2972,7 @@ function switchVaultTab(tabName) {
   if (targetContent) targetContent.classList.remove('hidden');
   if (targetBtn) {
     targetBtn.classList.remove('text-slate-400');
-    targetBtn.classList.add('text-amber-400', 'bg-amber-500/10', 'border', 'border-amber-500/20', 'font-bold');
+    targetBtn.classList.add('text-amber-300', 'bg-amber-500/15', 'ring-1', 'ring-amber-500/35', 'font-semibold');
   }
   if (tabName === 'subscription' && typeof DIMAD_AI_USAGE !== 'undefined') DIMAD_AI_USAGE.paint();
   if (tabName === 'appearance' && window.DIMAD_THEME) DIMAD_THEME.syncAppearanceUI();
@@ -3948,14 +4159,14 @@ function switchAiMode(modeKey) {
   if (input) input.placeholder = config.placeholder;
 
   document.querySelectorAll('.ai-mode-btn').forEach((btn) => {
-    btn.classList.remove('text-amber-400', 'text-brand-gold', 'bg-amber-500/10', 'border', 'border-amber-500/20', 'font-bold');
+    btn.classList.remove('text-amber-300', 'text-amber-400', 'text-brand-gold', 'bg-amber-500/15', 'bg-amber-500/10', 'ring-1', 'ring-amber-500/35', 'border', 'border-amber-500/20', 'font-bold');
     btn.classList.add('text-slate-400');
   });
 
   const activeBtn = document.querySelector(`.ai-mode-btn[data-mode="${modeKey}"]`);
   if (activeBtn) {
     activeBtn.classList.remove('text-slate-400');
-    activeBtn.classList.add('text-amber-400', 'bg-amber-500/10', 'border', 'border-amber-500/20', 'font-bold');
+    activeBtn.classList.add('text-amber-300', 'bg-amber-500/15', 'ring-1', 'ring-amber-500/35', 'font-semibold');
   }
 
   if (DIMAD_AI_HOST.isOpen()) DIMAD_AI_HOST.show(modeKey);
@@ -10652,7 +10863,7 @@ const DIMDRIVE = {
     if (menu) menu.classList.toggle('hidden', !this.newOpen);
     if (chev) chev.classList.toggle('rotate-180', this.newOpen);
     const info = document.getElementById('dimdrive-info-btn');
-    if (info) info.className = `p-1.5 rounded-lg border text-[10px] transition ${this.detailsOpen ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'}`;
+    if (info) info.className = `p-1.5 rounded-full text-[10px] transition ${this.detailsOpen ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 ring-1 ring-white/[0.08] hover:text-slate-200 hover:bg-white/[0.04]'}`;
     const title = document.getElementById('dimdrive-title');
     if (title) {
       if (this.folderId) {
@@ -10672,8 +10883,8 @@ const DIMDRIVE = {
     if (sort) sort.value = this.sortBy;
     const gridBtn = document.getElementById('dimdrive-view-grid');
     const listBtn = document.getElementById('dimdrive-view-list');
-    if (gridBtn) gridBtn.className = `px-2 py-0.5 rounded transition ${this.viewMode === 'grid' ? 'bg-slate-800 text-amber-400 font-bold' : 'text-slate-400 hover:text-white'}`;
-    if (listBtn) listBtn.className = `px-2 py-0.5 rounded transition ${this.viewMode === 'list' ? 'bg-slate-800 text-amber-400 font-bold' : 'text-slate-400 hover:text-white'}`;
+    if (gridBtn) gridBtn.className = `px-2.5 py-1 rounded-full transition ${this.viewMode === 'grid' ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}`;
+    if (listBtn) listBtn.className = `px-2.5 py-1 rounded-full transition ${this.viewMode === 'list' ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}`;
     const loading = this.fetchState === 'loading';
     const bytes = loading
       ? 0
@@ -10992,7 +11203,8 @@ const WRITESPACE = {
         entries,
         currentId: data.currentId || (inFolder[0] && inFolder[0].id) || (entries[0] && entries[0].id) || '',
         year,
-        month
+        month,
+        hideTitle: !!data.hideTitle
       };
     } catch (err) {
       const now = new Date();
@@ -11063,9 +11275,28 @@ const WRITESPACE = {
     const title = document.getElementById('ws-journal-title');
     const dateEl = document.getElementById('ws-journal-date');
     this.setBodyText(entry.body || '');
-    this.setBodyPlaceholder('Write freely. No outline. No audience. Just the page.');
+    this.setBodyPlaceholder('Write freely...');
     if (title) title.value = entry.title || '';
+    const titleRow = document.getElementById('ws-journal-title-row');
+    if (titleRow) titleRow.classList.toggle('hidden', !!j.hideTitle && !(entry.title || '').trim());
     if (dateEl) dateEl.textContent = this.formatJournalDate(entry.date);
+    this.syncDocTitleDisplay();
+  },
+
+  dismissJournalTitle() {
+    const j = this.ensureJournalEntry();
+    const entry = j.entries.find((e) => e.id === j.currentId);
+    j.hideTitle = true;
+    if (entry) {
+      entry.title = '';
+      entry.updatedAt = Date.now();
+    }
+    this.persistJournal(j);
+    const title = document.getElementById('ws-journal-title');
+    const titleRow = document.getElementById('ws-journal-title-row');
+    if (title) title.value = '';
+    if (titleRow) titleRow.classList.add('hidden');
+    this.renderJournalList();
     this.syncDocTitleDisplay();
   },
 
@@ -12402,6 +12633,7 @@ const WRITESPACE = {
       }
     }
     const body = document.getElementById('ws-body');
+    if (body && !isJournal) body.classList.remove('ws-dissolve-prompt');
     if (isJournal) {
       if (stage) stage.style.backgroundColor = s.themeMode === 'light' ? '#f0f2f5' : '#070A0F';
       if (canvas) {
@@ -12419,7 +12651,9 @@ const WRITESPACE = {
         body.style.fontSize = this.sizePx(s.fontSize);
         body.style.lineHeight = '1.7';
         body.style.minHeight = '560px';
-        body.placeholder = 'Write freely. No outline. No audience. Just the page.';
+        body.placeholder = 'Write freely...';
+        body.classList.add('ws-dissolve-prompt');
+        this.setBodyPlaceholder('Write freely...');
       }
       const jTitle = document.getElementById('ws-journal-title');
       if (jTitle) {
@@ -14124,7 +14358,7 @@ const PIPELINE = {
       const heading = document.getElementById('pl-heading');
       const subhead = document.getElementById('pl-subhead');
       const closedBtn = document.getElementById('pl-closed-btn');
-      if (heading) heading.textContent = this.showClosed ? 'Closed Outreach' : 'Brand Outreach & Content Pipeline';
+      if (heading) heading.textContent = this.showClosed ? 'Closed outreach' : 'Creator Pipeline';
       if (subhead) {
         subhead.textContent = this.showClosed
           ? 'Closed folder. Change status on a record to move it back into the live pipeline.'
@@ -14737,20 +14971,20 @@ const SCHEDULER = {
       chips.innerHTML = this.platforms.map((p) => {
         const on = this.selectedPlatform === p;
         const cls = on
-          ? 'bg-amber-500/10 border-amber-500 text-amber-400 font-medium'
-          : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600';
-        return `<button type="button" onclick="SCHEDULER.setPlatform('${this.escape(p)}')" class="text-xs px-3 py-1.5 rounded-xl border transition-all whitespace-nowrap ${cls}">${this.escape(p)}</button>`;
+          ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold'
+          : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
+        return `<button type="button" onclick="SCHEDULER.setPlatform('${this.escape(p)}')" class="text-xs px-3 py-1.5 rounded-full transition-all whitespace-nowrap ${cls}">${this.escape(p)}</button>`;
       }).join('');
     }
     if (calBtn) {
       calBtn.className = this.viewMode === 'calendar'
-        ? 'px-2.5 py-1 rounded-md transition-all bg-amber-600 text-white font-medium'
-        : 'px-2.5 py-1 rounded-md transition-all text-slate-400 hover:text-white';
+        ? 'px-3 py-1.5 rounded-full transition-all bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold'
+        : 'px-3 py-1.5 rounded-full transition-all text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
     }
     if (listBtn) {
       listBtn.className = this.viewMode === 'list'
-        ? 'px-2.5 py-1 rounded-md transition-all bg-amber-600 text-white font-medium'
-        : 'px-2.5 py-1 rounded-md transition-all text-slate-400 hover:text-white';
+        ? 'px-3 py-1.5 rounded-full transition-all bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold'
+        : 'px-3 py-1.5 rounded-full transition-all text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
     }
     if (!this.platforms.includes(this.selectedPlatform)) this.selectedPlatform = 'All';
     const items = this.filtered();
@@ -15640,8 +15874,8 @@ const CONCIERGE = {
 
   navClass(view) {
     return this.activeView === view
-      ? 'bg-brand-gold/20 border border-brand-gold text-brand-gold font-bold'
-      : 'text-slate-400 hover:text-slate-200 hover:bg-brand-black/40 border border-transparent';
+      ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold'
+      : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
   },
 
   toggleProfileMenu(event) {
@@ -15674,18 +15908,11 @@ const CONCIERGE = {
     root.innerHTML = `<div class="h-full min-h-0 flex flex-col md:flex-row bg-brand-black">
       <aside class="w-full md:w-64 bg-brand-panel border-r border-brand-border flex flex-col justify-between p-4 shrink-0">
         <div>
-          <button type="button" onclick="closeConciergeNav()" class="w-full flex items-center justify-center space-x-2 bg-slate-950 hover:bg-slate-800 border border-slate-700/60 text-slate-300 text-xs font-semibold py-2.5 px-4 rounded-xl transition shadow-sm mb-4">
-            <span>← Back to Dashboard</span>
+          <button type="button" onclick="closeConciergeNav()" class="w-full flex items-center justify-center gap-2 text-slate-300 text-xs font-semibold py-2 px-4 rounded-full ring-1 ring-white/[0.08] hover:bg-white/[0.04] hover:text-slate-100 transition mb-4">
+            <span>Back</span>
           </button>
-          <div class="flex items-center justify-between gap-2 px-1 py-2 mb-3 relative">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2 h-2 rounded-full bg-brand-gold animate-pulse shrink-0"></span>
-              <div class="min-w-0">
-                <h1 class="dimad-wordmark text-[11px] leading-none"><span class="dimad-wordmark__name">dimad</span><span class="dimad-wordmark__os">OS</span></h1>
-                <span class="text-[8px] font-bold tracking-wider text-slate-500 uppercase">Concierge</span>
-              </div>
-            </div>
-            <button type="button" onclick="CONCIERGE.toggleProfileMenu(event)" class="flex items-center gap-1.5 min-w-0 max-w-[58%] rounded border border-brand-gold/40 bg-brand-black/60 hover:border-brand-gold px-1.5 py-1 transition-all">
+          <div class="flex items-center justify-end gap-2 px-1 mb-3 relative">
+            <button type="button" onclick="CONCIERGE.toggleProfileMenu(event)" class="flex items-center gap-1.5 min-w-0 max-w-full rounded-full ring-1 ring-white/[0.08] hover:bg-white/[0.04] px-1.5 py-1 transition-all">
               <div class="w-6 h-6 rounded bg-brand-black border border-brand-gold/40 flex items-center justify-center font-bold text-[8px] text-brand-gold shrink-0">${this.escape(initials)}</div>
               <span class="text-[9px] font-semibold text-slate-100 truncate">${this.escape(profile.fullName)}</span>
               <i class="fa-solid fa-chevron-down text-[8px] text-brand-gold shrink-0"></i>
@@ -15705,7 +15932,7 @@ const CONCIERGE = {
             </div>
           </div>
           <nav class="space-y-1">
-            <button type="button" onclick="CONCIERGE.openWizard()" class="w-full flex items-center gap-2 px-2.5 py-2 rounded text-[10px] font-bold transition-all ${this.activeView === 'wizard' ? 'bg-brand-gold text-slate-950' : 'bg-brand-gold hover:bg-amber-400 text-slate-950'}">
+            <button type="button" onclick="CONCIERGE.openWizard()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full text-[11px] font-semibold transition-all bg-amber-500 hover:bg-amber-400 text-slate-950">
               <i class="fa-solid fa-circle-plus text-[10px]"></i> Create New Ticket
             </button>
             <button type="button" onclick="CONCIERGE.setView('dashboard')" class="w-full flex items-center gap-2 px-2.5 py-2 rounded text-[10px] font-semibold transition-all ${this.navClass('dashboard')}">
@@ -15799,12 +16026,11 @@ const CONCIERGE = {
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-800">
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-sm font-bold text-white">Concierge Desk</h2>
-            <span class="text-[9px] font-semibold text-brand-gold bg-brand-gold/10 border border-brand-gold/30 px-2 py-0.5 rounded">SLA Active: Guaranteed 6h Response</span>
+            <h2 class="page-title">Dimad Concierge</h2>
           </div>
-          <p class="text-[11px] text-slate-400 mt-0.5">Manage business travel, relocation logistics, and expense documentation packages.</p>
+          <p class="page-subtitle">Manage business travel, relocation, and expense packages.</p>
         </div>
-        <button type="button" onclick="CONCIERGE.openWizard()" class="flex items-center gap-1.5 bg-brand-gold hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 rounded text-[10px] transition-all">
+        <button type="button" onclick="CONCIERGE.openWizard()" class="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded-full text-[11px] transition-all">
           <i class="fa-solid fa-circle-plus"></i> Book New Ticket (5,000 DIM)
         </button>
       </div>
@@ -16487,21 +16713,20 @@ const MEDIA_VAULT = {
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="MEDIA_VAULT.showKit=true;MEDIA_VAULT.render()" class="bg-brand-gold/10 hover:bg-brand-gold/20 text-brand-gold border border-brand-gold/30 px-2.5 py-1 rounded text-[10px] font-semibold"><i class="fa-solid fa-share-nodes"></i> Live Sponsor Media Kit</button>
-            <button type="button" onclick="MEDIA_VAULT.upload()" class="bg-brand-gold hover:bg-amber-400 text-slate-950 font-bold px-2.5 py-1 rounded text-[10px]"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Asset</button>
+            <button type="button" onclick="MEDIA_VAULT.upload()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded-full text-[10px]"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Asset</button>
           </div>
         </div>
         <div class="p-3 space-y-3">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
             <div>
               <div class="flex items-center gap-2">
-                <h2 class="text-sm font-bold text-white">Asset Vault</h2>
-                <span class="text-[9px] font-semibold text-brand-gold bg-brand-gold/10 border border-brand-gold/30 px-2 py-0.5 rounded">Production Ready</span>
+                <h2 class="page-title">Asset &amp; Media Vault</h2>
               </div>
-              <p class="text-[11px] text-slate-400 mt-0.5">Centralized brand collateral, media kits, video B-roll, and campaign assets.</p>
+              <p class="page-subtitle">Brand collateral, media kits, video, and campaign assets.</p>
             </div>
             <div class="relative w-full md:w-72">
               <i class="fa-solid fa-magnifying-glass text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px]"></i>
-              <input id="mv-search" type="text" value="${this.escape(this.search)}" oninput="MEDIA_VAULT.search=this.value;MEDIA_VAULT._searchCaret=this.selectionStart;MEDIA_VAULT.render()" placeholder="Search by name, type, or #tag..." class="w-full bg-slate-950 border border-slate-700 rounded-lg pl-7 pr-7 py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-amber-500">
+              <input id="mv-search" type="text" value="${this.escape(this.search)}" oninput="MEDIA_VAULT.search=this.value;MEDIA_VAULT._searchCaret=this.selectionStart;MEDIA_VAULT.render()" placeholder="Search by name, type, or #tag..." class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full pl-7 pr-7 py-1.5 text-[12px] text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-amber-500/40">
               ${this.search ? `<button type="button" onclick="MEDIA_VAULT.setSearch('')" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white text-[10px]">✕</button>` : ''}
             </div>
           </div>
@@ -16967,7 +17192,7 @@ const TRAVEL_GUIDES = {
     const rows = this.filtered();
     const catBtns = this.categories.map((cat) => {
       const on = this.category === cat;
-      return `<button type="button" onclick="TRAVEL_GUIDES.setCategory('${this.escape(cat)}')" class="px-4 py-2 rounded-xl font-medium whitespace-nowrap transition-all ${on ? 'bg-brand-gold text-slate-950 font-bold' : 'bg-slate-950 border border-brand-border text-slate-400 hover:text-white hover:border-slate-600'}">${this.escape(cat)}</button>`;
+      return `<button type="button" onclick="TRAVEL_GUIDES.setCategory('${this.escape(cat)}')" class="px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition-all ${on ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}">${this.escape(cat)}</button>`;
     }).join('');
     const cards = rows.map((article) => {
       const bookmarked = saved.includes(article.id);
@@ -17016,22 +17241,17 @@ const TRAVEL_GUIDES = {
       : '';
     root.innerHTML = `
       <div class="min-h-full bg-brand-black text-slate-100 flex flex-col">
-        <header class="sticky top-0 z-30 bg-brand-black/90 backdrop-blur-md border-b border-brand-border px-4 md:px-8 py-3.5 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div class="flex items-center gap-3 shrink-0">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/20">
-              <i class="fa-solid fa-compass"></i>
-            </div>
-            <div>
-              <h1 class="font-extrabold text-base tracking-tight text-white leading-none">autonomous by dimad</h1>
-              <p class="text-[10px] text-slate-400 font-medium">life design is the highest form of intelligence</p>
-            </div>
+        <header class="sticky top-0 z-30 bg-[#070a0f]/80 backdrop-blur-md border-b border-white/[0.06] px-4 md:px-8 py-3.5 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="shrink-0">
+            <h1 class="page-title">autonomous by dimad</h1>
+            <p class="page-subtitle">travel guides, business insights, and living outside the box</p>
           </div>
           <div class="relative w-full md:w-96">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-[11px]"></i>
-            <input id="wg-search" type="text" value="${this.escape(this.search)}" oninput="TRAVEL_GUIDES.search=this.value;TRAVEL_GUIDES._searchCaret=this.selectionStart;TRAVEL_GUIDES.render()" placeholder="Search Lisbon, nomad visas, Tokyo cafes, tech gear..." class="w-full bg-slate-950 border border-brand-border rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-gold">
+            <input id="wg-search" type="text" value="${this.escape(this.search)}" oninput="TRAVEL_GUIDES.search=this.value;TRAVEL_GUIDES._searchCaret=this.selectionStart;TRAVEL_GUIDES.render()" placeholder="Search cities, visas, cafes, gear..." class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full pl-9 pr-8 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-amber-500/40">
             ${this.search ? `<button type="button" onclick="TRAVEL_GUIDES.setSearch('')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white text-xs">✕</button>` : ''}
           </div>
-          <button type="button" onclick="TRAVEL_GUIDES.showSavedCount()" class="flex items-center gap-1.5 text-xs text-slate-400 hover:text-brand-gold font-medium bg-slate-950 border border-brand-border px-3 py-1.5 rounded-xl shrink-0">
+          <button type="button" onclick="TRAVEL_GUIDES.showSavedCount()" class="flex items-center gap-1.5 text-xs text-slate-300 hover:text-slate-100 font-semibold ring-1 ring-white/[0.08] hover:bg-white/[0.04] px-3 py-1.5 rounded-full shrink-0">
             <i class="fa-solid fa-bookmark text-brand-gold"></i>
             <span>Saved (${saved.length})</span>
           </button>
@@ -17265,7 +17485,7 @@ const DIGITAL_MAPS = {
     const selected = this.place(this.selectedId);
     const chips = this.categories.map((cat) => {
       const on = this.category === cat.id;
-      return `<button type="button" onclick="DIGITAL_MAPS.setCategory('${cat.id}')" class="px-3 py-1 rounded-md whitespace-nowrap transition ${on ? 'bg-brand-gold text-slate-950 font-semibold' : 'bg-slate-950 hover:bg-slate-800 text-slate-300 border border-brand-border'}">${this.escape(cat.label)}</button>`;
+      return `<button type="button" onclick="DIGITAL_MAPS.setCategory('${cat.id}')" class="px-3 py-1 rounded-full whitespace-nowrap transition ${on ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}">${this.escape(cat.label)}</button>`;
     }).join('');
     const cards = rows.length
       ? rows.map((p) => {
@@ -17315,7 +17535,7 @@ const DIGITAL_MAPS = {
             <div class="flex justify-between text-slate-400"><span>Location:</span><span class="text-slate-300">${this.escape(selected.address)}</span></div>
           </div>
           <div class="text-[10px] text-brand-gold/90 italic mb-3 border-l-2 border-brand-gold pl-2">"${this.escape(selected.authorNote)}"</div>
-          <button type="button" onclick="DIGITAL_MAPS.openMaps('${this.escape(selected.name).replace(/'/g, '')}')" class="w-full bg-brand-gold hover:bg-amber-400 text-slate-950 text-xs font-semibold py-1.5 rounded-lg transition flex items-center justify-center gap-1.5">
+          <button type="button" onclick="DIGITAL_MAPS.openMaps('${this.escape(selected.name).replace(/'/g, '')}')" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold py-1.5 rounded-full transition flex items-center justify-center gap-1.5">
             <i class="fa-solid fa-location-arrow"></i><span>Open in Google Maps</span>
           </button>
         </div>`
@@ -17325,13 +17545,10 @@ const DIGITAL_MAPS = {
       : '';
     root.innerHTML = `
       <div class="h-full min-h-0 flex flex-col bg-brand-black text-slate-100">
-        <header class="h-14 bg-brand-panel border-b border-brand-border flex items-center justify-between px-4 shrink-0">
-          <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-brand-gold text-slate-950 flex items-center justify-center font-bold text-lg">D</div>
-            <div>
-              <span class="text-xs text-brand-gold font-semibold tracking-wider uppercase block leading-none">Wander Intel</span>
-              <span class="text-sm font-semibold text-slate-200">Digital Maps by Dimad</span>
-            </div>
+        <header class="min-h-14 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3 px-4 py-3 shrink-0">
+          <div class="min-w-0">
+            <h1 class="page-title">Digital Maps</h1>
+            <p class="page-subtitle">Verified places, wifi, and power in the current city.</p>
           </div>
           <div class="flex items-center gap-2 bg-slate-950 border border-brand-border px-3 py-1.5 rounded-lg text-xs">
             <i class="fa-solid fa-location-dot text-brand-gold"></i>
@@ -17339,7 +17556,7 @@ const DIGITAL_MAPS = {
             <span class="text-slate-400 text-[10px] bg-brand-black px-1.5 py-0.5 rounded border border-brand-border">Kentron Center</span>
           </div>
           <div class="flex items-center gap-3">
-            <button type="button" onclick="DIGITAL_MAPS.copyList()" class="flex items-center gap-1.5 bg-slate-950 hover:bg-slate-800 text-slate-200 text-xs px-3 py-1.5 rounded-lg border border-brand-border">
+            <button type="button" onclick="DIGITAL_MAPS.copyList()" class="flex items-center gap-1.5 text-slate-200 text-xs px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] hover:bg-white/[0.04]">
               <i class="fa-solid fa-arrow-up-right-from-square text-brand-gold"></i>
               <span>Save Google Maps List</span>
             </button>
@@ -17351,7 +17568,7 @@ const DIGITAL_MAPS = {
             <div class="p-4 border-b border-brand-border space-y-3">
               <div class="relative">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-                <input id="dm-search" type="text" value="${this.escape(this.search)}" oninput="DIGITAL_MAPS.search=this.value;DIGITAL_MAPS._searchCaret=this.selectionStart;DIGITAL_MAPS.render()" placeholder="Search Yerevan places (e.g. Wi-Fi, Kentron, Saryan)..." class="w-full bg-slate-950 border border-brand-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-gold">
+                <input id="dm-search" type="text" value="${this.escape(this.search)}" oninput="DIGITAL_MAPS.search=this.value;DIGITAL_MAPS._searchCaret=this.selectionStart;DIGITAL_MAPS.render()" placeholder="Search places, wifi, neighborhoods..." class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-amber-500/40">
               </div>
               <div id="dm-chips" class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">${chips}</div>
             </div>
@@ -17501,7 +17718,7 @@ const TRAVEL_TOOLBOX = {
     const rows = this.filtered().filter((t) => (t.dest || 'yerevan') === this.destId);
     const chips = this.categories.map((cat) => {
       const on = this.category === cat.id;
-      return `<button type="button" onclick="TRAVEL_TOOLBOX.setCategory('${cat.id}')" class="px-3 py-1.5 rounded-lg whitespace-nowrap transition ${on ? 'bg-brand-gold text-slate-950 font-semibold' : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-brand-border'}">${this.escape(cat.label)}</button>`;
+      return `<button type="button" onclick="TRAVEL_TOOLBOX.setCategory('${cat.id}')" class="px-3 py-1.5 rounded-full whitespace-nowrap transition ${on ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}">${this.escape(cat.label)}</button>`;
     }).join('');
     const cards = rows.length
       ? rows.map((t) => {
@@ -17542,13 +17759,10 @@ const TRAVEL_TOOLBOX = {
       : '';
     root.innerHTML = `
       <div class="min-h-full bg-brand-black text-slate-100 flex flex-col">
-        <header class="h-14 bg-brand-panel border-b border-brand-border flex items-center justify-between px-4 sm:px-6 shrink-0">
-          <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-brand-gold text-slate-950 flex items-center justify-center font-bold text-lg">D</div>
-            <div>
-              <span class="text-xs text-brand-gold font-semibold tracking-wider uppercase block leading-none">Dimad OS</span>
-              <span class="text-sm font-semibold text-slate-200">Travel Toolbox</span>
-            </div>
+        <header class="min-h-14 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 shrink-0">
+          <div class="min-w-0">
+            <h1 class="page-title">Travel Toolbox</h1>
+            <p class="page-subtitle">Apps, connectivity, and emergency specs for ${this.escape(dest.city)}.</p>
           </div>
           <div class="flex items-center gap-2 bg-slate-950 border border-brand-border px-3 py-1.5 rounded-lg text-xs">
             <span class="tb-flag ${dest.flag}" title="${this.escape(dest.country)}"></span>
@@ -17574,7 +17788,7 @@ const TRAVEL_TOOLBOX = {
               <div>
                 <div class="flex items-center gap-2 mb-1">
                   <span class="tb-flag ${dest.flag}" title="${this.escape(dest.country)}" style="width:1.6em;height:1.1em"></span>
-                  <h1 class="text-xl sm:text-2xl font-bold text-slate-100">${this.escape(dest.city)} Travel Toolbox</h1>
+                  <h2 class="text-[15px] font-semibold text-slate-100">${this.escape(dest.city)}</h2>
                 </div>
                 <p class="text-xs text-slate-400">Verified regional apps, connectivity tools, emergency infrastructure, and specs for ${this.escape(dest.country)}.</p>
               </div>
@@ -17589,7 +17803,7 @@ const TRAVEL_TOOLBOX = {
           <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-brand-panel/60 p-2.5 rounded-xl border border-brand-border">
             <div class="relative w-full sm:w-72">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-              <input id="tb-search" type="text" value="${this.escape(this.search)}" oninput="TRAVEL_TOOLBOX.search=this.value;TRAVEL_TOOLBOX._searchCaret=this.selectionStart;TRAVEL_TOOLBOX.render()" placeholder="Search apps, eSIMs, VPNs, delivery..." class="w-full bg-slate-950 border border-brand-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-gold">
+              <input id="tb-search" type="text" value="${this.escape(this.search)}" oninput="TRAVEL_TOOLBOX.search=this.value;TRAVEL_TOOLBOX._searchCaret=this.selectionStart;TRAVEL_TOOLBOX.render()" placeholder="Search apps, eSIMs, VPNs, delivery..." class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-amber-500/40">
             </div>
             <div id="tb-cats" class="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 text-xs">${chips}</div>
           </div>
@@ -17903,12 +18117,12 @@ const LANGUAGE_KIT = {
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-brand-gold/20 border border-brand-gold/40 flex items-center justify-center shrink-0"><span class="lk-flag lk-flag-am"></span></div>
             <div>
-              <h2 class="text-xs font-bold text-brand-gold uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-location-crosshairs"></i> Geolocation Auto-Detected</h2>
+              <h2 class="text-[13px] font-semibold text-slate-100 flex items-center gap-1.5"><i class="fa-solid fa-location-crosshairs text-amber-300"></i> Location detected</h2>
               <p class="text-xs text-slate-300 font-medium mt-0.5">Welcome to Yerevan, Armenia! We've automatically loaded your <b>Armenian (Հայերեն)</b> phrase kit.</p>
             </div>
           </div>
           <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
-            <button type="button" onclick="LANGUAGE_KIT.keepArmenian()" class="text-xs font-bold bg-brand-gold text-slate-950 hover:bg-amber-400 px-3 py-1.5 rounded-xl">Keep Armenian</button>
+            <button type="button" onclick="LANGUAGE_KIT.keepArmenian()" class="text-xs font-semibold bg-amber-500 text-slate-950 hover:bg-amber-400 px-3 py-1.5 rounded-full">Keep Armenian</button>
             <button type="button" onclick="LANGUAGE_KIT.dismissBanner()" class="text-xs text-slate-400 hover:text-white px-2 py-1.5">Dismiss</button>
           </div>
         </div>`
@@ -17918,15 +18132,10 @@ const LANGUAGE_KIT = {
       : '';
     root.innerHTML = `
       <div class="min-h-full bg-brand-black text-slate-100 flex flex-col">
-        <header class="sticky top-0 z-30 bg-brand-panel/90 backdrop-blur-md border-b border-brand-border px-4 md:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/20">
-              <i class="fa-solid fa-language text-lg"></i>
-            </div>
-            <div>
-              <h1 class="font-extrabold text-base tracking-tight text-white leading-none">LANGUAGE SURVIVAL KIT</h1>
-              <p class="text-[10px] text-slate-400 font-medium">Essential quick-phrases navigating new countries</p>
-            </div>
+        <header class="sticky top-0 z-30 bg-[#070a0f]/80 backdrop-blur-md border-b border-white/[0.06] px-4 md:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div>
+            <h1 class="page-title">Language Survival Kit</h1>
+            <p class="page-subtitle">Essential phrases for the country you are in.</p>
           </div>
           <div class="flex items-center gap-2 bg-slate-950 border border-brand-border px-3 py-1.5 rounded-xl text-xs">
             <span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span>
@@ -23570,7 +23779,7 @@ const NOMAD_AI = {
     const heading = document.getElementById('nai-rail-heading');
     const newBtn = document.getElementById('nai-rail-new');
     const switchLabel = document.getElementById('nai-rail-switch-label');
-    if (heading) heading.textContent = archivedView ? 'ARCHIVED' : 'SAVED CHATS';
+    if (heading) heading.textContent = archivedView ? 'Archived' : 'Chats';
     if (newBtn) newBtn.classList.toggle('hidden', archivedView);
     if (switchLabel) switchLabel.textContent = archivedView ? 'Saved chats' : `Archived${archived.length ? ' · ' + archived.length : ''}`;
     const row = (chat) => {
@@ -25606,6 +25815,7 @@ window.onload = async function() {
   if (typeof DIMAD_WELCOME !== 'undefined' && DIMAD_WELCOME.active) DIMAD_WELCOME.setStatus('Preparing clocks, goals, and modules…');
   if (typeof WORLD_CLOCKS !== 'undefined') WORLD_CLOCKS.render();
   if (typeof DIMAD_GEO !== 'undefined') DIMAD_GEO.init();
+  if (typeof NOMAD_CITY !== 'undefined') NOMAD_CITY.init();
   if (typeof CC_YOUR_CITY !== 'undefined') CC_YOUR_CITY.init();
   if (typeof DIMAD_AI_USAGE !== 'undefined') DIMAD_AI_USAGE.paint();
   updateClocks();

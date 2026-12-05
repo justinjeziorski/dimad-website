@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DIMADOS</title>
+  <title>dimadOS</title>
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
@@ -25,14 +25,14 @@
   </script>
 
   <!-- Native React islands: preload before views so mount is not blocked -->
-  <link rel="preload" href="/embeds/yerevan-header.js?v=51" as="script" />
+  <link rel="preload" href="/embeds/yerevan-header.js?v=58" as="script" />
   <link rel="preload" href="/embeds/dashboard-snapshots.js?v=1" as="script" />
 
   <!-- TAILWIND & FONTS DEPENDENCIES -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Lora:ital,wght@0;400;0;600;0;700;1;400&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/theme.css?v=theme-wordmark-1">
+  <link rel="stylesheet" href="../assets/theme.css?v=theme-titles-1">
 
   <script>
     tailwind.config = {
@@ -127,26 +127,38 @@
       font-weight: 700;
       color: var(--text-muted);
     }
-    /* Workspace page titles — gold, uppercase, consistent across themes */
+    /* Workspace titles — same sentence-case Inter used on Dashboard blocks and Inbox */
     .page-title {
       font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-      font-size: 0.875rem;
+      font-size: 15px;
       line-height: 1.25;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--accent-gold) !important;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      text-transform: none;
+      color: var(--text-primary, #f8fafc) !important;
       margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .page-title::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.9);
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.35);
+      flex-shrink: 0;
     }
     .page-subtitle {
       font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-      font-size: 11px;
+      font-size: 13px;
       line-height: 1.45;
-      font-weight: 500;
+      font-weight: 400;
       text-transform: none;
       letter-spacing: normal;
-      color: var(--text-secondary);
-      margin: 0.2rem 0 0;
+      color: #94a3b8;
+      margin: 0.35rem 0 0;
     }
     .surface-card {
       background: var(--card-surface);
@@ -1021,18 +1033,6 @@
           <div id="subnav-nomad" class="nav-sub-container pl-2 space-y-0.5 pt-1 border-l border-hairline ml-2 hidden"></div>
         </div>
 
-        <!-- 04 // COMMUNITY -->
-        <div class="space-y-1">
-          <button onclick="switchIdentity('community')" id="btn-identity-community" title="Community Mode" class="nav-header-box nav-item-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-transparent border border-hairline text-slate-400 hover:text-brand-gold transition-all tracking-wider text-[10px] font-bold">
-            <span class="flex items-center gap-2 min-w-0">
-              <i class="fa-solid fa-users text-xs text-brand-gold"></i>
-              <span class="nav-text-label">DIMAD CLUB</span>
-            </span>
-            <i data-identity-chevron="community" class="fa-solid fa-chevron-right text-[9px] text-slate-500 nav-text-label"></i>
-          </button>
-          <div id="subnav-community" class="nav-sub-container pl-2 space-y-0.5 pt-1 border-l border-hairline ml-2 hidden"></div>
-        </div>
-
       </div>
 
       <!-- SYSTEM SETTINGS FOOTER -->
@@ -1144,29 +1144,28 @@
   <button type="button" id="cc-sop-quick-resize" class="cc-sop-quick-resize" title="Drag to resize" aria-label="Resize Checklists"></button>
 </div>
 
-<div id="dimad-ai-panel" class="hidden fixed inset-0 z-[200] min-h-screen bg-slate-950 text-slate-100 flex-col md:flex-row">
+<div id="dimad-ai-panel" class="hidden fixed inset-0 z-[200] min-h-screen text-slate-100 flex-col md:flex-row" style="background: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(56,189,248,0.06), transparent 55%), linear-gradient(180deg, #060911 0%, #0b0e14 55%, #060911 100%);">
 
-  <aside class="w-full md:w-80 bg-slate-900 border-r border-slate-800 p-5 flex flex-col flex-shrink-0">
+  <aside class="w-full md:w-80 border-r border-white/[0.06] p-5 flex flex-col flex-shrink-0">
     <div class="space-y-6">
-      <button type="button" onclick="closeDimadAiNav()" class="w-full flex items-center justify-center space-x-2 bg-slate-950 hover:bg-slate-800 border border-slate-700/60 text-slate-300 text-xs font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
-        <span>← Back to Dashboard</span>
+      <button type="button" onclick="closeDimadAiNav()" class="w-full flex items-center justify-center gap-2 text-slate-300 hover:text-slate-100 hover:bg-white/[0.04] ring-1 ring-white/[0.08] text-xs font-semibold py-2.5 px-4 rounded-full transition">
+        <span>← Back</span>
       </button>
 
-      <button type="button" onclick="startNewChat()" class="w-full flex items-center justify-center space-x-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold py-2.5 px-4 rounded-xl transition shadow-lg shadow-amber-500/10">
-        <span>💬</span>
+      <button type="button" onclick="startNewChat()" class="w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold py-2.5 px-4 rounded-full transition">
         <span>New Chat</span>
       </button>
 
       <div class="space-y-1">
-        <div class="text-[10px] font-mono text-slate-500 uppercase tracking-wider px-2 mb-1">AI Sub-Engines</div>
-        <button type="button" onclick="switchAiMode('business')" class="ai-mode-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-brand-gold bg-amber-500/10 border border-amber-500/20 font-bold text-xs transition" data-mode="business">
-          <span>💼</span> <span>Business AI</span>
+        <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.14em] px-2 mb-1">Engines</div>
+        <button type="button" onclick="switchAiMode('business')" class="ai-mode-btn w-full flex items-center space-x-3 px-3.5 py-2 rounded-full text-amber-300 bg-amber-500/15 ring-1 ring-amber-500/35 font-semibold text-xs transition" data-mode="business">
+          <span>Business AI</span>
         </button>
-        <button type="button" onclick="switchAiMode('creator')" class="ai-mode-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-xs transition" data-mode="creator">
-          <span>🎨</span> <span>Creator AI</span>
+        <button type="button" onclick="switchAiMode('creator')" class="ai-mode-btn w-full flex items-center space-x-3 px-3.5 py-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] text-xs font-semibold transition" data-mode="creator">
+          <span>Creator AI</span>
         </button>
-        <button type="button" onclick="switchAiMode('travel')" class="ai-mode-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 text-xs transition" data-mode="travel">
-          <span>✈️</span> <span>Nomad AI</span>
+        <button type="button" onclick="switchAiMode('travel')" class="ai-mode-btn w-full flex items-center space-x-3 px-3.5 py-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] text-xs font-semibold transition" data-mode="travel">
+          <span>Nomad AI</span>
         </button>
       </div>
 
@@ -1174,7 +1173,7 @@
 
       <div class="space-y-2">
         <div class="flex items-center justify-between px-2">
-          <span class="text-[10px] font-mono text-brand-gold uppercase tracking-wider">💬 Chats</span>
+          <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.14em]">Chats</span>
           <span id="chat-count" class="text-[10px] font-mono bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">0</span>
         </div>
         <div id="chat-history-list" class="space-y-0 leading-tight max-h-56 overflow-y-auto text-xs">
@@ -1185,13 +1184,10 @@
   </aside>
 
   <main class="flex-1 flex flex-col h-screen overflow-hidden min-h-0">
-    <header class="bg-slate-900 border-b border-slate-800 p-4 px-6 flex items-center justify-between gap-4 shrink-0">
-      <div class="flex items-center space-x-3 min-w-0">
-        <span class="text-xl">⚡</span>
-        <div>
-          <h3 class="text-sm font-bold text-white">Dimad AI</h3>
-          <p class="text-[11px] text-slate-400">Combined Business, Creator, and Nomad engines.</p>
-        </div>
+    <header class="border-b border-white/[0.06] p-4 px-6 flex items-center justify-between gap-4 shrink-0">
+      <div class="min-w-0">
+        <h3 class="page-title">Dimad AI</h3>
+        <p class="page-subtitle">Business, Creator, and Nomad in one workspace.</p>
       </div>
       <div class="flex flex-col items-stretch gap-2 min-w-[240px] max-w-md w-full sm:w-auto">
         <button type="button" onclick="DIMAD_AI_USAGE.openSubscription()" title="Open monthly AI usage in Subscription" class="bg-slate-950 border border-slate-800 hover:border-brand-gold/50 rounded-xl px-3 py-1.5 flex items-center gap-3 text-left">
@@ -1323,51 +1319,48 @@
 </div>
 
 <!-- SETTINGS & VAULT SUB-NAVIGATION PANEL (HIDDEN BY DEFAULT) -->
-<div id="settings-vault-panel" class="hidden fixed inset-0 z-[500] min-h-0 flex flex-col md:flex-row overflow-y-auto" style="background:var(--bg-canvas);color:var(--text-primary)">
+<div id="settings-vault-panel" class="hidden fixed inset-0 z-[500] min-h-0 flex flex-col md:flex-row overflow-y-auto font-sans" style="background: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(56,189,248,0.06), transparent 55%), linear-gradient(180deg, #060911 0%, #0b0e14 55%, #060911 100%); color:#f8fafc">
 
   <!-- LEFT SUB-NAV SIDEBAR -->
-  <aside class="w-full md:w-64 p-5 space-y-6 flex-shrink-0 md:sticky md:top-0 md:self-start md:min-h-screen" style="background:var(--bg-nav);border-right:1px solid var(--border-subtle)">
+  <aside class="w-full md:w-64 p-4 space-y-4 flex-shrink-0 md:sticky md:top-0 md:self-start md:min-h-screen border-r border-white/[0.06]">
 
-    <button type="button" onclick="closeSettingsVaultNav()" class="w-full flex items-center justify-center space-x-2 text-xs font-semibold py-2.5 px-4 rounded-xl transition shadow-sm group" style="background:var(--bg-canvas);border:1px solid var(--border-subtle);color:var(--text-secondary)">
-      <span class="group-hover:-translate-x-1 transition-transform">←</span>
-      <span>Back to Dashboard</span>
+    <button type="button" onclick="closeSettingsVaultNav()" class="w-full flex items-center justify-center gap-2 text-xs font-semibold py-2 px-4 rounded-full ring-1 ring-white/[0.08] text-slate-300 hover:text-slate-100 hover:bg-white/[0.04] transition">
+      <span>Back</span>
     </button>
 
-    <div class="h-px" style="background:var(--border-subtle)"></div>
-
-    <nav class="space-y-1.5 text-xs font-medium">
-      <button type="button" onclick="switchVaultTab('profile')" class="vault-tab-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition" data-tab="profile">
+    <nav class="space-y-1 text-[13px]">
+      <button type="button" onclick="switchVaultTab('profile')" class="vault-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition" data-tab="profile">
         <span>👤</span> <span>Profile</span>
       </button>
 
-      <button type="button" onclick="switchVaultTab('travel-vault')" class="vault-tab-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition" data-tab="travel-vault">
+      <button type="button" onclick="switchVaultTab('travel-vault')" class="vault-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition" data-tab="travel-vault">
         <span>🧳</span> <span>Travel Vault</span>
       </button>
 
-      <button type="button" onclick="switchVaultTab('dim-wallet')" class="vault-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-brand-gold bg-amber-500/10 border border-amber-500/20 font-bold transition" data-tab="dim-wallet">
-        <div class="flex items-center space-x-3">
+      <button type="button" onclick="switchVaultTab('dim-wallet')" class="vault-tab-btn w-full flex items-center justify-between px-3 py-2 rounded-full text-amber-300 bg-amber-500/15 ring-1 ring-amber-500/35 font-semibold transition" data-tab="dim-wallet">
+        <div class="flex items-center gap-2.5">
           <span>💎</span> <span>DIM Wallet</span>
         </div>
-        <span class="text-[10px] font-mono bg-amber-400/20 text-amber-300 px-1.5 py-0.5 rounded">PREMIUM</span>
+        <span class="text-[10px] font-semibold text-amber-300 ring-1 ring-amber-500/35 px-2 py-0.5 rounded-full">Premium</span>
       </button>
 
-      <button type="button" onclick="switchVaultTab('subscription')" class="vault-tab-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition" data-tab="subscription">
+      <button type="button" onclick="switchVaultTab('subscription')" class="vault-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition" data-tab="subscription">
         <span>💳</span> <span>Subscription</span>
       </button>
 
-      <button type="button" onclick="switchVaultTab('support')" class="vault-tab-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition" data-tab="support">
+      <button type="button" onclick="switchVaultTab('support')" class="vault-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition" data-tab="support">
         <span>🎧</span> <span>Support</span>
       </button>
 
-      <button type="button" onclick="switchVaultTab('integrations')" class="vault-tab-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition" data-tab="integrations">
+      <button type="button" onclick="switchVaultTab('integrations')" class="vault-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition" data-tab="integrations">
         <span>🔌</span> <span>Integrations</span>
       </button>
 
-      <button type="button" onclick="switchVaultTab('appearance')" class="vault-tab-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition" data-tab="appearance">
+      <button type="button" onclick="switchVaultTab('appearance')" class="vault-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition" data-tab="appearance">
         <span>🎨</span> <span>Appearance</span>
       </button>
 
-      <button type="button" onclick="switchVaultTab('settings')" class="vault-tab-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition" data-tab="settings">
+      <button type="button" onclick="switchVaultTab('settings')" class="vault-tab-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition" data-tab="settings">
         <span>⚙️</span> <span>Settings</span>
       </button>
 
@@ -1375,13 +1368,13 @@
         type="button"
         id="vault-admin-nav-btn"
         onclick="switchVaultTab('admin')"
-        class="vault-tab-btn hidden w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition"
+        class="vault-tab-btn hidden w-full flex items-center justify-between px-3 py-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition"
         data-tab="admin"
       >
-        <div class="flex items-center space-x-3">
+        <div class="flex items-center gap-2.5">
           <span>🛡️</span> <span>Admin</span>
         </div>
-        <span class="text-[9px] font-mono uppercase tracking-wider bg-rose-500/15 text-rose-300 border border-rose-500/30 px-1.5 py-0.5 rounded">Staff</span>
+        <span class="text-[10px] font-semibold text-rose-300 ring-1 ring-rose-500/30 px-2 py-0.5 rounded-full">Staff</span>
       </button>
     </nav>
   </aside>
@@ -1390,40 +1383,40 @@
   <main class="flex-1 p-6 md:p-10 max-w-6xl min-w-0">
 
     <div id="vault-tab-profile" class="vault-tab-content hidden">
-      <h2 class="text-xl font-bold text-white mb-2">Profile Details</h2>
-      <p class="text-xs text-slate-400">Manage your sovereign identity and workspace preferences.</p>
+      <h2 class="page-title">Profile</h2>
+      <p class="page-subtitle">Identity and workspace preferences.</p>
     </div>
 
     <div id="vault-tab-travel-vault" class="vault-tab-content hidden">
-      <h2 class="text-xl font-bold text-white mb-2">Travel Vault</h2>
-      <p class="text-xs text-slate-400">Stored visas, passport profiles, and co-living itineraries.</p>
+      <h2 class="page-title">Travel Vault</h2>
+      <p class="page-subtitle">Visas, passport profiles, and itineraries.</p>
     </div>
 
     <div id="vault-tab-dim-wallet" class="vault-tab-content space-y-8">
 
-      <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl relative overflow-hidden">
-        <div class="absolute -right-10 -top-10 w-40 h-40 bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
-        <h2 class="text-2xl font-black text-white tracking-tight relative">DIM Wallet</h2>
+      <div>
+        <h2 class="page-title">DIM Wallet</h2>
+        <p class="page-subtitle">Balance, history, and redemptions.</p>
       </div>
 
-      <p id="dim-wallet-notice" class="hidden text-xs font-mono text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-2"></p>
+      <p id="dim-wallet-notice" class="hidden text-xs text-amber-300 bg-amber-500/10 ring-1 ring-amber-500/30 rounded-full px-4 py-2"></p>
 
-      <div class="bg-slate-900 border border-amber-500/20 p-5 rounded-2xl space-y-2 relative overflow-hidden shadow-xl max-w-md">
-        <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Total Vault Balance</span>
-        <div class="dim-balance-display text-3xl font-black font-mono text-brand-gold">0 DIM</div>
+      <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-5 space-y-2 max-w-md">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Total balance</span>
+        <div class="dim-balance-display text-3xl font-semibold text-slate-100">0 DIM</div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h3 class="text-base font-bold text-white">Point History</h3>
+        <div class="lg:col-span-2 rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-6 space-y-5">
+          <div class="flex items-center justify-between border-b border-white/[0.06] pb-3">
+            <h3 class="text-[15px] font-semibold text-slate-100">Point history</h3>
             <button
               type="button"
               id="dim-point-history-view-all"
               onclick="DIM_POINT_HISTORY.viewAll()"
-              class="text-xs font-mono font-semibold text-slate-400 hover:text-brand-gold border border-slate-700 hover:border-brand-gold/40 px-2.5 py-1 rounded-lg transition"
+              class="text-xs font-semibold text-slate-300 hover:text-slate-100 ring-1 ring-white/[0.08] hover:bg-white/[0.04] px-3 py-1 rounded-full transition"
             >
-              View All
+              View all
             </button>
           </div>
 
@@ -1432,45 +1425,45 @@
           </div>
         </div>
 
-        <div class="bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-500/30 rounded-2xl p-6 space-y-4 relative overflow-hidden flex flex-col justify-between">
+        <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-6 space-y-4 flex flex-col justify-between">
           <div class="space-y-3">
-            <div class="inline-block bg-amber-500/10 border border-amber-500/30 text-brand-gold text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded">
-              Yield Optimization
+            <div class="inline-block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              Yield
             </div>
-            <h4 class="text-base font-bold text-white">Unlock 10x Yield (Sovereign)</h4>
-            <p class="text-xs text-slate-300 leading-relaxed">
-              Upgrade to <strong>Sovereign ($199/mo)</strong> for 40 DIM/hr, a <strong>30,000 DIM monthly deposit</strong>, and a 1,000,000 DIM wallet limit.
+            <h4 class="text-[15px] font-semibold text-slate-100">Unlock 10x yield</h4>
+            <p class="text-[13px] text-slate-400 leading-relaxed">
+              Sovereign is $199/mo for 40 DIM/hr, a 30,000 DIM monthly deposit, and a 1,000,000 DIM wallet limit.
             </p>
           </div>
 
-          <button type="button" onclick="switchVaultTab('subscription')" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs py-3 rounded-xl transition shadow-lg shadow-amber-500/10">
-            Upgrade Membership Tier
+          <button type="button" onclick="switchVaultTab('subscription')" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs py-2.5 rounded-full transition">
+            Upgrade membership
           </button>
         </div>
       </div>
 
       <div class="space-y-4">
-        <h3 class="text-base font-bold text-white">Redeem DIM Balance</h3>
+        <h3 class="text-[15px] font-semibold text-slate-100">Redeem balance</h3>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-3 flex flex-col justify-between hover:border-amber-500/30 transition">
+          <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-5 space-y-3 flex flex-col justify-between">
             <div class="space-y-2">
               <div class="text-xl">✈️</div>
               <h4 class="text-sm font-bold text-white">Concierge Flight & Hotel Stay</h4>
               <p class="text-xs text-slate-400 leading-relaxed">Book global flight routes or boutique stay itineraries directly through our sovereign concierge desk.</p>
             </div>
-            <button type="button" onclick="DIM_ENGINE.redeemConcierge()" class="w-full bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-brand-gold py-2.5 rounded-xl transition">
+            <button type="button" onclick="DIM_ENGINE.redeemConcierge()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold py-2.5 rounded-full transition">
               Book with Concierge
             </button>
           </div>
 
-          <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-3 flex flex-col justify-between hover:border-slate-700 transition">
+          <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-5 space-y-3 flex flex-col justify-between">
             <div class="space-y-2">
               <div class="text-xl">🎫</div>
               <h4 class="text-sm font-bold text-white">Onward Flight Ticket</h4>
               <p class="text-xs text-slate-400 leading-relaxed">Instantly issue verified onward flight reservations for visa checks and digital nomad border transit.</p>
             </div>
-            <button type="button" onclick="DIM_ENGINE.issueOnwardTicket()" class="w-full bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 py-2.5 rounded-xl transition">
+            <button type="button" onclick="DIM_ENGINE.issueOnwardTicket()" class="w-full ring-1 ring-white/[0.08] hover:bg-white/[0.04] text-xs font-semibold text-slate-200 py-2.5 rounded-full transition">
               Issue Ticket (2,500 DIM)
             </button>
           </div>
@@ -1480,18 +1473,18 @@
     </div>
 
     <div id="vault-tab-subscription" class="vault-tab-content hidden space-y-4">
-      <h2 class="text-xl font-bold text-white">Subscription Management</h2>
-      <p class="text-xs text-slate-400">Plans: Free, Launch ($9), Premium ($39), Sovereign ($199). Rates: 4 / 4 / 12 / 40 DIM/hr.</p>
-      <div class="bg-slate-900 border border-amber-500/20 rounded-2xl p-5 space-y-4">
+      <h2 class="page-title">Subscription</h2>
+      <p class="page-subtitle">Free, Launch ($9), Premium ($39), and Sovereign ($199). Rates: 4 / 4 / 12 / 40 DIM/hr.</p>
+      <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-bolt text-brand-gold"></i> Monthly AI Usage</h3>
+            <h3 class="text-[15px] font-semibold text-slate-100">Monthly AI usage</h3>
             <p id="sub-ai-usage-month" class="text-[11px] text-slate-400 mt-0.5"></p>
           </div>
           <p id="sub-ai-usage-used" class="text-[11px] font-mono text-brand-mint">42% used this month</p>
         </div>
         <p class="text-[11px] text-slate-400 leading-relaxed">One platform meter for Business AI, Creator AI, Nomad AI, and Dimad AI Hub. Usage resets on the first of each month.</p>
-        <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 flex items-center gap-3">
+        <div class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-3 py-2.5 flex items-center gap-3">
           <span class="text-[10px] text-slate-300 font-medium whitespace-nowrap">This cycle</span>
           <div class="flex-1 bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700">
             <div id="sub-ai-usage-bar" class="h-full bg-brand-mint rounded-full" style="width:42%"></div>
@@ -1503,7 +1496,8 @@
     </div>
 
     <div id="vault-tab-support" class="vault-tab-content hidden">
-      <h2 class="text-xl font-bold text-white">Executive Support</h2>
+      <h2 class="page-title">Support</h2>
+      <p class="page-subtitle">Help with the workspace, billing, and travel.</p>
     </div>
 
     <div id="vault-tab-integrations" class="vault-tab-content">
@@ -1519,15 +1513,15 @@
 
     <div id="vault-tab-appearance" class="vault-tab-content hidden space-y-6 max-w-xl">
       <div>
-        <h2 class="text-xl font-bold" style="color:var(--text-primary)">Appearance</h2>
-        <p class="text-xs mt-1" style="color:var(--text-secondary)">Choose Dark (default charcoal-slate) or Light (warm editorial). Your preference is saved on this device.</p>
+        <h2 class="page-title">Appearance</h2>
+        <p class="page-subtitle">Dark is the default. Light is the warm editorial theme. Saved on this device.</p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Color theme">
         <button type="button" id="theme-choice-dark" class="theme-choice-btn text-left rounded-2xl p-4 transition border" style="background:var(--bg-card);border-color:var(--border-subtle)" onclick="DIMAD_THEME.set('dark')" aria-pressed="true">
           <div class="flex items-center justify-between gap-2 mb-3">
             <span class="text-sm font-bold" style="color:var(--text-primary)">Dark</span>
-            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full" style="background:var(--accent-gold-soft);color:var(--accent-gold);border:1px solid var(--accent-gold-border)">Default</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full text-amber-300 ring-1 ring-amber-500/35">Default</span>
           </div>
           <div class="h-16 rounded-xl overflow-hidden border" style="border-color:#141c2b;background:#060911">
             <div class="h-3" style="background:#080c16;border-bottom:1px solid #141c2b"></div>
@@ -1546,7 +1540,7 @@
         <button type="button" id="theme-choice-light" class="theme-choice-btn text-left rounded-2xl p-4 transition border" style="background:var(--bg-card);border-color:var(--border-subtle)" onclick="DIMAD_THEME.set('light')" aria-pressed="false">
           <div class="flex items-center justify-between gap-2 mb-3">
             <span class="text-sm font-bold" style="color:var(--text-primary)">Light</span>
-            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full" style="background:rgba(184,125,20,0.12);color:#9E690E;border:1px solid rgba(184,125,20,0.35)">Editorial</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full text-slate-300 ring-1 ring-white/[0.08]">Editorial</span>
           </div>
           <div class="h-16 rounded-xl overflow-hidden border" style="border-color:#E2E6EE;background:#E8ECF2">
             <div class="h-3" style="background:#E8ECF2;border-bottom:1px solid #E2E6EE"></div>
@@ -1565,20 +1559,18 @@
     </div>
 
     <div id="vault-tab-settings" class="vault-tab-content hidden">
-      <h2 class="text-xl font-bold text-white">Workspace Settings</h2>
-      <p class="text-xs text-slate-400 mt-1">Theme controls live under Appearance.</p>
-      <button type="button" onclick="switchVaultTab('appearance')" class="mt-4 text-xs font-semibold px-3 py-2 rounded-xl border border-gold-soft text-brand-gold hover:bg-brand-gold/10 transition">
+      <h2 class="page-title">Settings</h2>
+      <p class="page-subtitle">Theme controls live under Appearance.</p>
+      <button type="button" onclick="switchVaultTab('appearance')" class="mt-4 text-xs font-semibold px-3 py-2 rounded-full ring-1 ring-white/[0.08] text-slate-300 hover:bg-white/[0.04] hover:text-slate-100 transition">
         Open Appearance
       </button>
     </div>
 
     <div id="vault-tab-admin" class="vault-tab-content hidden space-y-6 max-w-3xl">
       <div>
-        <h2 class="text-xl font-bold text-white">DIM Admin</h2>
-        <p class="text-xs text-slate-400 mt-1">
-          Signed in as staff. Look up users by email or uid — uses your dashboard session (no token paste).
-        </p>
-        <p id="dim-admin-session-label" class="text-[10px] font-mono text-slate-500 mt-2"></p>
+        <h2 class="page-title">Admin</h2>
+        <p class="page-subtitle">Look up users by email or uid with your dashboard session.</p>
+        <p id="dim-admin-session-label" class="text-[12px] text-slate-500 mt-2"></p>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-2">
@@ -1586,20 +1578,20 @@
           id="dim-admin-query"
           type="text"
           placeholder="email or uid"
-          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-amber-400/50"
+          class="flex-1 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-amber-500/40"
           onkeydown="if(event.key==='Enter') DIM_ADMIN.search()"
         />
         <button
           type="button"
           onclick="DIM_ADMIN.search()"
-          class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition"
+          class="px-4 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition"
         >
           Search
         </button>
         <button
           type="button"
           onclick="DIM_ADMIN.runReconcile()"
-          class="px-4 py-2.5 rounded-xl border border-slate-600 text-slate-200 hover:border-amber-400/40 text-xs font-semibold transition"
+          class="px-4 py-2.5 rounded-full ring-1 ring-white/[0.08] text-slate-200 hover:bg-white/[0.04] text-xs font-semibold transition"
         >
           Run reconcile
         </button>
@@ -1841,8 +1833,8 @@
 <script type="module" src="../auth/dimdrive.js?v=dimdrive-cloud"></script>
 <script type="module" src="../auth/sops.js?v=sops-lean-26"></script>
 <script type="module" src="../auth/aurinko-status.js?v=aurinko-connect-badge-2"></script>
-<script type="module" src="../auth/email.js?v=mail-nav-case"></script>
-<script src="../script.js?v=tm-warm-14"></script>
+<script type="module" src="../auth/email.js?v=mail-glass-1"></script>
+<script src="../script.js?v=tm-warm-32"></script>
 </body>
 </html>
 

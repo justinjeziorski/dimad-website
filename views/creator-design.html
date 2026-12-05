@@ -1,6 +1,6 @@
 <div id="view-creator-design" class="tab-view hidden w-full h-full overflow-hidden">
   <style>
-    #view-creator-design { font-family: 'JetBrains Mono', monospace; }
+    #view-creator-design { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
     #view-creator-design .ds-checker {
       background-color: #070A0F;
       background-image: linear-gradient(45deg, #0B0F17 25%, transparent 25%), linear-gradient(-45deg, #0B0F17 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #0B0F17 75%), linear-gradient(-45deg, transparent 75%, #0B0F17 75%);
@@ -15,14 +15,11 @@
     #ds-artboard .ds-text[contenteditable="true"] { cursor: text; outline: 2px solid #F59E0B; outline-offset: 2px; }
     #ds-sidebar-drawer.ds-drawer-collapsed { width: 0 !important; border-width: 0; overflow: hidden; padding: 0; }
   </style>
-  <div class="h-[calc(100vh-5.5rem)] min-h-[520px] flex flex-col bg-brand-black text-slate-100 overflow-hidden rounded border border-brand-border">
-    <header class="h-12 border-b border-brand-border bg-brand-panel px-3 flex items-center justify-between shrink-0 gap-2">
+  <div class="h-[calc(100vh-5.5rem)] min-h-[520px] flex flex-col text-slate-100 overflow-hidden rounded-2xl ring-1 ring-white/[0.06]">
+    <header class="h-14 border-b border-white/[0.06] px-3 flex items-center justify-between shrink-0 gap-2">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="flex items-center gap-2 font-bold text-lg tracking-tight">
-          <span class="p-1.5 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-600 text-slate-950 shadow-md"><i class="fa-solid fa-pen-ruler text-sm"></i></span>
-          <span class="text-brand-gold">DesignSuite</span>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-500 font-medium">Studio</span>
-        </div>
+        <h2 class="page-title">Design Suite</h2>
+        <span class="text-[10px] font-semibold text-amber-300 ring-1 ring-amber-500/35 px-2 py-0.5 rounded-full shrink-0">Demo</span>
         <div class="h-4 w-px bg-brand-border hidden sm:block"></div>
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-expand text-slate-500 text-[10px]"></i>

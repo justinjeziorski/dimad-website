@@ -1,6 +1,6 @@
 /* DIMAD OS — semantic theme tokens (dark default, warm-editorial light) */
 
-/* Platform brand wordmark: landing-style lowercase Inter Black + gold OS */
+/* Platform brand wordmark: landing-style lowercase Inter Black, gold dimad + white OS */
 .dimad-wordmark {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   font-weight: 900;
@@ -12,10 +12,13 @@
   align-items: baseline;
 }
 .dimad-wordmark__name {
-  color: var(--text-primary, #f1f5f9);
+  color: var(--accent-gold, #f5b942);
 }
 .dimad-wordmark__os {
-  color: var(--accent-gold, #f5b942);
+  color: #f1f5f9;
+}
+:root[data-theme="light"] .dimad-wordmark__os {
+  color: var(--text-primary, #0b1220);
 }
 
 :root,
@@ -429,7 +432,6 @@
 }
 
 /* Gold always wins over light-mode slate/white remaps */
-:root[data-theme="light"] .page-title,
 :root[data-theme="light"] .text-brand-gold,
 :root[data-theme="light"] .hover\:text-brand-gold:hover,
 :root[data-theme="light"] .text-amber-300,
@@ -447,8 +449,9 @@
 }
 :root[data-theme="light"] .page-title {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.06em !important;
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  color: var(--text-primary) !important;
 }
 :root[data-theme="light"] .border-gold-soft,
 :root[data-theme="light"] .hover\:border-gold-soft:hover,

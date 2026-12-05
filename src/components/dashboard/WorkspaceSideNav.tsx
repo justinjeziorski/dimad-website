@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 
-type Item = { id: string; label: string };
+type Item = { id: string; label: string; badge?: string };
 
 const GLOBAL: Item[] = [
   { id: "ent-dashboard", label: "Dashboard" },
@@ -19,7 +19,6 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
     id: "entrepreneur",
     label: "Entrepreneur",
     items: [
-      { id: "ent-ai-business", label: "Business AI" },
       { id: "ent-crm", label: "Revenue" },
       { id: "ent-growth", label: "Growth" },
       { id: "ent-invoices", label: "Billing" },
@@ -32,9 +31,8 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
     id: "creator",
     label: "Creator",
     items: [
-      { id: "creator-ai", label: "Creator AI" },
       { id: "creator-writespace", label: "WriteSpace" },
-      { id: "creator-design", label: "Design Suite" },
+      { id: "creator-design", label: "Design Suite", badge: "Demo" },
       { id: "creator-pipeline", label: "Creator Pipeline" },
       { id: "creator-scheduler", label: "Content Scheduler" },
       { id: "creator-vault", label: "Asset & Media Vault" }
@@ -45,7 +43,6 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
     label: "Nomad",
     items: [
       { id: "nomad-city", label: "Your City" },
-      { id: "nomad-ai", label: "Nomad AI" },
       { id: "nomad-concierge", label: "Dimad Concierge" },
       { id: "nomad-maps", label: "Digital Maps" },
       { id: "nomad-guides", label: "Travel Guides" },
@@ -53,17 +50,6 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
       { id: "nomad-toolbox", label: "Travel Toolbox" }
     ]
   },
-  {
-    id: "community",
-    label: "Dimad Club",
-    items: [
-      { id: "community-overview", label: "Club Overview" },
-      { id: "community-announcements", label: "Announcements" },
-      { id: "community-map", label: "Members Map" },
-      { id: "community-meet", label: "Dimad Meet" },
-      { id: "community-forum", label: "Dimad Forum" }
-    ]
-  }
 ];
 
 function shellHref(id: string) {
@@ -111,7 +97,8 @@ export default function WorkspaceSideNav() {
               <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 4, paddingLeft: 8 }}>
                 {group.items.map((item) => (
                   <a key={item.id} href={shellHref(item.id)} style={linkStyle(isCurrent(item.id, pathname))}>
-                    {item.label}
+                    <span>{item.label}</span>
+                    {item.badge ? <span style={demoBadge}>{item.badge}</span> : null}
                   </a>
                 ))}
               </div>
@@ -172,7 +159,9 @@ const groupBtn: CSSProperties = {
 
 function linkStyle(active: boolean): CSSProperties {
   return {
-    display: "block",
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
     textDecoration: "none",
     borderRadius: 8,
     padding: "6px 8px",
@@ -182,3 +171,15 @@ function linkStyle(active: boolean): CSSProperties {
     background: active ? "rgba(245,158,11,0.12)" : "transparent"
   };
 }
+
+const demoBadge: CSSProperties = {
+  marginLeft: "auto",
+  fontSize: 9,
+  fontWeight: 600,
+  lineHeight: 1,
+  color: "#fcd34d",
+  border: "1px solid rgba(245,158,11,0.35)",
+  borderRadius: 999,
+  padding: "2px 6px",
+  flexShrink: 0
+};

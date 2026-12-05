@@ -8,7 +8,7 @@ export const INTEGRATION_CARD_CSS = `
     border-radius: 16px;
     padding: 14px 16px 16px;
     color: #f8fafc;
-    font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   }
   .dimad-int-card * { box-sizing: border-box; }
   .dimad-int-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -25,7 +25,7 @@ export const INTEGRATION_CARD_CSS = `
   .dimad-int-brand.youtube { color: #F87171; border-color: rgba(248,113,113,0.35); background: rgba(248,113,113,0.08); }
   .dimad-int-brand.x { color: #E2E8F0; border-color: rgba(148,163,184,0.35); background: rgba(148,163,184,0.08); }
   .dimad-int-brand.plaid { color: #38BDF8; border-color: rgba(56,189,248,0.35); background: rgba(56,189,248,0.08); }
-  .dimad-int-kicker { margin: 0; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #94a3b8; }
+  .dimad-int-kicker { margin: 0; font-size: 12px; letter-spacing: -0.01em; text-transform: none; font-weight: 600; color: #94a3b8; }
   .dimad-int-card h2 { margin: 3px 0 0; font-size: 13px; font-weight: 700; color: #fff; }
   .dimad-int-meta { margin: 6px 0 0; color: #64748b; font-size: 10px; }
   .dimad-int-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: center; }
@@ -44,7 +44,7 @@ export const INTEGRATION_CARD_CSS = `
     background: #070A0F;
     color: #94a3b8;
   }
-  .dimad-int-ghost, .dimad-int-primary, .dimad-int-amber { font: inherit; cursor: pointer; border-radius: 10px; }
+  .dimad-int-ghost, .dimad-int-primary, .dimad-int-amber { font: inherit; cursor: pointer; border-radius: 999px; }
   .dimad-int-ghost {
     background: #070A0F;
     color: #e2e8f0;

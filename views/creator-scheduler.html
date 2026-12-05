@@ -5,45 +5,52 @@
     #view-creator-scheduler::-webkit-scrollbar-track { background: #070A0F; border-radius: 8px; }
     #view-creator-scheduler::-webkit-scrollbar-thumb { background: #F59E0B; border-radius: 8px; }
     #view-creator-scheduler::-webkit-scrollbar-thumb:hover { background: #FBBF24; }
+    /* Windows draws the open list on a white popup. The page color-scheme is dark, so option text was light-on-white. */
+    #sch-profile,
+    #sch-type {
+      color-scheme: light;
+    }
+    #sch-profile option,
+    #sch-type option {
+      color: #0b0e14;
+      background-color: #ffffff;
+    }
   </style>
-  <div id="sch-root" class="min-h-full bg-brand-black text-slate-200 p-6 selection:bg-brand-gold selection:text-slate-950 rounded border border-brand-border">
+  <div id="sch-root" class="min-h-full text-slate-200 p-6 selection:bg-amber-500 selection:text-slate-950">
 
-    <header class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 border-b border-slate-800 pb-6 gap-4">
+    <header class="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-6 border-b border-white/[0.06] pb-6 gap-4">
       <div>
-        <div class="flex items-center gap-3">
-          <span class="h-3 w-3 rounded-full bg-amber-500 animate-pulse"></span>
-          <h1 class="text-2xl font-bold tracking-tight text-white">Content Scheduler</h1>
-        </div>
-        <p class="text-sm text-slate-400 mt-1">Cross-platform editorial calendar tied to your brand pipeline and content suite.</p>
+        <h1 class="page-title">Content Scheduler</h1>
+        <p class="page-subtitle">Cross-platform editorial calendar tied to your brand pipeline and content suite.</p>
       </div>
       <div class="flex flex-nowrap items-center gap-2 shrink-0">
-        <div class="bg-slate-900 border border-slate-800 rounded-lg p-0.5 flex text-[11px] whitespace-nowrap">
-          <button type="button" id="sch-view-calendar" onclick="SCHEDULER.setView('calendar')" class="px-2.5 py-1 rounded-md transition-all bg-amber-600 text-white font-medium">🗓️ Calendar</button>
-          <button type="button" id="sch-view-list" onclick="SCHEDULER.setView('list')" class="px-2.5 py-1 rounded-md transition-all text-slate-400 hover:text-white">📋 Production List</button>
+        <div class="flex text-[11px] whitespace-nowrap gap-1">
+          <button type="button" id="sch-view-calendar" onclick="SCHEDULER.setView('calendar')" class="px-3 py-1.5 rounded-full transition-all bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold">Calendar</button>
+          <button type="button" id="sch-view-list" onclick="SCHEDULER.setView('list')" class="px-3 py-1.5 rounded-full transition-all text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]">Production List</button>
         </div>
-        <button type="button" onclick="SCHEDULER.openModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-medium px-2.5 py-1 rounded-lg text-[11px] transition-all shadow-md shadow-amber-950/40 flex items-center gap-1 whitespace-nowrap">
-          <span>+</span> Schedule Content
+        <button type="button" onclick="SCHEDULER.openModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded-full text-[11px] transition-all flex items-center gap-1 whitespace-nowrap">
+          Schedule Content
         </button>
-        <button type="button" onclick="SCHEDULER.openProdModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-medium px-2.5 py-1 rounded-lg text-[11px] transition-all shadow-md shadow-amber-950/40 flex items-center gap-1 whitespace-nowrap">
-          <span>+</span> New Production
+        <button type="button" onclick="SCHEDULER.openProdModal()" class="ring-1 ring-white/[0.08] hover:bg-white/[0.04] text-slate-300 font-semibold px-3 py-1.5 rounded-full text-[11px] transition-all flex items-center gap-1 whitespace-nowrap">
+          New Production
         </button>
       </div>
     </header>
 
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-6 flex flex-col gap-3">
+    <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-4 mb-6 flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs text-slate-500 font-mono uppercase tracking-wider">Profile:</span>
-        <select id="sch-profile" onchange="SCHEDULER.setProfile(this.value)" class="bg-slate-900 text-xs text-brand-gold border border-slate-800 rounded-xl px-3 py-1.5 focus:outline-none focus:border-amber-500 cursor-pointer min-w-[160px]"></select>
+        <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Profile</span>
+        <select id="sch-profile" onchange="SCHEDULER.setProfile(this.value)" class="bg-white/[0.03] text-xs text-slate-200 ring-1 ring-white/[0.08] rounded-full px-3 py-1.5 focus:outline-none focus:ring-amber-500/40 cursor-pointer min-w-[160px]"></select>
         <button type="button" id="sch-add-profile" onclick="SCHEDULER.openAddProfile()" class="text-xs px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-brand-gold font-medium hover:bg-amber-500/20">+ Add Profile</button>
         <span id="sch-profile-count" class="text-[10px] text-slate-500 font-mono"></span>
       </div>
       <div class="flex items-start gap-2 w-full">
-        <span class="text-xs text-slate-500 font-mono uppercase tracking-wider mt-1.5 shrink-0">Platform:</span>
+        <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 mt-1.5 shrink-0">Platform</span>
         <div id="sch-platforms" class="flex flex-wrap items-center gap-2"></div>
       </div>
       <div class="flex items-center gap-3 justify-end">
-        <span class="text-xs text-slate-500 font-mono uppercase tracking-wider">Type:</span>
-        <select id="sch-type" onchange="SCHEDULER.setType(this.value)" class="bg-slate-900 text-xs text-brand-gold border border-slate-800 rounded-xl px-3 py-1.5 focus:outline-none focus:border-amber-500 cursor-pointer"></select>
+        <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Type</span>
+        <select id="sch-type" onchange="SCHEDULER.setType(this.value)" class="bg-white/[0.03] text-xs text-slate-200 ring-1 ring-white/[0.08] rounded-full px-3 py-1.5 focus:outline-none focus:ring-amber-500/40 cursor-pointer"></select>
       </div>
     </div>
 
