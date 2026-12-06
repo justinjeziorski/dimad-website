@@ -87,6 +87,16 @@ body {
 
 .hero-lockup h1 {
   font-size: clamp(1.5rem, 5.6vw, 1.9rem);
+  line-height: 1.08;
+}
+
+.hero-lockup__line--gold {
+  display: block;
+  white-space: normal;
+}
+
+.hero-lockup__indent {
+  display: none;
 }
 
 @media (min-width: 1024px) {
@@ -100,6 +110,17 @@ body {
 
   .hero-lockup h1 {
     font-size: clamp(1.2rem, 4.35cqi, 2.45rem);
+    line-height: 0.98;
+  }
+
+  .hero-lockup__line--gold {
+    white-space: nowrap;
+  }
+
+  .hero-lockup__indent {
+    display: inline;
+    visibility: hidden;
+    user-select: none;
   }
 }
 
