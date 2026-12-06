@@ -59,7 +59,7 @@ export default function FinancesLayout({ children }: { children: ReactNode }) {
           min-height: 0 !important;
         }
         html[data-theme="light"], html[data-theme="light"] body {
-          background: var(--bg-nav, #e8ecf2);
+          background: var(--bg-nav, #f4efe4);
           color: var(--text-primary, #000000);
           color-scheme: light;
         }
@@ -73,7 +73,7 @@ export default function FinancesLayout({ children }: { children: ReactNode }) {
           color: var(--text-primary, #f1f5f9);
         }
         html[data-theme="light"] #finances-workspace-root {
-          background: var(--bg-nav, #e8ecf2);
+          background: var(--bg-nav, #f4efe4);
           color: var(--text-primary, #000000);
         }
       `}</style>

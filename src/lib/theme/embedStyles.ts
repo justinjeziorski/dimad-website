@@ -10,7 +10,7 @@ html, body {
 }
 html[data-theme="light"],
 html[data-theme="light"] body {
-  background: #e8ecf2 !important;
+  background: #f4efe4 !important;
   color: #000000 !important;
   color-scheme: light;
 }
@@ -25,7 +25,7 @@ html, body {
 }
 html[data-theme="light"],
 html[data-theme="light"] body {
-  background: #e8ecf2 !important;
+  background: #f4efe4 !important;
   color-scheme: light;
 }
 `;

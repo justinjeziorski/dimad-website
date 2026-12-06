@@ -83,52 +83,52 @@ export const THEME_TOKENS_CSS = `
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg-canvas: #e8ecf2;
-  --bg-card: #ffffff;
-  --bg-nested: #e2e7ef;
-  --bg-nav: #e8ecf2;
-  --bg-hover: #dde3ec;
-  --bg-canvas-rgb: 232 236 242;
-  --bg-card-rgb: 255 255 255;
-  --bg-nested-rgb: 226 231 239;
-  --brand-ink: #000000;
-  --brand-ink-rgb: 0 0 0;
-  --border-subtle: #e2e6ee;
-  --border-hairline: #e2e6ee;
-  --border-subtle-rgb: 226 230 238;
-  --text-primary: #0b1220;
-  --text-secondary: #3d4659;
-  --text-muted: #6b7385;
-  --text-placeholder: #8792a6;
-  --text-primary-rgb: 11 18 32;
-  --accent-gold: #b87d14;
-  --accent-gold-hover: #9e690e;
-  --accent-gold-soft: rgba(184, 125, 20, 0.14);
-  --accent-gold-border: rgba(184, 125, 20, 0.42);
-  --accent-gold-fg: #000000;
-  --accent-gold-rgb: 184 125 20;
-  --accent-sky: #0284c7;
-  --accent-sky-rgb: 2 132 199;
-  --accent-mint: #15803d;
-  --accent-mint-rgb: 21 128 61;
-  --status-ok: #15803d;
-  --status-ok-bg: rgba(21, 128, 61, 0.1);
-  --status-alert: #dc2626;
-  --status-alert-bg: rgba(220, 38, 38, 0.1);
-  --status-alert-rgb: 220 38 38;
-  --overlay-scrim: rgba(17, 22, 34, 0.45);
-  --shadow-elevated: 0 12px 28px rgba(17, 22, 34, 0.08);
-  --canvas-glow-sky: rgba(2, 132, 199, 0.05);
-  --canvas-glow-gold: rgba(184, 125, 20, 0.06);
-  --card-surface: #ffffff;
-  --nav-surface: #e8ecf2;
-  --scrollbar-track: #e8ecf2;
-  --scrollbar-thumb: #c5ccd8;
+  --bg-canvas: #f4efe4;
+  --bg-card: #fbf7ef;
+  --bg-nested: #f6f1e6;
+  --bg-nav: #f4efe4;
+  --bg-hover: #efe6d6;
+  --bg-canvas-rgb: 244 239 228;
+  --bg-card-rgb: 251 247 239;
+  --bg-nested-rgb: 246 241 230;
+  --brand-ink: #111111;
+  --brand-ink-rgb: 17 17 17;
+  --border-subtle: #cfc3ae;
+  --border-hairline: #ddd4c4;
+  --border-subtle-rgb: 207 195 174;
+  --text-primary: #111111;
+  --text-secondary: #2a2a2a;
+  --text-muted: #5c564c;
+  --text-placeholder: #7a7368;
+  --text-primary-rgb: 17 17 17;
+  --accent-gold: #8c5e12;
+  --accent-gold-hover: #6f4a0c;
+  --accent-gold-soft: rgba(140, 94, 18, 0.12);
+  --accent-gold-border: rgba(140, 94, 18, 0.34);
+  --accent-gold-fg: #fbf7ef;
+  --accent-gold-rgb: 140 94 18;
+  --accent-sky: #1d6f99;
+  --accent-sky-rgb: 29 111 153;
+  --accent-mint: #1f6b3a;
+  --accent-mint-rgb: 31 107 58;
+  --status-ok: #1f6b3a;
+  --status-ok-bg: rgba(31, 107, 58, 0.1);
+  --status-alert: #9b2c2c;
+  --status-alert-bg: rgba(155, 44, 44, 0.1);
+  --status-alert-rgb: 155 44 44;
+  --overlay-scrim: rgba(28, 22, 14, 0.4);
+  --shadow-elevated: 0 8px 20px rgba(60, 44, 18, 0.06);
+  --canvas-glow-sky: transparent;
+  --canvas-glow-gold: rgba(140, 94, 18, 0.05);
+  --card-surface: #fbf7ef;
+  --nav-surface: #f4efe4;
+  --scrollbar-track: #f4efe4;
+  --scrollbar-thumb: #cfc3ae;
 }
 .text-brand-gold { color: var(--accent-gold) !important; }
 .border-gold-soft { border-color: var(--accent-gold-border) !important; }
 .bg-brand-gold { background-color: var(--accent-gold) !important; color: var(--accent-gold-fg) !important; }
-/* Cards stay white; nested wells stay grey — matches assets/theme.css */
+/* Cards and nested wells stay warm cream — matches assets/theme.css */
 :root[data-theme="light"] .bg-brand-panel,
 :root[data-theme="light"] .bg-slate-900 {
   background-color: var(--bg-card) !important;

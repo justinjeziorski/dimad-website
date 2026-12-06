@@ -60,30 +60,8 @@ export function readCurrentPoints(): number {
   return 0;
 }
 
-export function mintWelcomePoints(amount: number, reason: string): number {
-  try {
-    const eng = (window as Window & {
-      DIM_ENGINE?: {
-        mintTokens?: (n: number, reason?: string) => number;
-        user?: { totalDimBalance?: number };
-      };
-    }).DIM_ENGINE;
-    if (eng?.mintTokens) {
-      const minted = eng.mintTokens(amount, reason);
-      try {
-        window.dispatchEvent(
-          new CustomEvent("dimad:points-changed", {
-            detail: { balance: eng.user?.totalDimBalance }
-          })
-        );
-      } catch {
-        /* ignore */
-      }
-      return minted;
-    }
-  } catch {
-    /* ignore */
-  }
+/** Welcome UI must not mint DIM. Credits belong on the server ledger. */
+export function mintWelcomePoints(_amount: number, _reason: string): number {
   return 0;
 }
 
@@ -122,59 +100,15 @@ export function markBriefingSeenToday(): void {
  * Optional sandbox helper only. Opt-in with localStorage `dimad_demo_points_delta=1`.
  * Never invents a mock balance in normal product flows.
  */
-export function seedDemoPointsDelta(amount = 150): { previous: number; current: number } | null {
+/** Demo point jumps are disabled. The briefing shows the ledger balance only. */
+export function seedDemoPointsDelta(_amount = 150): { previous: number; current: number } | null {
   try {
-    if (localStorage.getItem("dimad_demo_points_delta") !== "1") return null;
-  } catch {
-    return null;
-  }
-
-  const eng = (window as Window & {
-    DIM_ENGINE?: {
-      user?: { totalDimBalance?: number };
-      updateUI?: () => void;
-    };
-  }).DIM_ENGINE;
-
-  let previous = readCurrentPoints();
-  try {
-    const flagged = sessionStorage.getItem("dimad_demo_points_session");
-    if (flagged) {
-      previous = Math.max(0, (Number(eng?.user?.totalDimBalance) || previous) - amount);
-    } else {
-      previous = Number(eng?.user?.totalDimBalance) || previous;
-      writeLastLoginPoints(previous);
-      if (eng?.user) {
-        eng.user.totalDimBalance = previous + amount;
-        try {
-          eng.updateUI?.();
-        } catch {
-          /* ignore */
-        }
-      }
-      sessionStorage.setItem("dimad_demo_points_session", "1");
-      try {
-        window.dispatchEvent(
-          new CustomEvent("dimad:points-changed", {
-            detail: { balance: previous + amount }
-          })
-        );
-      } catch {
-        /* ignore */
-      }
-    }
-  } catch {
-    previous = Math.max(0, previous - amount);
-  }
-
-  const current = Number(eng?.user?.totalDimBalance) || previous + amount;
-  writeLastLoginPoints(previous);
-  try {
-    localStorage.removeItem(DAILY_BRIEFING_DAY_KEY);
+    localStorage.removeItem("dimad_demo_points_delta");
+    sessionStorage.removeItem("dimad_demo_points_session");
   } catch {
     /* ignore */
   }
-  return { previous, current };
+  return null;
 }
 
 /** Clear leftover demo/mock point keys so UI reflects the real wallet. */

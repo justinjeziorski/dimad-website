@@ -97,7 +97,7 @@ export const SNAPSHOT_CSS = `
   html[data-theme="light"] .dimad-snap,
   :root[data-theme="light"] .dimad-snap-card-wrap,
   :root[data-theme="light"] .dimad-snap {
-    background: #e8ecf2 !important;
+    background: #f4efe4 !important;
     box-shadow: none;
   }
   html[data-theme="light"] .dimad-snap-metric,

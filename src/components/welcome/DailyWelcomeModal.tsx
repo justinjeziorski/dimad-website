@@ -4,8 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { DimadLogo } from "@/components/brand/DimadLogo";
 import {
   AnimatedPoints,
-  FloatingDeltaPill,
-  PointsToastStack
+  FloatingDeltaPill
 } from "@/components/welcome/AnimatedPoints";
 import LiveClock from "@/components/dashboard/LiveClock";
 import { getLocalGreeting } from "@/lib/city/localGreeting";
@@ -15,7 +14,6 @@ import {
 } from "@/lib/city/localLocation";
 import {
   hasLastLoginPointsSnapshot,
-  mintWelcomePoints,
   readCurrentPoints,
   readLastLoginPoints,
   readStreakDays,
@@ -65,8 +63,6 @@ type QuoteView = {
   author: string;
   context?: string;
 };
-
-type Toast = { id: number; text: string };
 
 type DimadGoalsApi = {
   itemsFor: (horizon: string, date: Date) => Array<{
@@ -228,8 +224,6 @@ export function DailyWelcomeModal({
   const [goalDraft, setGoalDraft] = useState("");
   const [recurringPrompt, setRecurringPrompt] = useState<string | null>(null);
   const [clockHelpOpen, setClockHelpOpen] = useState(false);
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const toastSeq = useRef(0);
 
   const [currentPoints, setCurrentPoints] = useState(() => readCurrentPoints());
   const [rollFrom, setRollFrom] = useState(() => readCurrentPoints());
@@ -320,23 +314,6 @@ export function DailyWelcomeModal({
     return () => window.clearTimeout(t);
   }, [phase, currentPoints, rollToken]);
 
-  const pushToast = useCallback((text: string) => {
-    const id = ++toastSeq.current;
-    setToasts((prev) => [...prev, { id, text }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((x) => x.id !== id));
-    }, 1100);
-  }, []);
-
-  const bumpPoints = useCallback(
-    (amount: number, reason: string) => {
-      const minted = mintWelcomePoints(amount, reason) || amount;
-      setCurrentPoints((p) => p + (minted || amount));
-      pushToast(`+${minted || amount} pts`);
-    },
-    [pushToast]
-  );
-
   const refreshGoals = useCallback(() => {
     setGoals(readTodayGoals());
     try {
@@ -354,9 +331,8 @@ export function DailyWelcomeModal({
       const nextDone = !goal.done;
       g.setDone("daily", goal.id, nextDone, key);
       refreshGoals();
-      if (nextDone) bumpPoints(10, "Daily briefing goal complete");
     },
-    [bumpPoints, refreshGoals]
+    [refreshGoals]
   );
 
   const saveTodayOnly = useCallback(
@@ -374,9 +350,8 @@ export function DailyWelcomeModal({
       setGoalDraft("");
       setRecurringPrompt(null);
       refreshGoals();
-      bumpPoints(10, "Daily briefing goal added");
     },
-    [bumpPoints, refreshGoals]
+    [refreshGoals]
   );
 
   const openRecurringComposer = useCallback((text: string) => {
@@ -470,8 +445,6 @@ export function DailyWelcomeModal({
             >
               ×
             </button>
-            <PointsToastStack toasts={toasts} />
-
             <header className="dw-card-head">
               <div className="dw-head-left">
                 <p className="dw-kicker">Daily Briefing</p>
@@ -718,6 +691,9 @@ const WELCOME_CSS = `
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
+  .dw-overlay.is-briefing {
+    padding: 0.65rem clamp(1.15rem, 4vw, 2.75rem);
+  }
   @keyframes dw-glow-breathe {
     0%, 100% { opacity: 0.75; transform: scale(1); }
     50% { opacity: 1; transform: scale(1.04); }
@@ -797,7 +773,10 @@ const WELCOME_CSS = `
   .dw-sync.is-ready { color: #34d399; }
   .dw-sync.is-partial { color: #fbbf24; }
   .dw-briefing-shell {
-    width: min(52rem, 100%);
+    width: min(44rem, 100%);
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
     animation: dw-scale-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .dw-card {
@@ -809,7 +788,7 @@ const WELCOME_CSS = `
       rgba(12, 18, 32, 0.92);
     backdrop-filter: blur(16px);
     border-radius: 1.15rem;
-    padding: 1.25rem 1.35rem 1.35rem;
+    padding: 0.75rem 0.95rem 0.8rem;
     box-shadow:
       0 28px 70px rgba(0, 0, 0, 0.5),
       0 0 60px rgba(245, 185, 66, 0.1),
@@ -832,7 +811,7 @@ const WELCOME_CSS = `
   }
   .dw-greeting {
     margin: 0;
-    font-size: clamp(1.35rem, 2vw + 0.8rem, 1.85rem);
+    font-size: clamp(1.2rem, 1.2vw + 0.7rem, 1.55rem);
     font-weight: 700;
     color: #fff;
     letter-spacing: -0.01em;
@@ -847,7 +826,7 @@ const WELCOME_CSS = `
     line-height: 1;
   }
   .dw-date {
-    margin: 0.35rem 0 0;
+    margin: 0.15rem 0 0;
     font-size: 11px;
     color: #94a3b8;
     font-family: "JetBrains Mono", ui-monospace, monospace;
@@ -881,18 +860,18 @@ const WELCOME_CSS = `
   .dw-streak-fallback .muted { color: #94a3b8; font-weight: 600; }
   .dw-quote {
     position: relative;
-    margin-top: 1rem;
+    margin-top: 0.55rem;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 0.9rem;
     background: rgba(8, 12, 22, 0.75);
-    padding: 1.1rem 1.15rem 0.95rem;
+    padding: 0.55rem 0.8rem 0.5rem;
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
   }
   .dw-quote-mark {
     position: absolute;
     top: -0.7rem;
     left: 0.85rem;
-    font-size: 2.75rem;
+    font-size: 1.7rem;
     color: rgba(251, 191, 36, 0.8);
     line-height: 1;
     pointer-events: none;
@@ -901,14 +880,14 @@ const WELCOME_CSS = `
   .dw-quote blockquote {
     margin: 0;
     padding-top: 0.2rem;
-    font-size: clamp(0.95rem, 0.7vw + 0.75rem, 1.15rem);
+    font-size: 0.84rem;
     font-style: italic;
-    line-height: 1.45;
+    line-height: 1.32;
     color: #f1f5f9;
   }
   .dw-quote-meta {
-    margin-top: 0.75rem;
-    padding-top: 0.65rem;
+    margin-top: 0.4rem;
+    padding-top: 0.35rem;
     border-top: 1px solid rgba(255,255,255,0.1);
     display: grid;
     gap: 0.35rem;
@@ -931,10 +910,10 @@ const WELCOME_CSS = `
     text-align: right;
   }
   .dw-columns {
-    margin-top: 1rem;
+    margin-top: 0.5rem;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.85rem;
+    gap: 0.55rem;
   }
   @media (max-width: 720px) {
     .dw-columns { grid-template-columns: 1fr; }
@@ -945,8 +924,8 @@ const WELCOME_CSS = `
     border: 1px solid rgba(255, 255, 255, 0.06);
     background: #080c16;
     border-radius: 0.85rem;
-    padding: 0.8rem 0.85rem;
-    min-height: 8.5rem;
+    padding: 0.5rem 0.65rem;
+    min-height: 0;
   }
   .dw-col-label {
     font-size: 9px;
@@ -955,7 +934,7 @@ const WELCOME_CSS = `
     color: #f5b942;
     font-weight: 700;
     font-family: "JetBrains Mono", ui-monospace, monospace;
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.3rem;
   }
   .dw-goal-list, .dw-agenda-list {
     list-style: none;
@@ -1010,13 +989,13 @@ const WELCOME_CSS = `
     font-style: italic;
   }
   .dw-empty-set p {
-    margin: 0 0 0.55rem;
+    margin: 0 0 0.3rem;
     font-size: 12px;
     color: #94a3b8;
   }
   .dw-goal-form {
     display: grid;
-    gap: 0.45rem;
+    gap: 0.3rem;
   }
   .dw-goal-form input {
     width: 100%;
@@ -1024,7 +1003,7 @@ const WELCOME_CSS = `
     background: #060911;
     color: #f1f5f9;
     border-radius: 0.65rem;
-    padding: 0.55rem 0.7rem;
+    padding: 0.35rem 0.55rem;
     font: inherit;
     font-size: 12px;
   }
@@ -1037,7 +1016,7 @@ const WELCOME_CSS = `
     background: rgba(245, 185, 66, 0.12);
     color: #f5b942;
     border-radius: 0.65rem;
-    padding: 0.5rem 0.75rem;
+    padding: 0.32rem 0.6rem;
     font: inherit;
     font-size: 11px;
     font-weight: 700;
@@ -1069,18 +1048,18 @@ const WELCOME_CSS = `
     background: rgba(255, 255, 255, 0.04);
   }
   .dw-timesheet {
-    margin-top: 1rem;
+    margin-top: 0.5rem;
     border: 1px solid rgba(255, 255, 255, 0.06);
     background: #080c16;
     border-radius: 0.85rem;
-    padding: 0.8rem 0.85rem 0.9rem;
+    padding: 0.45rem 0.6rem 0.5rem;
   }
   .dw-timesheet-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.35rem;
   }
   .dw-timesheet-head .dw-col-label { margin-bottom: 0; }
   .dw-today-ticker {
@@ -1130,7 +1109,7 @@ const WELCOME_CSS = `
     display: grid;
     gap: 0.2rem;
     justify-items: center;
-    padding: 0.45rem 0.2rem;
+    padding: 0.28rem 0.15rem;
     border-radius: 0.55rem;
     border: 1px solid rgba(255, 255, 255, 0.05);
     background: rgba(6, 9, 17, 0.65);
@@ -1162,7 +1141,7 @@ const WELCOME_CSS = `
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    margin-top: 1.05rem;
+    margin-top: 0.5rem;
   }
   .dw-primary {
     flex: 1 1 auto;
@@ -1174,7 +1153,7 @@ const WELCOME_CSS = `
     font: inherit;
     font-size: 13px;
     font-weight: 800;
-    padding: 0.85rem 1.75rem;
+    padding: 0.48rem 1rem;
     cursor: pointer;
     letter-spacing: 0.02em;
   }

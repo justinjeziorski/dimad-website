@@ -159,7 +159,7 @@ async function mountYerevanHeader() {
 }
 
 /** Daily Briefing welcome island + animated header points. */
-const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=9';
+const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=14';
 let _dailyWelcomeScriptPromise = null;
 
 function ensureDailyWelcomeBundle() {
@@ -2475,13 +2475,9 @@ const DIM_ENGINE = {
     { days: 365, baseReward: 12000 }
   ],
 
-  mintTokens(baseAmount, reason = 'Execution Yield') {
-    const activeTier = this.tierConfigs[this.user.tier];
-    const finalAmount = Math.round(baseAmount * activeTier.multiplier);
-    this.user.totalDimBalance += finalAmount;
-    console.log(`[DIM MINT] +${finalAmount} DIM (${reason}) | Tier: ${activeTier.name} (${activeTier.multiplier}x)`);
-    this.updateUI();
-    return finalAmount;
+  mintTokens(_baseAmount, reason = 'Execution Yield') {
+    console.warn(`[DIM] Ignored local mint (${reason}). Points are credited only through the server ledger.`);
+    return 0;
   },
 
   dimToUsd(dimAmount) {
@@ -2825,7 +2821,7 @@ const DIMAD_THEME = {
       frame.contentWindow?.postMessage(payload, '*');
     } catch (_) { /* cross-origin */ }
     try {
-      frame.style.background = next === 'light' ? '#e8ecf2' : 'var(--bg-canvas, #060911)';
+      frame.style.background = next === 'light' ? '#f4efe4' : 'var(--bg-canvas, #060911)';
     } catch (_) { /* ignore */ }
     this.syncFrameSrc(frame);
   },
@@ -6702,24 +6698,12 @@ const DIMAD_WELCOME = {
     }
   },
 
-  /** Sandbox only: pin old total, add +amount for briefing roll. Opt-in via dimad_demo_points_delta=1. */
-  demoPoints(amount = 150) {
+  /** Reopen the briefing. Does not invent DIM — balance only changes with a ledger entry. */
+  demoPoints() {
     try {
-      const add = Math.round(Number(amount) || 150);
-      const eng = (typeof DIM_ENGINE !== 'undefined') ? DIM_ENGINE : null;
-      const prev = (eng && eng.user) ? Number(eng.user.totalDimBalance) || 0 : 0;
-      localStorage.setItem('dimad_last_login_points', String(prev));
-      localStorage.removeItem('dimad_daily_briefing_day');
-      localStorage.setItem('dimad_demo_points_delta', '1');
-      try { sessionStorage.removeItem('dimad_demo_points_session'); } catch (e) { /* ignore */ }
-      if (eng && eng.user) {
-        eng.user.totalDimBalance = prev + add;
-        if (eng.updateUI) eng.updateUI();
-      }
-      console.info(`[DIMAD] Demo points: ${prev.toLocaleString()} → ${(prev + add).toLocaleString()} (+${add})`);
-    } catch (err) {
-      console.warn('demoPoints failed', err);
-    }
+      localStorage.removeItem('dimad_demo_points_delta');
+      sessionStorage.removeItem('dimad_demo_points_session');
+    } catch (err) { /* ignore */ }
     this.reopen();
   },
 
@@ -6913,12 +6897,7 @@ const CLOCK_IN = {
     const claimed = new Set(state.claimedMilestones);
     const milestones = (typeof DIM_ENGINE !== 'undefined' && DIM_ENGINE.streakMilestones) ? DIM_ENGINE.streakMilestones : [];
     milestones.forEach((m) => {
-      if (days >= m.days && !claimed.has(m.days)) {
-        claimed.add(m.days);
-        if (typeof DIM_ENGINE !== 'undefined') {
-          DIM_ENGINE.user.totalDimBalance += m.baseReward;
-        }
-      }
+      if (days >= m.days && !claimed.has(m.days)) claimed.add(m.days);
     });
     state.claimedMilestones = Array.from(claimed).sort((a, b) => a - b);
     FOCUS_TIMER.syncGlobals(state);
@@ -7535,10 +7514,14 @@ const FOCUS_LOG = {
       const above = top ? (major ? 18 : mid ? 12 : 8) : (major ? 6 : 3);
       const below = top ? (major ? 6 : 3) : (major ? 16 : mid ? 11 : 8);
       const light = document.documentElement.getAttribute('data-theme') === 'light';
-      const stroke = on ? '#FCD34D' : current ? '#F59E0B' : (light ? '#94A3B8' : '#64748B');
-      const fillDot = on ? '#F59E0B' : current ? '#B45309' : (light ? '#E8ECF2' : '#0B0F17');
-      const dayFill = current ? '#F59E0B' : (light ? '#000000' : (on ? '#FDE68A' : '#94A3B8'));
-      const dimFill = current ? '#D97706' : (light ? '#000000' : (on ? '#F59E0B' : '#64748B'));
+      const stroke = light
+        ? (on || current ? '#111111' : '#4A4A4A')
+        : (on ? '#FCD34D' : current ? '#F59E0B' : '#64748B');
+      const fillDot = light
+        ? (on || current ? '#111111' : '#F4EFE4')
+        : (on ? '#F59E0B' : current ? '#B45309' : '#0B0F17');
+      const dayFill = light ? '#111111' : (current ? '#F59E0B' : (on ? '#FDE68A' : '#94A3B8'));
+      const dimFill = light ? '#2A2A2A' : (current ? '#D97706' : (on ? '#F59E0B' : '#64748B'));
       const weight = major ? '2.2' : mid ? '1.6' : '1.15';
       const dimLabel = `${m.baseReward.toLocaleString()} DIM`;
       const labelY = top ? y - 22 : y + barH + 16;
@@ -24000,18 +23983,12 @@ const CREATOR_AI = {
     return (typeof DIM_ENGINE !== 'undefined' && DIM_ENGINE.user) ? DIM_ENGINE.user.totalDimBalance : 0;
   },
 
-  spendDim(amount) {
-    if (typeof DIM_ENGINE === 'undefined') return false;
-    if (DIM_ENGINE.user.totalDimBalance < amount) return false;
-    DIM_ENGINE.user.totalDimBalance -= amount;
-    if (DIM_ENGINE.updateUI) DIM_ENGINE.updateUI();
-    return true;
+  spendDim() {
+    return this.passActive();
   },
 
-  grantDim(amount) {
-    if (typeof DIM_ENGINE === 'undefined') return;
-    DIM_ENGINE.user.totalDimBalance += amount;
-    if (DIM_ENGINE.updateUI) DIM_ENGINE.updateUI();
+  grantDim() {
+    /* DIM is credited only by the server ledger, which point history lists. */
   },
 
   escape(value) {
@@ -24692,7 +24669,6 @@ const CREATOR_AI = {
   activatePass() {
     if (!this.passActive()) {
       localStorage.setItem(this.passKey, '1');
-      this.grantDim(18000);
     }
     this.closeUpgrade();
     this.renderChrome();
