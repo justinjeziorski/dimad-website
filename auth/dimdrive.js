@@ -20,11 +20,20 @@ function asFile(row, id) {
   };
 }
 
+function cloudIdFromPath(path) {
+  const base = String(path || "").split("/").pop() || "";
+  const id = base.split("_")[0];
+  return /^[0-9a-f-]{36}$/i.test(id) ? id : "";
+}
+
 export function uploadToDimDrive(userId, file, folderPath = "") {
   const { db, storage } = services();
-  const fileId = crypto.randomUUID();
   const safeName = String(file.name || "file").replace(/[\\/]/g, "_");
-  const storagePath = `dimdrive/${userId}/${fileId}_${safeName}`;
+  const reusePath = file && file.dimadStoragePath && String(file.dimadStoragePath).startsWith(`dimdrive/${userId}/`)
+    ? String(file.dimadStoragePath)
+    : "";
+  const fileId = (file && file.dimadCloudId) || cloudIdFromPath(reusePath) || crypto.randomUUID();
+  const storagePath = reusePath || `dimdrive/${userId}/${fileId}_${safeName}`;
   const storageRef = ref(storage, storagePath);
   const task = uploadBytesResumable(storageRef, file, {
     contentType: file.type || "application/octet-stream"
@@ -48,7 +57,7 @@ export function uploadToDimDrive(userId, file, folderPath = "") {
             createdAt: Date.now()
           };
           await setDoc(doc(db, "users", userId, "files", fileId), meta);
-          await setDoc(doc(db, "users", userId), { storage_used_bytes: increment(file.size) }, { merge: true });
+          await setDoc(doc(db, "users", userId), { storage_used_bytes: increment(reusePath ? 0 : file.size) }, { merge: true });
           resolve(meta);
         })().catch(reject);
       }
@@ -58,8 +67,11 @@ export function uploadToDimDrive(userId, file, folderPath = "") {
 
 export async function deleteFromDimDrive(userId, file) {
   const { db, storage } = services();
-  if (file?.storagePath) await deleteObject(ref(storage, file.storagePath));
-  await deleteDoc(doc(db, "users", userId, "files", file.id));
+  if (file?.storagePath) {
+    try { await deleteObject(ref(storage, file.storagePath)); }
+    catch (err) { console.warn(err); }
+  }
+  if (file?.id) await deleteDoc(doc(db, "users", userId, "files", file.id));
   await setDoc(doc(db, "users", userId), { storage_used_bytes: increment(-Math.abs(file?.size || 0)) }, { merge: true });
 }
 

@@ -8102,28 +8102,20 @@ const DIMAD_NOTEPAD = {
       }
     } catch (err) { /* start empty */ }
     notes = this.mergeFromDrive(notes);
-    if (notes.length) {
-      if (clearedWelcome || (notes.some((note) => !note.driveFileId) && typeof DIMDRIVE !== 'undefined' && DIMDRIVE.syncNotepad)) {
-        this.persist(notes);
-        try {
-          return JSON.parse(localStorage.getItem(this.storageKey) || '[]');
-        } catch (err) {
-          return notes;
-        }
+    const blanks = notes.filter((note) => !this.noteHasText(note) && this.isPlaceholderTitle(note));
+    const written = notes.filter((note) => this.noteHasText(note) || !this.isPlaceholderTitle(note));
+    blanks.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+    const kept = written.concat(blanks.slice(0, 1));
+    const needsSync = kept.some((note) => this.noteHasText(note) && !note.driveFileId);
+    if (kept.length !== notes.length || clearedWelcome || needsSync) {
+      this.persist(kept);
+      try {
+        return JSON.parse(localStorage.getItem(this.storageKey) || '[]');
+      } catch (err) {
+        return kept;
       }
-      return notes;
     }
-    const now = Date.now();
-    const welcome = [{
-      id: 'note-welcome',
-      title: 'Untitled',
-      body: '',
-      createdAt: now,
-      updatedAt: now,
-      customTitle: false
-    }];
-    this.persist(welcome);
-    return welcome;
+    return kept;
   },
 
   mergeFromDrive(notes) {
@@ -8177,6 +8169,17 @@ const DIMAD_NOTEPAD = {
     if (!text) return 'Untitled';
     const words = text.split(' ').slice(0, 8).join(' ');
     return words.length > 52 ? `${words.slice(0, 52).trim()}…` : words;
+  },
+
+  isPlaceholderTitle(note) {
+    const title = String(note && note.title || '').trim();
+    return !title || /^untitled$/i.test(title);
+  },
+
+  noteHasText(note) {
+    if (!note) return false;
+    if (String(note.body || '').replace(/\u00a0/g, ' ').trim()) return true;
+    return !!(note.customTitle && String(note.title || '').trim());
   },
 
   displayTitle(note) {
@@ -8299,15 +8302,28 @@ const DIMAD_NOTEPAD = {
     this.render();
   },
 
-  create() {
-    if (this.dirty) this.save({ silent: true });
+  beginDraft() {
     const notes = this.load();
+    const current = notes.find((note) => note.id === this.activeId);
+    const reusable = (current && !this.noteHasText(current) && current)
+      || notes.find((note) => !this.noteHasText(note) && this.isPlaceholderTitle(note));
+    if (reusable) {
+      this.activeId = reusable.id;
+      this.dirty = false;
+      return reusable.id;
+    }
     const now = Date.now();
     const note = { id: `note-${now}`, title: 'Untitled', body: '', createdAt: now, updatedAt: now, customTitle: false };
     notes.unshift(note);
     this.activeId = note.id;
     this.dirty = false;
-    this.persist(notes);
+    localStorage.setItem(this.storageKey, JSON.stringify(notes));
+    return note.id;
+  },
+
+  create() {
+    if (this.dirty) this.save({ silent: true });
+    this.beginDraft();
     this.render();
     this.renderDash();
     const bodyEl = document.getElementById('notepad-body');
@@ -8317,13 +8333,7 @@ const DIMAD_NOTEPAD = {
   createFromDash(prefix) {
     this._editSource = prefix === 'cs' ? 'cs' : prefix === 'dp' ? 'dp' : 'dash';
     if (this.dirty) this.save({ silent: true });
-    const notes = this.load();
-    const now = Date.now();
-    const note = { id: `note-${now}`, title: 'Untitled', body: '', createdAt: now, updatedAt: now, customTitle: false };
-    notes.unshift(note);
-    this.activeId = note.id;
-    this.dirty = false;
-    this.persist(notes);
+    this.beginDraft();
     this.renderDash();
     if (document.getElementById('notepad-list')) this.render();
     const bodyId = this._editSource === 'cs' ? 'cs-notepad-body' : this._editSource === 'dp' ? 'dp-notepad-body' : 'cc-notepad-body';
@@ -8352,13 +8362,7 @@ const DIMAD_NOTEPAD = {
   ensureActive() {
     const notes = this.load();
     if (this.activeId && notes.some((n) => n.id === this.activeId)) return this.activeId;
-    if (!notes.length) {
-      const now = Date.now();
-      const note = { id: `note-${now}`, title: 'Untitled', body: '', createdAt: now, updatedAt: now, customTitle: false };
-      this.persist([note]);
-      this.activeId = note.id;
-      return this.activeId;
-    }
+    if (!notes.length) return '';
     this.activeId = notes[0].id;
     return this.activeId;
   },
@@ -8374,10 +8378,19 @@ const DIMAD_NOTEPAD = {
         ? 'dp-notepad-status'
         : 'cc-notepad-status';
     const status = document.getElementById(statusId);
+    const body = String(this.editorEl()?.value || '').trim();
+    const active = this.load().find((note) => note.id === this.activeId);
+    const hasText = !!body || !!(active && active.customTitle && String(active.title || '').trim());
+    clearTimeout(this.autoTimer);
+    if (!hasText) {
+      if (status && (this._editSource === 'dash' || this._editSource === 'cs' || this._editSource === 'dp')) {
+        status.textContent = 'Start writing to save.';
+      }
+      return;
+    }
     if (status && (this._editSource === 'dash' || this._editSource === 'cs' || this._editSource === 'dp')) {
       status.textContent = 'Saving…';
     }
-    clearTimeout(this.autoTimer);
     this.autoTimer = setTimeout(() => this.save({ silent: true }), 700);
   },
 
@@ -8410,10 +8423,26 @@ const DIMAD_NOTEPAD = {
 
   save(opts = {}) {
     const source = this.editorEl();
-    this.ensureActive();
-    if (!source || !this.activeId) return;
+    if (!source) return;
     const body = source.value;
-    const notes = this.load().map((note) => {
+    let notes = this.load();
+    let active = notes.find((note) => note.id === this.activeId);
+    const customTitle = active && active.customTitle && String(active.title || '').trim();
+    if (!String(body || '').trim() && !customTitle) {
+      this.dirty = false;
+      ['cc-notepad-status', 'cs-notepad-status', 'dp-notepad-status'].forEach((id) => {
+        const status = document.getElementById(id);
+        if (status) status.textContent = 'Start writing to save.';
+      });
+      return;
+    }
+    if (!active) {
+      const now = Date.now();
+      active = { id: this.activeId || `note-${now}`, title: 'Untitled', body: '', createdAt: now, updatedAt: now, customTitle: false };
+      this.activeId = active.id;
+      notes.unshift(active);
+    }
+    notes = notes.map((note) => {
       if (note.id !== this.activeId) return note;
       const title = note.customTitle ? (note.title || this.titleFromBody(body)) : this.titleFromBody(body);
       return { ...note, title, body, updatedAt: Date.now() };
@@ -8677,7 +8706,7 @@ const DIMAD_NOTEPAD = {
       event.preventDefault();
       event.stopPropagation();
     }
-    this.ensureActive();
+    if (!this.ensureActive()) this.beginDraft();
     const notes = this.load();
     const active = notes.find((n) => n.id === this.activeId) || notes[0];
     if (!active) return;
@@ -9519,6 +9548,17 @@ const DIMDRIVE = {
     return /^file-[1-7]$/.test(String(file && file.id || ''));
   },
 
+  isEmptyUntitled(file) {
+    if (!file || file.trashed) return false;
+    if (file.type !== 'notepad' && file.folder !== 'f-notepad') return false;
+    if (!/^untitled\.txt$/i.test(String(file.name || ''))) return false;
+    const payload = file.payload || {};
+    if (String(payload.body || payload.text || '').trim()) return false;
+    if (payload.customTitle && String(payload.title || '').trim()) return false;
+    if (!payload.kind && (Number(file.sizeBytes) || 0) > 0) return false;
+    return true;
+  },
+
   isMockFolder(folder) {
     return ['f1', 'f2', 'f3', 'f4'].includes(String(folder && folder.id || ''));
   },
@@ -9553,6 +9593,9 @@ const DIMDRIVE = {
     if (file.type === 'notepad' && file.payload) {
       return String(file.payload.body || file.payload.text || file.payload.title || '').replace(/\s+/g, ' ').slice(0, 180);
     }
+    if ((file.type === 'journal' || file.type === 'dimadai') && file.payload) {
+      return String(file.payload.body || file.payload.bodyText || file.payload.title || '').replace(/\s+/g, ' ').slice(0, 180);
+    }
     if (file.payload && file.payload.text) return String(file.payload.text).slice(0, 180);
     return 'Stored in dimDrive on this device.';
   },
@@ -9573,7 +9616,7 @@ const DIMDRIVE = {
     const type = this.extType(file.name, file.mime, file.type);
     return {
       ...file,
-      type: file.type === 'sheet' || file.type === 'notepad' ? file.type : type,
+      type: ['sheet', 'notepad', 'writespace', 'journal', 'dimadai'].includes(file.type) ? file.type : type,
       size: file.size || this.formatBytes(file.sizeBytes || (file.payload && file.payload.text ? file.payload.text.length : 0)),
       sizeBytes: file.sizeBytes || 0,
       folder: file.folder || 'user',
@@ -9588,6 +9631,8 @@ const DIMDRIVE = {
   },
 
   workspace() {
+    this.migrateLibrary();
+    this.collapseDuplicateDocs();
     try {
       const raw = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
       let files = [];
@@ -9601,7 +9646,7 @@ const DIMDRIVE = {
         folders = raw.folders.filter((folder) => !this.isMockFolder(folder));
       }
       folders = folders.filter((folder) => {
-        if (folder.id === 'f-notepad') return files.some((file) => file.type === 'notepad' && !file.trashed);
+        if (this.isSystemFolder(folder.id)) return true;
         if (folder.id === 'f-sheets') return files.some((file) => !file.trashed && (file.type === 'sheet' || file.folder === 'f-sheets'));
         return true;
       });
@@ -9623,23 +9668,181 @@ const DIMDRIVE = {
     localStorage.setItem(this.storageKey, JSON.stringify({ files: this.load(), folders }));
   },
 
+  systemFolderDefs() {
+    return [
+      { id: 'f-writespace', name: 'WriteSpace', color: 'from-amber-500/20 to-amber-500/5', border: 'border-amber-500/30', locked: true },
+      { id: 'f-journals', name: 'Journals', color: 'from-rose-500/20 to-rose-500/5', border: 'border-rose-500/30', locked: true },
+      { id: 'f-notepad', name: 'dimPad', color: 'from-sky-500/20 to-sky-500/5', border: 'border-sky-500/30', locked: true },
+      { id: 'f-dimad-ai', name: 'Dimad AI', color: 'from-emerald-500/20 to-emerald-500/5', border: 'border-emerald-500/30', locked: true }
+    ];
+  },
+
   notepadFolder() {
-    return { id: 'f-notepad', name: 'Notepad', color: 'from-sky-500/20 to-sky-500/5', border: 'border-sky-500/30', locked: true };
+    return this.systemFolderDefs().find((folder) => folder.id === 'f-notepad');
+  },
+
+  isSystemFolder(id) {
+    return this.systemFolderDefs().some((folder) => folder.id === id);
   },
 
   isLockedFolder(id) {
-    return id === 'f-notepad';
+    return this.isSystemFolder(id);
+  },
+
+  systemFolderLabel(id) {
+    const folder = this.systemFolderDefs().find((row) => row.id === id);
+    return folder ? folder.name : 'This folder';
+  },
+
+  reservedFolderName(name) {
+    return /^(my drive|uploads|recent|starred|writespace|journals|dimpad|notepad|dimad ai|trash)$/i.test(String(name || '').trim());
   },
 
   visibleFolders() {
     return this.workspace().folders.filter((folder) => !this.isLockedFolder(folder.id) && !folder.locked);
   },
 
-  ensureNotepadFolder() {
+  ensureSystemFolder(id) {
+    const def = this.systemFolderDefs().find((folder) => folder.id === id);
+    if (!def) return id;
     const ws = this.workspace();
-    if (ws.folders.some((f) => f.id === 'f-notepad')) return 'f-notepad';
-    this.persistFolders(ws.folders.concat([this.notepadFolder()]));
-    return 'f-notepad';
+    if (ws.folders.some((folder) => folder.id === id)) return id;
+    this.persistFolders(ws.folders.concat([{ ...def }]));
+    return id;
+  },
+
+  ensureNotepadFolder() {
+    return this.ensureSystemFolder('f-notepad');
+  },
+
+  ensureWriteSpaceFolder() {
+    return this.ensureSystemFolder('f-writespace');
+  },
+
+  ensureJournalsFolder() {
+    return this.ensureSystemFolder('f-journals');
+  },
+
+  ensureDimadAiFolder() {
+    return this.ensureSystemFolder('f-dimad-ai');
+  },
+
+  cloudFolderName(id) {
+    const named = {
+      'f-notepad': 'dimPad',
+      'f-writespace': 'WriteSpace',
+      'f-journals': 'Journals',
+      'f-dimad-ai': 'Dimad AI',
+      'f-sheets': 'Sales Workbooks',
+      user: ''
+    };
+    if (Object.prototype.hasOwnProperty.call(named, id)) return named[id];
+    const folder = this.workspace().folders.find((row) => row.id === id);
+    return (folder && folder.name) || id || '';
+  },
+
+  folderIdFromPath(path) {
+    const name = String(path || '').trim();
+    const map = {
+      dimPad: 'f-notepad',
+      Notepad: 'f-notepad',
+      'f-notepad': 'f-notepad',
+      WriteSpace: 'f-writespace',
+      'f-writespace': 'f-writespace',
+      Journals: 'f-journals',
+      'f-journals': 'f-journals',
+      'Dimad AI': 'f-dimad-ai',
+      'f-dimad-ai': 'f-dimad-ai'
+    };
+    return map[name] || name || 'user';
+  },
+
+  docFileName(name) {
+    const base = String(name || 'Untitled').trim().replace(/\.(docx?|md|txt|html)$/i, '').trim() || 'Untitled';
+    const safe = base.replace(/[<>:"/\\|?*]+/g, '').replace(/\s+/g, ' ').slice(0, 80);
+    return `${safe || 'Untitled'}.doc`;
+  },
+
+  wordDocumentHtml(title, subtitle, body, bodyHtml) {
+    const esc = (value) => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const inner = bodyHtml
+      ? String(bodyHtml)
+      : String(body || '').split(/\n/).map((line) => `<p>${esc(line) || '&nbsp;'}</p>`).join('');
+    return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title || 'Document')}</title></head><body><h1>${esc(title || '')}</h1>${subtitle ? `<p><em>${esc(subtitle)}</em></p>` : ''}${inner}</body></html>`;
+  },
+
+  resolveWriteFolder(folderId) {
+    if (!folderId || folderId === 'f-documents' || folderId === 'user') return this.ensureWriteSpaceFolder();
+    if (this.isSystemFolder(folderId) && folderId !== 'f-writespace') return this.ensureWriteSpaceFolder();
+    return folderId;
+  },
+
+  migrateLibrary() {
+    if (this._migrated || this._migrating) return;
+    this._migrating = true;
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        this._migrated = true;
+        return;
+      }
+      let files = Array.isArray(raw.files) ? raw.files.slice() : [];
+      let folders = Array.isArray(raw.folders) ? raw.folders.slice() : [];
+      let changed = false;
+      this.systemFolderDefs().forEach((def) => {
+        const idx = folders.findIndex((folder) => folder.id === def.id);
+        if (idx < 0) {
+          folders.push({ ...def });
+          changed = true;
+          return;
+        }
+        if (folders[idx].name !== def.name || !folders[idx].locked) {
+          folders[idx] = { ...folders[idx], ...def, locked: true };
+          changed = true;
+        }
+      });
+      files = files.map((file) => {
+        if (!file || file.trashed) return file;
+        const journal = file.type === 'journal' || (file.payload && (file.payload.kind === 'dimad-journal' || file.payload.layoutStyle === 'journal'));
+        if (file.type === 'notepad' || file.folder === 'f-notepad') {
+          const name = /\.txt$/i.test(file.name || '') ? file.name : `${String(file.name || 'Untitled').replace(/\.[^.]+$/, '') || 'Untitled'}.txt`;
+          if (file.folder !== 'f-notepad' || file.type !== 'notepad' || name !== file.name) {
+            changed = true;
+            return { ...file, folder: 'f-notepad', type: 'notepad', name };
+          }
+          return file;
+        }
+        if (journal) {
+          const name = this.docFileName(file.name || (file.payload && file.payload.title) || 'Journal');
+          if (file.folder !== 'f-journals' || file.type !== 'journal' || name !== file.name) {
+            changed = true;
+            return { ...file, folder: 'f-journals', type: 'journal', name, category: 'Journals' };
+          }
+          return file;
+        }
+        if (file.type === 'writespace' && (!file.folder || file.folder === 'f-documents' || file.folder === 'user' || file.folder === 'f-writespace')) {
+          const name = this.docFileName(file.name || (file.payload && file.payload.title) || 'Untitled');
+          if (file.folder !== 'f-writespace' || name !== file.name) {
+            changed = true;
+            return { ...file, folder: 'f-writespace', name };
+          }
+        }
+        return file;
+      });
+      if (!files.some((file) => file && !file.trashed && file.folder === 'f-documents')) {
+        const next = folders.filter((folder) => folder.id !== 'f-documents');
+        if (next.length !== folders.length) {
+          folders = next;
+          changed = true;
+        }
+      }
+      if (changed) localStorage.setItem(this.storageKey, JSON.stringify({ files, folders }));
+      this._migrated = true;
+    } catch (err) {
+      this._migrated = true;
+    } finally {
+      this._migrating = false;
+    }
   },
 
   listNotepad() {
@@ -9662,6 +9865,7 @@ const DIMDRIVE = {
       if (file.type === 'notepad' && file.payload && file.payload.noteId) byNoteId.set(String(file.payload.noteId), file);
     });
     (notes || []).forEach((note) => {
+      if (typeof DIMAD_NOTEPAD !== 'undefined' && DIMAD_NOTEPAD.noteHasText && !DIMAD_NOTEPAD.noteHasText(note)) return;
       const existing = byNoteId.get(String(note.id)) || rows.find((f) => String(f.id) === String(note.driveFileId));
       const payload = {
         kind: 'dimad-note',
@@ -9739,7 +9943,7 @@ const DIMDRIVE = {
       }
       if (file.trashed || Number(file.cloudSyncedAt) === Number(file.updatedAt)) return;
       const body = String((file.payload && file.payload.body) || '');
-      this.scheduleMirror(file.id, file.folder || 'f-notepad', () => new File([body], file.name || 'note.txt', { type: 'text/plain' }), file.updatedAt);
+      this.scheduleMirror(file.id, this.cloudFolderName(file.folder || 'f-notepad'), () => new File([body], file.name || 'note.txt', { type: 'text/plain' }), file.updatedAt);
     });
     this.persist(rows);
     return notes;
@@ -9748,6 +9952,7 @@ const DIMDRIVE = {
   openInNotepad(id) {
     const file = this.get(id);
     if (!file || file.type !== 'notepad' || typeof DIMAD_NOTEPAD === 'undefined') return;
+    this.touchWorkedOn(id);
     DIMAD_NOTEPAD.openDriveFile(file);
     closeDimDriveNav();
     if (typeof switchTab === 'function') switchTab('dimad-notepad');
@@ -9837,32 +10042,22 @@ const DIMDRIVE = {
   },
 
   ensureDocumentsFolder() {
-    const ws = this.workspace();
-    if (ws.folders.some((folder) => folder.id === 'f-documents')) return 'f-documents';
-    const style = this.folderStyles[0];
-    this.persistFolders(ws.folders.concat([{
-      id: 'f-documents',
-      name: 'Documents',
-      color: style.color,
-      border: style.border
-    }]));
-    return 'f-documents';
+    return this.ensureWriteSpaceFolder();
   },
 
   writeSpaceFolders() {
-    this.ensureDocumentsFolder();
+    const writeSpace = this.systemFolderDefs().find((folder) => folder.id === 'f-writespace');
+    this.ensureWriteSpaceFolder();
     const folders = this.visibleFolders().slice();
-    if (!folders.some((folder) => folder.id === 'f-documents')) {
-      folders.unshift({ id: 'f-documents', name: 'Documents', color: 'from-amber-500/20 to-amber-500/5', border: 'border-amber-500/30' });
-    }
+    if (writeSpace && !folders.some((folder) => folder.id === 'f-writespace')) folders.unshift({ ...writeSpace });
     return folders;
   },
 
   upsertWriteSpace(draft) {
     const rows = this.load();
     const now = Date.now();
-    const name = (draft.name || draft.title || 'Untitled draft').trim();
-    const folder = draft.folder || this.ensureDocumentsFolder();
+    const name = this.docFileName(draft.name || draft.title || 'Untitled draft');
+    const folder = this.resolveWriteFolder(draft.folder);
     const payload = {
       title: draft.title || '',
       subtitle: draft.subtitle || '',
@@ -9878,27 +10073,31 @@ const DIMDRIVE = {
       slug: draft.slug || ''
     };
     const previewText = this.previewFromFile({ type: 'writespace', payload });
-    if (draft.id) {
-      const idx = rows.findIndex((f) => String(f.id) === String(draft.id));
-      if (idx >= 0) {
-        rows[idx] = {
-          ...rows[idx],
-          name,
-          payload,
-          previewText,
-          updatedAt: now,
-          type: 'writespace',
-          folder: draft.folder || rows[idx].folder || folder,
-          category: 'Documents',
-          starred: draft.starred != null ? !!draft.starred : !!rows[idx].starred
-        };
-        this.persist(rows);
-        this.scheduleMirror(rows[idx].id, rows[idx].folder || folder, () => new File([String(payload.bodyText || '')], name, { type: 'text/markdown' }), now);
-        return rows[idx];
-      }
+    let idx = draft.id ? rows.findIndex((f) => String(f.id) === String(draft.id)) : -1;
+    if (idx < 0) {
+      idx = rows.findIndex((f) => !f.trashed && f.type === 'writespace' && (f.folder || 'f-writespace') === folder && f.name === name);
+    }
+    if (idx >= 0) {
+      rows[idx] = {
+        ...rows[idx],
+        name,
+        payload,
+        previewText,
+        updatedAt: now,
+        type: 'writespace',
+        folder: this.resolveWriteFolder(draft.folder || rows[idx].folder || folder),
+        category: 'Documents',
+        starred: draft.starred != null ? !!draft.starred : !!rows[idx].starred
+      };
+      const collapsed = this.collapseSameDocument(rows);
+      this.persist(collapsed.files);
+      this.releaseDuplicateCloud(collapsed.drop, collapsed.files);
+      const saved = collapsed.files.find((file) => String(file.id) === String(rows[idx].id)) || rows[idx];
+      this.scheduleMirror(saved.id, this.cloudFolderName(saved.folder || folder), () => new File([this.wordDocumentHtml(payload.title, payload.subtitle, payload.bodyText, payload.bodyHtml)], name, { type: 'application/msword' }), now);
+      return saved;
     }
     const file = {
-      id: `drv_${now}`,
+      id: draft.id || `drv_${now}`,
       name,
       type: 'writespace',
       kind: 'WriteSpace',
@@ -9916,8 +10115,156 @@ const DIMDRIVE = {
       sizeBytes: (payload.bodyText || '').length
     };
     rows.unshift(file);
+    const collapsed = this.collapseSameDocument(rows);
+    this.persist(collapsed.files);
+    this.releaseDuplicateCloud(collapsed.drop, collapsed.files);
+    const saved = collapsed.files.find((row) => String(row.id) === String(file.id)) || file;
+    this.scheduleMirror(saved.id, this.cloudFolderName(folder), () => new File([this.wordDocumentHtml(payload.title, payload.subtitle, payload.bodyText, payload.bodyHtml)], name, { type: 'application/msword' }), now);
+    return saved;
+  },
+
+  syncJournal(entry, opts = {}) {
+    if (!entry || !entry.id) return null;
+    const title = String(entry.title || '').trim();
+    const body = String(entry.body || '');
+    if (!title && !body.trim()) return null;
+    const folder = this.ensureJournalsFolder();
+    const name = this.docFileName(title || (entry.date ? `Journal ${entry.date}` : 'Journal'));
+    const payload = {
+      kind: 'dimad-journal',
+      version: 1,
+      entryId: entry.id,
+      title: title || 'Untitled journal entry',
+      body,
+      date: entry.date || '',
+      journalFolder: entry.folderId || 'daily',
+      layoutStyle: 'journal'
+    };
+    const rows = this.load();
+    let idx = rows.findIndex((file) => (
+      (entry.driveFileId && String(file.id) === String(entry.driveFileId))
+      || String(file.id) === `drv_journal_${entry.id}`
+      || (file.payload && file.payload.entryId === entry.id)
+    ));
+    if (idx < 0) {
+      const named = rows.filter((file) => !file.trashed && file.type === 'journal' && file.folder === folder && file.name === name);
+      if (named.length === 1) idx = rows.indexOf(named[0]);
+    }
+    const now = entry.updatedAt || Date.now();
+    const sizeBytes = body.length;
+    const previewText = this.previewFromFile({ type: 'journal', payload });
+    let file;
+    if (idx >= 0) {
+      rows[idx] = {
+        ...rows[idx],
+        name,
+        type: 'journal',
+        kind: 'Journal',
+        payload,
+        previewText,
+        updatedAt: now,
+        folder,
+        category: 'Journals',
+        size: this.formatBytes(sizeBytes),
+        sizeBytes,
+        trashed: false,
+        starred: entry.starred != null ? !!entry.starred : !!rows[idx].starred
+      };
+      file = rows[idx];
+    } else {
+      file = {
+        id: `drv_journal_${entry.id}`,
+        name,
+        type: 'journal',
+        kind: 'Journal',
+        createdAt: now,
+        updatedAt: now,
+        payload,
+        folder,
+        category: 'Journals',
+        owner: 'You',
+        starred: !!entry.starred,
+        sharedWith: 'Private',
+        permission: 'Private',
+        previewText,
+        size: this.formatBytes(sizeBytes),
+        sizeBytes,
+        trashed: false
+      };
+      rows.unshift(file);
+    }
+    const collapsed = this.collapseSameDocument(rows);
+    this.persist(collapsed.files);
+    this.releaseDuplicateCloud(collapsed.drop, collapsed.files);
+    file = collapsed.files.find((row) => (
+      String(row.id) === String(file.id)
+      || (row.payload && row.payload.entryId === entry.id)
+    )) || file;
+    this.scheduleMirror(file.id, this.cloudFolderName(folder), () => new File([this.wordDocumentHtml(payload.title, '', payload.body)], name, { type: 'application/msword' }), now);
+    if (!opts.silent) {
+      const panel = document.getElementById('view-dimad-dimdrive');
+      if (panel && !panel.classList.contains('hidden')) {
+        try { this.render(); } catch (err) { /* drive tab not mounted */ }
+      }
+    }
+    return file;
+  },
+
+  upsertDimadAi(draft) {
+    const folder = this.ensureDimadAiFolder();
+    const rows = this.load();
+    const now = Date.now();
+    const name = this.docFileName(draft.name || draft.title || 'Dimad AI report');
+    const payload = {
+      kind: 'dimad-ai',
+      title: draft.title || name.replace(/\.doc$/i, ''),
+      bodyText: draft.bodyText || draft.body || '',
+      reportType: draft.reportType || 'report'
+    };
+    const previewText = this.previewFromFile({ type: 'dimadai', payload });
+    const sizeBytes = String(payload.bodyText || '').length;
+    if (draft.id) {
+      const idx = rows.findIndex((file) => String(file.id) === String(draft.id));
+      if (idx >= 0) {
+        rows[idx] = {
+          ...rows[idx],
+          name,
+          payload,
+          previewText,
+          updatedAt: now,
+          type: 'dimadai',
+          folder,
+          category: 'Dimad AI',
+          size: this.formatBytes(sizeBytes),
+          sizeBytes
+        };
+        this.persist(rows);
+        this.scheduleMirror(rows[idx].id, this.cloudFolderName(folder), () => new File([this.wordDocumentHtml(payload.title, '', payload.bodyText)], name, { type: 'application/msword' }), now);
+        return rows[idx];
+      }
+    }
+    const file = {
+      id: `drv_ai_${now}`,
+      name,
+      type: 'dimadai',
+      kind: 'Dimad AI',
+      createdAt: now,
+      updatedAt: now,
+      payload,
+      folder,
+      category: 'Dimad AI',
+      owner: 'You',
+      starred: false,
+      sharedWith: 'Private',
+      permission: 'Private',
+      previewText,
+      size: this.formatBytes(sizeBytes),
+      sizeBytes,
+      trashed: false
+    };
+    rows.unshift(file);
     this.persist(rows);
-    this.scheduleMirror(file.id, folder, () => new File([String(payload.bodyText || '')], name, { type: 'text/markdown' }), now);
+    this.scheduleMirror(file.id, this.cloudFolderName(folder), () => new File([this.wordDocumentHtml(payload.title, '', payload.bodyText)], name, { type: 'application/msword' }), now);
     return file;
   },
 
@@ -9990,12 +10337,158 @@ const DIMDRIVE = {
     }
   },
 
+  payloadWeight(file) {
+    const payload = (file && file.payload) || {};
+    return String(payload.bodyText || payload.body || payload.bodyHtml || payload.text || '').length;
+  },
+
+  collapseSameDocument(files) {
+    const drop = [];
+    const groups = new Map();
+    const passthrough = [];
+    (files || []).forEach((file) => {
+      if (!file || file.trashed || !['writespace', 'journal', 'dimadai'].includes(file.type)) {
+        passthrough.push(file);
+        return;
+      }
+      const entryId = file.type === 'journal' && file.payload && file.payload.entryId;
+      const key = entryId ? `journal:${entryId}` : String(file.name || file.id || '').toLowerCase();
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(file);
+    });
+    const kept = [];
+    groups.forEach((list) => {
+      list.sort((a, b) => this.payloadWeight(b) - this.payloadWeight(a) || ((Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0)) || (this.dateValue(b.updatedAt) - this.dateValue(a.updatedAt)));
+      const winner = { ...list[0] };
+      list.slice(1).forEach((twin) => {
+        if (!winner.storagePath && twin.storagePath) {
+          winner.storagePath = twin.storagePath;
+          winner.downloadURL = twin.downloadURL || winner.downloadURL;
+          winner.cloudId = twin.cloudId || twin.id;
+          winner.contentType = twin.contentType || winner.contentType;
+        }
+        const twinEntry = twin.payload && twin.payload.entryId;
+        if (twinEntry && !(winner.payload && winner.payload.entryId)) {
+          winner.payload = { ...(winner.payload || {}), ...twin.payload };
+          winner.type = 'journal';
+          winner.folder = 'f-journals';
+        }
+        if (this.payloadWeight(winner) < this.payloadWeight(twin)) {
+          winner.payload = twin.payload;
+          winner.previewText = twin.previewText || winner.previewText;
+        }
+        drop.push(twin);
+      });
+      kept.push(winner);
+    });
+    const solid = [];
+    const stubs = [];
+    kept.forEach((file) => {
+      if (this.payloadWeight(file) === 0 && file.storagePath) stubs.push(file);
+      else solid.push(file);
+    });
+    const stubGroups = new Map();
+    stubs.forEach((stub) => {
+      const key = String(stub.name || '').toLowerCase();
+      if (!stubGroups.has(key)) stubGroups.set(key, []);
+      stubGroups.get(key).push(stub);
+    });
+    stubGroups.forEach((list) => {
+      list.sort((a, b) => (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0) || (this.dateValue(b.updatedAt) - this.dateValue(a.updatedAt)));
+      const name = String(list[0].name || '').toLowerCase();
+      const matches = solid.filter((file) => String(file.name || '').toLowerCase() === name);
+      if (matches.length === 1) {
+        const target = matches[0];
+        if (!target.storagePath) {
+          target.storagePath = list[0].storagePath;
+          target.downloadURL = list[0].downloadURL;
+          target.cloudId = list[0].cloudId || list[0].id;
+          target.contentType = list[0].contentType;
+        }
+        list.forEach((stub) => drop.push(stub));
+        return;
+      }
+      if (matches.length > 1) {
+        list.forEach((stub) => drop.push(stub));
+        return;
+      }
+      solid.push(list[0]);
+      list.slice(1).forEach((stub) => drop.push(stub));
+    });
+    return { files: passthrough.concat(solid), drop };
+  },
+
+  releaseDuplicateCloud(drop, kept) {
+    const paths = new Set((kept || []).filter((file) => file && file.storagePath).map((file) => file.storagePath));
+    (drop || []).forEach((file) => {
+      if (file && file.storagePath && !paths.has(file.storagePath)) this.dropCloud(file);
+    });
+  },
+
+  collapseDuplicateDocs() {
+    if (this._collapsed || this._collapsing) return;
+    this._collapsing = true;
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
+      if (!raw || !Array.isArray(raw.files)) {
+        this._collapsed = true;
+        return;
+      }
+      const collapsed = this.collapseSameDocument(raw.files);
+      if (collapsed.files.length !== raw.files.length) {
+        localStorage.setItem(this.storageKey, JSON.stringify({ files: collapsed.files, folders: raw.folders || [] }));
+        this.releaseDuplicateCloud(collapsed.drop, collapsed.files);
+      }
+      this._collapsed = true;
+    } catch (err) {
+      this._collapsed = true;
+    } finally {
+      this._collapsing = false;
+    }
+  },
+
+  absorbCloudFile(kept, doc) {
+    const incoming = this.fromCloud(doc);
+    if (this.isEmptyUntitled(incoming)) return;
+    const samePath = kept.find((file) => file.storagePath && file.storagePath === doc.storagePath);
+    if (samePath) return;
+    const sameId = kept.find((file) => String(file.id) === String(doc.id) || String(file.cloudId) === String(doc.id));
+    if (sameId) {
+      if (!sameId.storagePath) {
+        sameId.storagePath = doc.storagePath;
+        sameId.downloadURL = doc.downloadURL;
+        sameId.cloudId = doc.id;
+        sameId.contentType = doc.contentType;
+      }
+      return;
+    }
+    if (['writespace', 'journal', 'dimadai'].includes(incoming.type)) {
+      const twins = kept.filter((file) => !file.trashed && ['writespace', 'journal', 'dimadai'].includes(file.type) && String(file.name || '').toLowerCase() === String(incoming.name || '').toLowerCase());
+      if (twins.length === 1) {
+        const twin = twins[0];
+        if (!twin.storagePath) {
+          twin.storagePath = doc.storagePath;
+          twin.downloadURL = doc.downloadURL;
+          twin.cloudId = doc.id;
+          twin.contentType = doc.contentType;
+        }
+        return;
+      }
+    }
+    kept.unshift(incoming);
+  },
+
   scheduleMirror(localId, folderPath, buildFile, stamp) {
     this.cloudTimers = this.cloudTimers || {};
     clearTimeout(this.cloudTimers[localId]);
     this.cloudTimers[localId] = setTimeout(() => {
       const file = buildFile();
       if (!file) return;
+      const existing = this.get(localId);
+      if (existing && existing.storagePath) {
+        file.dimadStoragePath = existing.storagePath;
+        file.dimadCloudId = existing.cloudId || '';
+      }
       void this.pushCloud(file, folderPath).then(async (cloud) => {
         if (!cloud) return;
         const rows = this.load();
@@ -10013,20 +10506,27 @@ const DIMDRIVE = {
           sizeBytes: cloud.size,
           size: this.formatBytes(cloud.size)
         };
-        this.persist(rows);
+        const collapsed = this.collapseSameDocument(rows);
+        this.persist(collapsed.files);
+        this.releaseDuplicateCloud(collapsed.drop, collapsed.files);
         if (document.getElementById('view-dimad-dimdrive') && !document.getElementById('view-dimad-dimdrive').classList.contains('hidden')) this.render();
       });
     }, 800);
   },
 
   fromCloud(doc) {
-    const type = this.extType(doc.name, doc.contentType, 'file');
+    const folder = this.folderIdFromPath(doc.folderPath);
+    let type = this.extType(doc.name, doc.contentType, 'file');
+    if (folder === 'f-writespace') type = 'writespace';
+    else if (folder === 'f-journals') type = 'journal';
+    else if (folder === 'f-notepad') type = 'notepad';
+    else if (folder === 'f-dimad-ai') type = 'dimadai';
     return this.normalizeUser({
       id: doc.id,
       name: doc.name,
       type,
       sizeBytes: doc.size,
-      folder: doc.folderPath || 'user',
+      folder,
       category: 'Documents',
       updatedAt: doc.createdAt,
       createdAt: doc.createdAt,
@@ -10043,9 +10543,10 @@ const DIMDRIVE = {
   ensureCloudFolders(paths) {
     const ws = this.workspace();
     let folders = ws.folders.slice();
+    const reserved = new Set(['dimPad', 'Notepad', 'WriteSpace', 'Journals', 'Dimad AI', 'f-notepad', 'f-writespace', 'f-journals', 'f-dimad-ai', 'user']);
     (paths || []).forEach((path) => {
       const name = String(path || '').trim();
-      if (!name || folders.some((folder) => folder.id === name || folder.name === name)) return;
+      if (!name || reserved.has(name) || this.folderIdFromPath(name) !== name || folders.some((folder) => folder.id === name || folder.name === name)) return;
       const style = this.folderStyles[folders.length % this.folderStyles.length];
       folders.push({ id: name, name, color: style.color, border: style.border });
     });
@@ -10073,11 +10574,14 @@ const DIMDRIVE = {
       this.ensureCloudFolders(remote.map((file) => file.folderPath));
       const remotePaths = new Set(remote.map((file) => file.storagePath));
       const kept = this.load().filter((file) => !file.storagePath || file.trashed || remotePaths.has(file.storagePath));
-      remote.forEach((doc) => {
-        if (!kept.some((file) => file.storagePath === doc.storagePath)) kept.unshift(this.fromCloud(doc));
-      });
-      this.persist(kept);
-      const visibleBytes = kept.filter((file) => !file.trashed).reduce((sum, file) => sum + (Number(file.sizeBytes) || 0), 0);
+      remote.forEach((doc) => this.absorbCloudFile(kept, doc));
+      const collapsed = this.collapseSameDocument(kept);
+      const emptied = collapsed.files.filter((file) => this.isEmptyUntitled(file));
+      const keptFiles = collapsed.files.filter((file) => !this.isEmptyUntitled(file));
+      this.releaseDuplicateCloud(collapsed.drop, keptFiles);
+      emptied.forEach((file) => this.dropCloud(file));
+      this.persist(keptFiles);
+      const visibleBytes = collapsed.files.filter((file) => !file.trashed).reduce((sum, file) => sum + (Number(file.sizeBytes) || 0), 0);
       finish(visibleBytes);
     } catch (err) {
       console.error(err);
@@ -10114,6 +10618,7 @@ const DIMDRIVE = {
         previewText: 'Stored in dimDrive.',
         size: this.formatBytes(file.size),
         sizeBytes: file.size,
+        source: 'upload',
         trashed: false
       });
     }
@@ -10169,6 +10674,7 @@ const DIMDRIVE = {
           previewText: type === 'sheet' ? this.previewFromFile({ type, name: file.name, payload }) : 'Uploaded to dimDrive on this device.',
           size: this.formatBytes(file.size),
           sizeBytes: file.size,
+          source: 'upload',
           trashed: false
         });
       };
@@ -10257,10 +10763,11 @@ const DIMDRIVE = {
       link.click();
       return;
     }
-    if (file.type === 'writespace') {
-      const body = `# ${(file.payload && file.payload.title) || file.name}\n\n${(file.payload && file.payload.subtitle) || ''}\n\n${(file.payload && file.payload.bodyText) || ''}`;
-      blob = new Blob([body], { type: 'text/markdown' });
-      if (!/\.md$/i.test(filename)) filename += '.md';
+    if (file.type === 'writespace' || file.type === 'journal' || file.type === 'dimadai') {
+      const payload = file.payload || {};
+      const html = this.wordDocumentHtml(payload.title || file.name, payload.subtitle || '', payload.bodyText || payload.body || '', payload.bodyHtml || '');
+      blob = new Blob([html], { type: 'application/msword' });
+      filename = this.docFileName(filename);
     } else if (file.type === 'sheet') {
       const book = (file.payload && file.payload.workbook) || {};
       blob = new Blob([JSON.stringify({ kind: 'dimad-sheet', version: 1, name: file.name, ...book }, null, 2)], { type: 'application/json' });
@@ -10289,8 +10796,31 @@ const DIMDRIVE = {
   openInWriteSpace(id) {
     const file = this.get(id);
     if (!file || file.type !== 'writespace' || typeof WRITESPACE === 'undefined') return;
+    this.touchWorkedOn(id);
     WRITESPACE.loadDriveFile(file);
     openCreatorWriteSpace();
+  },
+
+  openInJournal(id) {
+    const file = this.get(id);
+    if (!file || typeof WRITESPACE === 'undefined' || !WRITESPACE.openJournalFile) return;
+    this.touchWorkedOn(id);
+    WRITESPACE.openJournalFile(file);
+  },
+
+  touchWorkedOn(id) {
+    const rows = this.load();
+    const idx = rows.findIndex((file) => String(file.id) === String(id));
+    if (idx < 0) return;
+    rows[idx] = { ...rows[idx], updatedAt: Date.now() };
+    this.persist(rows);
+  },
+
+  backfillJournals() {
+    if (this._journalsBackfilled || typeof WRITESPACE === 'undefined' || !WRITESPACE.loadJournal) return;
+    this._journalsBackfilled = true;
+    const data = WRITESPACE.loadJournal();
+    (data.entries || []).forEach((entry) => this.syncJournal(entry, { silent: true }));
   },
 
   toast(message) {
@@ -10408,9 +10938,15 @@ const DIMDRIVE = {
   },
 
   openFolder(id) {
-    if (this.isLockedFolder(id) || id === 'f-notepad') {
+    const systemTab = {
+      'f-writespace': 'writespace',
+      'f-journals': 'journals',
+      'f-notepad': 'notepad',
+      'f-dimad-ai': 'dimadai'
+    }[id];
+    if (systemTab || this.isLockedFolder(id)) {
       this.closeFolderCtx();
-      this.setTab('notepad');
+      this.setTab(systemTab || 'drive');
       return;
     }
     this.folderId = id;
@@ -10435,10 +10971,16 @@ const DIMDRIVE = {
   },
 
   commitNewFolder() {
+    if (!this.composingFolder) return;
     const input = document.getElementById('dimdrive-folder-new');
     const name = (input && input.value ? input.value : '').trim();
     this.composingFolder = false;
     if (!name) {
+      this.render();
+      return;
+    }
+    if (this.reservedFolderName(name)) {
+      this.toast('That name is reserved for a system folder.');
       this.render();
       return;
     }
@@ -10455,7 +10997,7 @@ const DIMDRIVE = {
 
   startRenameFolder(id) {
     if (this.isLockedFolder(id)) {
-      this.toast('Notepad is a system tab and cannot be renamed.');
+      this.toast(`${this.systemFolderLabel(id)} is a system folder and cannot be renamed.`);
       return;
     }
     this.renamingFolderId = id;
@@ -10469,6 +11011,7 @@ const DIMDRIVE = {
   },
 
   commitRenameFolder() {
+    if (!this.renamingFolderId) return;
     const id = this.renamingFolderId;
     const input = document.getElementById('dimdrive-folder-rename');
     this.renamingFolderId = null;
@@ -10478,6 +11021,11 @@ const DIMDRIVE = {
     }
     const name = input.value.trim();
     if (!name) {
+      this.render();
+      return;
+    }
+    if (this.reservedFolderName(name)) {
+      this.toast('That name is reserved for a system folder.');
       this.render();
       return;
     }
@@ -10500,7 +11048,7 @@ const DIMDRIVE = {
 
   deleteFolder(id) {
     if (!id || id === 'user' || this.isLockedFolder(id)) {
-      if (this.isLockedFolder(id)) this.toast('Notepad is a system tab and cannot be deleted.');
+      if (this.isLockedFolder(id)) this.toast(`${this.systemFolderLabel(id)} is a system folder and cannot be deleted.`);
       return;
     }
     const folders = this.workspace().folders.filter((f) => f.id !== id);
@@ -10586,7 +11134,9 @@ const DIMDRIVE = {
     if (type === 'png' || type === 'jpg' || type === 'jpeg' || type === 'gif' || type === 'webp') return '<i class="fa-solid fa-file-image text-brand-accent"></i>';
     if (type === 'csv') return '<i class="fa-solid fa-file-csv text-amber-500"></i>';
     if (type === 'sheet') return '<i class="fa-solid fa-file-excel text-brand-gold"></i>';
-    if (type === 'writespace') return '<i class="fa-solid fa-feather text-amber-400"></i>';
+    if (type === 'writespace' || type === 'doc') return '<i class="fa-solid fa-file-word text-amber-400"></i>';
+    if (type === 'journal') return '<i class="fa-solid fa-book text-rose-300"></i>';
+    if (type === 'dimadai') return '<i class="fa-solid fa-wand-magic-sparkles text-emerald-300"></i>';
     if (type === 'notepad') return '<i class="fa-solid fa-note-sticky text-sky-400"></i>';
     return '<i class="fa-solid fa-file-lines text-slate-400"></i>';
   },
@@ -10597,6 +11147,14 @@ const DIMDRIVE = {
     return Number.isNaN(t) ? 0 : t;
   },
 
+  isUploadFile(file) {
+    if (!file) return false;
+    if (file.source === 'upload' || file.uploaded) return true;
+    if (['notepad', 'writespace', 'journal', 'sheet', 'dimadai'].includes(file.type)) return false;
+    if (this.isSystemFolder(file.folder) || file.folder === 'f-sheets' || file.folder === 'f-documents') return false;
+    return file.folder === 'user' || /^drv_\d+_[a-z0-9]+$/i.test(String(file.id || ''));
+  },
+
   filteredFiles() {
     if (this.fetchState === 'loading') return [];
     const q = this.query.trim().toLowerCase();
@@ -10605,10 +11163,11 @@ const DIMDRIVE = {
       if (f.trashed) return false;
       if (this.tab === 'starred' && !f.starred) return false;
       if (this.tab === 'notepad' && !(f.folder === 'f-notepad' || f.type === 'notepad')) return false;
-      if (this.tab === 'uploads' && !(f.folder === 'user' || String(f.id).startsWith('drv_'))) return false;
-      if (this.tab === 'recent') return true;
-      if (this.tab === 'drive' && !this.folderId && (f.folder === 'f-notepad' || f.type === 'notepad')) return false;
-      if (this.folderId && f.folder !== this.folderId) return false;
+      if (this.tab === 'writespace' && f.folder !== 'f-writespace') return false;
+      if (this.tab === 'journals' && !(f.folder === 'f-journals' || f.type === 'journal')) return false;
+      if (this.tab === 'dimadai' && !(f.folder === 'f-dimad-ai' || f.type === 'dimadai')) return false;
+      if (this.tab === 'uploads' && !this.isUploadFile(f)) return false;
+      if (this.tab === 'drive' && this.folderId && f.folder !== this.folderId) return false;
       if (q) {
         return f.name.toLowerCase().includes(q) || String(f.category || '').toLowerCase().includes(q) || String(f.owner || '').toLowerCase().includes(q);
       }
@@ -10616,6 +11175,10 @@ const DIMDRIVE = {
     }).sort((a, b) => {
       if (this.tab === 'recent' || this.sortBy === 'date') return this.dateValue(b.updatedAt) - this.dateValue(a.updatedAt);
       if (this.sortBy === 'size') return (b.sizeBytes || 0) - (a.sizeBytes || 0);
+      if (this.sortBy === 'type') {
+        const byType = String(a.type || '').localeCompare(String(b.type || ''));
+        return byType || String(a.name).localeCompare(String(b.name));
+      }
       return String(a.name).localeCompare(String(b.name));
     });
   },
@@ -10629,19 +11192,25 @@ const DIMDRIVE = {
       { id: 'uploads', label: 'Uploads', icon: 'fa-cloud-arrow-up' },
       { id: 'recent', label: 'Recent', icon: 'fa-clock' },
       { id: 'starred', label: 'Starred', icon: 'fa-star' },
-      { id: 'notepad', label: 'Notepad', icon: 'fa-note-sticky' },
+      { id: 'writespace', label: 'WriteSpace', icon: 'fa-file-word' },
+      { id: 'journals', label: 'Journals', icon: 'fa-book' },
+      { id: 'notepad', label: 'dimPad', icon: 'fa-note-sticky' },
+      { id: 'dimadai', label: 'Dimad AI', icon: 'fa-wand-magic-sparkles' },
       { id: 'trash', label: 'Trash', icon: 'fa-trash-can' }
     ];
+    const counts = {
+      starred: files.filter((f) => f.starred && !f.trashed).length,
+      writespace: files.filter((f) => !f.trashed && f.folder === 'f-writespace').length,
+      journals: files.filter((f) => !f.trashed && (f.folder === 'f-journals' || f.type === 'journal')).length,
+      notepad: files.filter((f) => !f.trashed && (f.folder === 'f-notepad' || f.type === 'notepad')).length,
+      dimadai: files.filter((f) => !f.trashed && (f.folder === 'f-dimad-ai' || f.type === 'dimadai')).length
+    };
     nav.innerHTML = items.map((item) => {
       const on = this.tab === item.id;
-      const count = item.id === 'starred'
-        ? files.filter((f) => f.starred && !f.trashed).length
-        : item.id === 'notepad'
-          ? files.filter((f) => !f.trashed && (f.folder === 'f-notepad' || f.type === 'notepad')).length
-          : null;
+      const count = Object.prototype.hasOwnProperty.call(counts, item.id) ? counts[item.id] : null;
       return `<button type="button" onclick="DIMDRIVE.setTab('${item.id}')" class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[10px] font-semibold transition ${on ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'}">
         <span class="flex items-center gap-2"><i class="fa-solid ${item.icon} w-3.5 text-center text-[10px] ${on ? 'text-amber-500' : 'text-slate-400'}"></i>${item.label}</span>
-        ${count != null ? `<span class="text-[8px] bg-slate-950 px-1 py-0.5 rounded text-amber-400 border border-slate-800 font-mono">${count}</span>` : ''}
+        ${count ? `<span class="text-[8px] bg-slate-950 px-1 py-0.5 rounded text-amber-400 border border-slate-800 font-mono">${count}</span>` : ''}
       </button>`;
     }).join('');
   },
@@ -10674,9 +11243,6 @@ const DIMDRIVE = {
     if (this.fetchState === 'loading' || this.tab !== 'drive' || this.query || this.category !== 'All' || this.folderId) return '';
     const files = this.load().filter((f) => !f.trashed);
     const folders = this.visibleFolders().slice();
-    if (files.some((f) => f.folder === 'user')) {
-      folders.push({ id: 'user', name: '✍️ WriteSpace & Uploads', color: 'from-amber-500/20 to-amber-500/5', border: 'border-amber-500/30' });
-    }
     if (!folders.length) return '';
     return `<div class="space-y-1.5">
       <h3 class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Folders (${folders.length})</h3>
@@ -10792,13 +11358,21 @@ const DIMDRIVE = {
       return;
     }
     panel.classList.remove('hidden');
-    const canOpen = selected.type === 'writespace' || selected.type === 'sheet' || selected.type === 'notepad';
-    const openLabel = selected.type === 'sheet' ? 'Open in Revenue' : selected.type === 'notepad' ? 'Open in dimPad' : 'Open in WriteSpace';
+    const canOpen = selected.type === 'writespace' || selected.type === 'sheet' || selected.type === 'notepad' || selected.type === 'journal';
+    const openLabel = selected.type === 'sheet'
+      ? 'Open in Revenue'
+      : selected.type === 'notepad'
+        ? 'Open in dimPad'
+        : selected.type === 'journal'
+          ? 'Open in Journal'
+          : 'Open in WriteSpace';
     const openFn = selected.type === 'sheet'
       ? `DIMDRIVE.openInSheet('${selected.id}')`
       : selected.type === 'notepad'
         ? `DIMDRIVE.openInNotepad('${selected.id}')`
-        : `DIMDRIVE.openInWriteSpace('${selected.id}')`;
+        : selected.type === 'journal'
+          ? `DIMDRIVE.openInJournal('${selected.id}')`
+          : `DIMDRIVE.openInWriteSpace('${selected.id}')`;
     panel.innerHTML = `
       <div class="space-y-3">
         <div class="flex items-center justify-between pb-2 border-b border-slate-800">
@@ -10838,6 +11412,7 @@ const DIMDRIVE = {
   render() {
     const view = document.getElementById('view-dimad-dimdrive');
     if (!view) return;
+    this.backfillJournals();
     this.bindUi();
     const searchClear = document.getElementById('dimdrive-search-clear');
     if (searchClear) searchClear.classList.toggle('hidden', !this.query);
@@ -10853,7 +11428,7 @@ const DIMDRIVE = {
         const folder = this.workspace().folders.concat([{ id: 'user', name: 'WriteSpace & Uploads' }]).find((f) => f.id === this.folderId);
         title.innerHTML = `<button type="button" onclick="DIMDRIVE.folderId=null; DIMDRIVE.render();" class="text-slate-400 hover:text-amber-400 mr-1"><i class="fa-solid fa-arrow-left"></i></button> ${this.escape(folder ? folder.name : 'Folder')}`;
       } else {
-        const labels = { drive: 'My Drive', uploads: 'Uploads', recent: 'Recent', starred: 'Starred', notepad: 'Notepad', trash: 'Trash' };
+        const labels = { drive: 'My Drive', uploads: 'Uploads', recent: 'Recent', starred: 'Starred', writespace: 'WriteSpace', journals: 'Journals', notepad: 'dimPad', dimadai: 'Dimad AI', trash: 'Trash' };
         title.textContent = labels[this.tab] || this.tab;
       }
     }
@@ -10863,7 +11438,11 @@ const DIMDRIVE = {
       chip.textContent = `Filter: ${this.category}`;
     }
     const sort = document.getElementById('dimdrive-sort');
-    if (sort) sort.value = this.sortBy;
+    if (sort) {
+      sort.value = this.tab === 'recent' ? 'date' : this.sortBy;
+      sort.disabled = this.tab === 'recent';
+      sort.title = this.tab === 'recent' ? 'Recent stays in the order you last worked on each file' : 'Sort files';
+    }
     const gridBtn = document.getElementById('dimdrive-view-grid');
     const listBtn = document.getElementById('dimdrive-view-list');
     if (gridBtn) gridBtn.className = `px-2.5 py-1 rounded-full transition ${this.viewMode === 'grid' ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}`;
@@ -10937,7 +11516,7 @@ const WRITESPACE = {
     fullscreen: false,
     currentFileId: '',
     fileName: '',
-    currentFolderId: 'f-documents',
+    currentFolderId: 'f-writespace',
     pageOrientation: 'portrait',
     margins: 'normal',
     lineSpacing: 1.15,
@@ -10951,8 +11530,8 @@ const WRITESPACE = {
   },
 
   _pendingExport: false,
-  _saveFolderId: 'f-documents',
-  _openFolderId: 'f-documents',
+  _saveFolderId: 'f-writespace',
+  _openFolderId: 'f-writespace',
   _wordPageHeight: 1056,
   _wordPageWidth: 816,
   PAGE_CONTENT_HEIGHT: 900,
@@ -10960,7 +11539,9 @@ const WRITESPACE = {
   load() {
     try {
       const saved = JSON.parse(localStorage.getItem(this.storageKey) || '{}');
-      return this.normalizeCustomTones({ ...this.defaults, ...saved });
+      const state = this.normalizeCustomTones({ ...this.defaults, ...saved });
+      if (!state.currentFolderId || state.currentFolderId === 'f-documents') state.currentFolderId = 'f-writespace';
+      return state;
     } catch (err) {
       return this.normalizeCustomTones({ ...this.defaults });
     }
@@ -11295,8 +11876,52 @@ const WRITESPACE = {
     if (journalTitle) journalTitle.value = entry.title;
     entry.updatedAt = Date.now();
     this.persistJournal(j);
+    this.scheduleJournalBackup(entry.id);
     this.renderJournalList();
     this.syncDocTitleDisplay();
+  },
+
+  autosaveEvery: 60000,
+
+  bindAutosaveFlush() {
+    if (this._autosaveBound) return;
+    this._autosaveBound = true;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this.flushJournalBackup();
+        this.flushDriveBackup();
+      }
+    });
+  },
+
+  scheduleJournalBackup(entryId) {
+    const pending = (this.loadJournal().entries || []).find((row) => row.id === entryId);
+    if (!pending || (!(pending.title || '').trim() && !(pending.body || '').trim())) return;
+    this.bindAutosaveFlush();
+    if (this._journalPendingId && this._journalPendingId !== entryId) this.flushJournalBackup();
+    this._journalPendingId = entryId;
+    this._journalDirty = true;
+    if (this._journalTimer) return;
+    const wait = pending && pending.driveFileId ? this.autosaveEvery : 0;
+    this._journalTimer = setTimeout(() => this.flushJournalBackup(), wait);
+  },
+
+  flushJournalBackup() {
+    clearTimeout(this._journalTimer);
+    this._journalTimer = null;
+    const entryId = this._journalPendingId;
+    if (!this._journalDirty || !entryId) return;
+    this._journalDirty = false;
+    const data = this.loadJournal();
+    const entry = (data.entries || []).find((row) => row.id === entryId);
+    if (!entry || typeof DIMDRIVE === 'undefined' || !DIMDRIVE.syncJournal) return;
+    if (!(entry.title || '').trim() && !(entry.body || '').trim()) return;
+    const file = DIMDRIVE.syncJournal(entry, { silent: true });
+    if (file && entry.driveFileId !== file.id) {
+      entry.driveFileId = file.id;
+      this.persistJournal(data);
+    }
+    if (this._journalDirty) this.scheduleJournalBackup(entryId);
   },
 
   openJournalEntry(id) {
@@ -11314,6 +11939,18 @@ const WRITESPACE = {
   newJournalEntry() {
     this.saveCurrentJournalEntry();
     const j = this.loadJournal();
+    const blank = (row) => !String(row.title || '').trim() && !String(row.body || '').trim();
+    const current = (j.entries || []).find((row) => row.id === j.currentId);
+    const reusable = (current && blank(current) && current) || (j.entries || []).find(blank);
+    if (reusable) {
+      j.currentId = reusable.id;
+      this.persistJournal(j);
+      this.applyJournalToDom();
+      this.renderJournalNav();
+      const body = document.getElementById('ws-body');
+      if (body) body.focus();
+      return;
+    }
     const entry = {
       id: `j-${Date.now()}`,
       date: this.todayStamp(),
@@ -11742,8 +12379,76 @@ const WRITESPACE = {
     s.bodyText = this.getBodyText();
     s.bodyHtml = this.isRichBody() ? this.getBodyHtml() : '';
     this.persist(s);
+    this.scheduleDriveBackup();
     this.syncMetrics();
     this.syncLayout();
+  },
+
+  scheduleDriveBackup() {
+    const s = this.state();
+    if (s.layoutStyle === 'journal' || this._inJournal) return;
+    if (this.isSampleDraft(s)) return;
+    if (!String(s.title || '').trim() && !String(s.bodyText || '').trim() && !String(s.subtitle || '').trim()) return;
+    this.bindAutosaveFlush();
+    this._driveDirty = true;
+    if (this._driveTimer) return;
+    const wait = s.currentFileId ? this.autosaveEvery : 0;
+    this._driveTimer = setTimeout(() => this.flushDriveBackup(), wait);
+  },
+
+  isSampleDraft(state) {
+    const title = String((state && state.title) || '').trim();
+    const body = String((state && state.bodyText) || '').replace(/\s+/g, ' ').trim();
+    const sampleTitle = String(this.defaults.title || '').trim();
+    const sampleBody = String(this.defaults.bodyText || '').replace(/\s+/g, ' ').trim();
+    if (!sampleTitle || title !== sampleTitle || !sampleBody) return false;
+    return body === sampleBody || body.startsWith(sampleBody.slice(0, 120));
+  },
+
+  flushDriveBackup() {
+    clearTimeout(this._driveTimer);
+    this._driveTimer = null;
+    if (!this._driveDirty) return;
+    const s = this.state();
+    if (s.layoutStyle === 'journal' || this._inJournal) {
+      this._driveDirty = false;
+      return;
+    }
+    if (this.isSampleDraft(s)) {
+      this._driveDirty = false;
+      return;
+    }
+    if (!String(s.title || '').trim() && !String(s.bodyText || '').trim() && !String(s.subtitle || '').trim()) {
+      this._driveDirty = false;
+      return;
+    }
+    if (typeof DIMDRIVE === 'undefined' || !DIMDRIVE.upsertWriteSpace) return;
+    this._driveDirty = false;
+    if (!s.currentFileId) s.currentFileId = `drv_ws_${Date.now()}`;
+    const file = DIMDRIVE.upsertWriteSpace({
+      id: s.currentFileId,
+      name: (s.fileName || s.title || 'Untitled draft').trim(),
+      title: s.title,
+      subtitle: s.subtitle,
+      bodyText: s.bodyText,
+      bodyHtml: s.bodyHtml || '',
+      layoutStyle: s.layoutStyle,
+      fontFamily: s.fontFamily,
+      fontSize: s.fontSize,
+      coverImage: s.coverImage,
+      focusKeyword: s.focusKeyword,
+      metaTitle: s.metaTitle,
+      metaDescription: s.metaDescription,
+      slug: s.slug,
+      folder: s.currentFolderId
+    });
+    if (file) {
+      s.currentFileId = file.id;
+      s.fileName = file.name;
+      s.currentFolderId = file.folder || s.currentFolderId;
+      this.persist(s);
+    }
+    if (this._driveDirty) this.scheduleDriveBackup();
   },
 
   wordCount() {
@@ -12376,12 +13081,8 @@ const WRITESPACE = {
   fileDisplayName() {
     const s = this.state();
     const fromState = (s.fileName || '').trim();
-    if (fromState) return fromState;
-    if (s.currentFileId) {
-      const file = DIMDRIVE.get(s.currentFileId);
-      if (file && (file.name || '').trim()) return file.name.trim();
-    }
-    return 'Untitled draft';
+    const raw = fromState || (s.currentFileId && DIMDRIVE.get(s.currentFileId) && (DIMDRIVE.get(s.currentFileId).name || '').trim()) || 'Untitled draft';
+    return String(raw).replace(/\.docx?$/i, '') || 'Untitled draft';
   },
 
   syncDocTitleDisplay() {
@@ -12444,13 +13145,12 @@ const WRITESPACE = {
       this.saveCurrentJournalEntry();
     } else {
       const s = this.state();
-      s.fileName = next || 'Untitled draft';
+      if (next) s.title = next;
+      s.fileName = next || s.fileName || '';
+      const titleEl = document.getElementById('ws-title');
+      if (titleEl && next) titleEl.value = next;
       this.persist(s);
-      if (s.currentFileId) {
-        const draft = this.draftSnapshot();
-        draft.name = s.fileName;
-        DIMDRIVE.upsertWriteSpace(draft);
-      }
+      this.scheduleDriveBackup();
     }
     input.classList.add('hidden');
     if (display) display.classList.remove('hidden');
@@ -12491,6 +13191,7 @@ const WRITESPACE = {
     const layoutEl = document.getElementById('ws-layout');
     if (s.layoutStyle === 'journal') {
       this.saveCurrentJournalEntry();
+      this.flushJournalBackup();
       this._inJournal = false;
       s.layoutStyle = s.prevLayout && s.prevLayout !== 'journal' ? s.prevLayout : 'substack';
       if (layoutEl) layoutEl.value = s.layoutStyle;
@@ -12507,6 +13208,7 @@ const WRITESPACE = {
       this.syncDocTitleDisplay();
       return;
     }
+    this.flushDriveBackup();
     this._inJournal = false;
     this.saveFromDom();
     s.prevLayout = layoutEl ? layoutEl.value : (s.layoutStyle || 'substack');
@@ -13016,9 +13718,11 @@ const WRITESPACE = {
   },
 
   folderLabel(folderId) {
-    const id = folderId || DIMDRIVE.ensureDocumentsFolder();
+    const id = folderId || DIMDRIVE.ensureWriteSpaceFolder();
+    const system = DIMDRIVE.systemFolderDefs().find((row) => row.id === id);
+    if (system) return system.name;
     const folder = DIMDRIVE.writeSpaceFolders().find((row) => row.id === id);
-    return (folder && folder.name) || (id === 'f-documents' || id === 'user' ? 'Documents' : id);
+    return (folder && folder.name) || (id === 'f-writespace' ? 'WriteSpace' : id);
   },
 
   filesInFolder(folderId) {
@@ -13048,6 +13752,7 @@ const WRITESPACE = {
   },
 
   newDocument() {
+    this.flushDriveBackup();
     const s = this.state();
     const dirty = !!(s.currentFileId || (s.title || '').trim() || (s.bodyText || '').trim() || (s.subtitle || '').trim());
     if (dirty && !window.confirm('Start a new document? Unsaved changes stay only if you Save first.')) return;
@@ -13128,22 +13833,24 @@ const WRITESPACE = {
     let draft;
     if (s.layoutStyle === 'journal' || this._inJournal) {
       this.saveCurrentJournalEntry();
-      const j = this.ensureJournalEntry();
+      const j = this.loadJournal();
       const entry = j.entries.find((e) => e.id === j.currentId) || {};
-      const title = (entry.title || document.getElementById('ws-journal-title')?.value || '').trim() || 'Untitled journal entry';
-      draft = {
-        id: s.currentFileId || '',
-        name: title,
-        title,
-        subtitle: '',
-        bodyText: entry.body || this.getBodyText() || '',
-        bodyHtml: this.isRichBody() ? this.getBodyHtml() : '',
-        layoutStyle: 'substack',
-        fontFamily: s.fontFamily,
-        fontSize: s.fontSize,
-        folder: s.currentFolderId || this._saveFolderId || DIMDRIVE.ensureDocumentsFolder(),
-        starred: true
-      };
+      entry.starred = true;
+      const file = DIMDRIVE.syncJournal(entry);
+      if (file) {
+        entry.driveFileId = file.id;
+        this.persistJournal(j);
+        s.currentFileId = file.id;
+        s.currentFolderId = file.folder || DIMDRIVE.ensureJournalsFolder();
+        this.persist(s);
+      }
+      this.syncStarButton();
+      this.syncDocTitleDisplay();
+      if (typeof DIMDRIVE !== 'undefined' && DIMDRIVE.render) {
+        try { DIMDRIVE.render(); } catch (_) { /* ignore */ }
+      }
+      this.flashBanner(file ? `Saved “${file.name}” to Starred in dimDrive.` : 'Journal saved to dimDrive.');
+      return file;
     } else {
       draft = this.draftSnapshot();
       draft.starred = true;
@@ -13293,6 +14000,44 @@ const WRITESPACE = {
     this.persist(s);
     this.closeOpenModal();
     this.mount();
+    this.flashBanner(`Opened “${file.name}”.`);
+  },
+
+  openJournalFile(file) {
+    if (!file) return;
+    const payload = file.payload || {};
+    const j = this.loadJournal();
+    const entryId = payload.entryId || `j-${file.id}`;
+    let entry = (j.entries || []).find((row) => row.id === entryId);
+    if (!entry) {
+      entry = {
+        id: entryId,
+        date: payload.date || this.todayStamp(),
+        title: payload.title || String(file.name || 'Journal').replace(/\.doc$/i, ''),
+        body: payload.body || payload.bodyText || '',
+        folderId: payload.journalFolder || 'daily',
+        updatedAt: file.updatedAt || Date.now(),
+        driveFileId: file.id
+      };
+      j.entries.unshift(entry);
+    } else {
+      entry.driveFileId = file.id;
+      if ((payload.body || '').length && Number(file.updatedAt || 0) > Number(entry.updatedAt || 0)) {
+        entry.title = payload.title || entry.title;
+        entry.body = payload.body;
+        entry.updatedAt = file.updatedAt;
+      }
+    }
+    j.currentId = entry.id;
+    j.currentFolder = entry.folderId || j.currentFolder || 'daily';
+    this.persistJournal(j);
+    const s = this.state();
+    s.layoutStyle = 'journal';
+    s.currentFileId = file.id;
+    s.currentFolderId = 'f-journals';
+    this.persist(s);
+    this._inJournal = true;
+    openCreatorWriteSpace();
     this.flashBanner(`Opened “${file.name}”.`);
   },
 
