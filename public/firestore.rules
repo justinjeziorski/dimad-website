@@ -90,5 +90,14 @@ service cloud.firestore {
     match /stripeEvents/{id} {
       allow read, write: if false;
     }
+
+    match /conciergeTrips/{tripId} {
+      allow read: if request.auth != null && resource.data.memberUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /conciergeTicketNumbers/{ticketId} {
+      allow read, write: if false;
+    }
   }
 }

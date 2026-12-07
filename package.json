@@ -16,6 +16,7 @@
     "start": "next start",
     "quotes:import": "node scripts/import-daily-quotes.mjs",
     "quotes:import:dry": "node scripts/import-daily-quotes.mjs --dry-run",
+    "airports:build": "tsx scripts/build-airports.ts",
     "dim:seed": "tsx scripts/seed-dim-config.ts",
     "dim:set-admin": "tsx scripts/set-admin.ts"
   },
