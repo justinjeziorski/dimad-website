@@ -64,7 +64,7 @@ const MODE_NAV = {
     items: [
       { id: 'nomad-city', label: 'Your City', icon: 'fa-city', highlight: true },
       { id: 'nomad-concierge', label: 'Dimad Concierge' },
-      { id: 'nomad-maps', label: 'Digital Maps' },
+      { id: 'nomad-maps', label: 'Digital Maps', comingSoon: true },
       { id: 'nomad-guides', label: 'Travel Guides' },
       { id: 'nomad-language', label: 'Language Survival Kit' },
       { id: 'nomad-toolbox', label: 'Travel Toolbox' }
@@ -806,7 +806,7 @@ const DIMAD_GEO = {
 };
 
 const NOMAD_CITY = {
-  bundle: '/embeds/city-research.js?v=1',
+  bundle: '/embeds/city-research.js?v=2',
   ready: null,
   home: null,
   researching: false,
@@ -964,16 +964,106 @@ const NOMAD_CITY = {
   },
 
   logisticsTiles(toolkit) {
-    const tiles = [
+    return [
       { title: 'Rideshare', sub: toolkit.rideshare, href: toolkit.rideshareUrl, icon: 'fa-car' },
       { title: 'Food Delivery', sub: toolkit.foodDelivery, href: toolkit.foodDeliveryUrl, icon: 'fa-utensils' },
       { title: 'Grocery Delivery', sub: toolkit.groceryDelivery, href: toolkit.groceryDeliveryUrl, icon: 'fa-cart-shopping' },
       { title: 'Public Transit', sub: 'Coming soon', href: null, icon: 'fa-train-subway', soon: true }
     ];
+  },
+
+  infrastructureTiles(toolkit) {
+    const tiles = [];
     if (toolkit.nordVpn) tiles.push({ title: 'VPN', sub: 'NordVPN', href: 'https://nordvpn.com/', icon: 'fa-shield-halved' });
     if (toolkit.airalo) tiles.push({ title: 'eSIM', sub: 'Airalo', href: 'https://www.airalo.com/', icon: 'fa-sim-card' });
     tiles.push({ title: 'Power', sub: `Type ${toolkit.plugTypes}`, href: null, icon: 'fa-plug' });
     return tiles;
+  },
+
+  unavailable(message) {
+    return `<div class="py-6 flex justify-center"><span class="text-[11px] font-semibold text-amber-300 ring-1 ring-amber-500/35 px-3 py-1 rounded-full text-center">${this.escape(message)}</span></div>`;
+  },
+
+  fact(label, value) {
+    return `<div class="bg-white/[0.03] p-2.5 rounded-xl ring-1 ring-white/[0.06]"><span class="text-[8px] uppercase tracking-wide text-slate-500 block">${this.escape(label)}</span><span class="font-semibold text-slate-100">${this.escape(value || '—')}</span></div>`;
+  },
+
+  currencyCode(toolkit) {
+    const match = String(toolkit && toolkit.currency || '').match(/\(([A-Z]{3})\)/);
+    return match ? match[1] : '';
+  },
+
+  weatherMatches() {
+    const place = this.place;
+    const wx = window.CC_YOUR_CITY;
+    const pinned = wx && wx.coords && wx.coords.city ? String(wx.coords.city).trim().toLowerCase() : '';
+    const here = String(place && place.city || '').trim().toLowerCase();
+    return !!(pinned && here && pinned === here && wx.data && wx.data.current);
+  },
+
+  paintWeatherCard() {
+    const root = document.getElementById('nomad-city-weather');
+    if (!root) return;
+    const wx = window.CC_YOUR_CITY;
+    if (!this.weatherMatches() || !wx) {
+      root.innerHTML = this.unavailable('Weather is not yet available for your city.');
+      return;
+    }
+    const current = wx.data.current;
+    const meta = wx.weatherLabel(current.weather_code);
+    const now = wx.formatTemp(current.temperature_2m);
+    const feels = wx.formatTemp(current.apparent_temperature);
+    const hi = wx.formatTemp(wx.data.daily && wx.data.daily.temperature_2m_max && wx.data.daily.temperature_2m_max[0]);
+    const lo = wx.formatTemp(wx.data.daily && wx.data.daily.temperature_2m_min && wx.data.daily.temperature_2m_min[0]);
+    const humidity = current.relative_humidity_2m != null ? `${current.relative_humidity_2m}%` : '—';
+    const wind = wx.formatWind(current.wind_speed_10m);
+    root.innerHTML = `
+      <div class="bg-white/[0.03] p-3 rounded-xl ring-1 ring-white/[0.06] flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[18px] font-bold font-mono text-slate-100 leading-none">${wx.escape(now)}</p>
+          <p class="text-[10px] text-slate-400 mt-1">${wx.escape(meta.text)} · Feels ${wx.escape(feels)}</p>
+          <p class="text-[10px] font-mono text-slate-500 mt-1">H ${wx.escape(hi)} · L ${wx.escape(lo)}</p>
+        </div>
+        <div class="text-right text-[10px] font-mono text-slate-400 space-y-0.5 shrink-0">
+          <div>Humidity ${wx.escape(humidity)}</div>
+          <div>Wind ${wx.escape(wind)}</div>
+        </div>
+      </div>`;
+  },
+
+  paintCurrency(toolkit) {
+    const root = document.getElementById('nomad-city-currency');
+    if (!root) return;
+    const label = String(toolkit.currency || '').trim();
+    const code = this.currencyCode(toolkit);
+    if (!label || label === '—') {
+      root.innerHTML = this.unavailable('Currency is not yet available for your city.');
+      return;
+    }
+    root.innerHTML = `
+      <div class="bg-white/[0.03] p-3 rounded-xl ring-1 ring-white/[0.06]">
+        <span class="text-[8px] uppercase tracking-wide text-slate-500">Local currency</span>
+        <p class="text-sm font-semibold text-slate-100 mt-1">${this.escape(label)}</p>
+        <p id="nomad-city-fx" class="text-[10px] text-slate-500 mt-2">${code ? 'Checking today’s rate…' : ''}</p>
+      </div>`;
+    if (!code) return;
+    const stamp = (this.fxStamp = (this.fxStamp || 0) + 1);
+    fetch(`/api/fx?base=USD`, { credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (stamp !== this.fxStamp) return;
+        const line = document.getElementById('nomad-city-fx');
+        if (!line) return;
+        const rate = json && json.rates ? Number(json.rates[code]) : NaN;
+        line.textContent = Number.isFinite(rate)
+          ? `1 USD = ${rate.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${code}`
+          : 'Live rate is not available right now.';
+      })
+      .catch(() => {
+        if (stamp !== this.fxStamp) return;
+        const line = document.getElementById('nomad-city-fx');
+        if (line) line.textContent = 'Live rate is not available right now.';
+      });
   },
 
   fallbackToolkit(country) {
@@ -986,6 +1076,7 @@ const NOMAD_CITY = {
       groceryDelivery: 'None',
       groceryDeliveryUrl: null,
       emergencyNumber: '112',
+      currency: '',
       plugTypes: '—',
       nordVpn: true,
       safetyWing: true,
@@ -1000,12 +1091,24 @@ const NOMAD_CITY = {
     const preferred = document.getElementById('nomad-city-preferred');
     const current = document.getElementById('nomad-city-current');
     if (!heading || !logistics || !emergency || !preferred) return;
+    this.place = place;
     const city = String(place && place.city || 'Your City').trim();
     const country = String(place && place.country || '').trim();
     heading.textContent = country ? `Your City: ${city}, ${country}` : `Your City: ${city}`;
     const api = window.DIMAD_CITY_RESEARCH;
     const toolkit = api ? api.toolkit(country) : this.fallbackToolkit(country);
+    const overview = document.getElementById('nomad-city-overview');
+    if (overview) {
+      overview.innerHTML = `<div class="grid grid-cols-2 gap-2">${[
+        this.fact('City', country ? `${city}, ${country}` : city),
+        this.fact('Currency', toolkit.currency || '—'),
+        this.fact('Power', toolkit.plugTypes ? `Type ${toolkit.plugTypes}` : '—'),
+        this.fact('Emergency', toolkit.emergencyNumber)
+      ].join('')}</div>`;
+    }
     logistics.innerHTML = this.logisticsTiles(toolkit).map((item) => this.tile(item)).join('');
+    const infrastructure = document.getElementById('nomad-city-infrastructure');
+    if (infrastructure) infrastructure.innerHTML = this.infrastructureTiles(toolkit).map((item) => this.tile(item)).join('');
     const tel = String(toolkit.emergencyNumber || '112').replace(/[^\d+]/g, '') || toolkit.emergencyNumber;
     const insurance = toolkit.safetyWing ? `<a href="https://safetywing.com/" target="_blank" rel="noopener noreferrer" class="bg-white/[0.03] p-2.5 rounded-xl ring-1 ring-white/[0.06] hover:ring-amber-500/35 transition flex items-center justify-between gap-2"><span><span class="font-semibold text-slate-100 block">Travel Insurance</span><span class="text-slate-400">SafetyWing</span></span><i class="fa-solid fa-heart-pulse text-lg text-amber-300"></i></a>` : '';
     emergency.innerHTML = `
@@ -1020,12 +1123,18 @@ const NOMAD_CITY = {
           <i class="fa-solid fa-landmark-flag text-lg text-amber-300"></i>
         </a>
       </div>`;
+    this.paintWeatherCard();
+    clearTimeout(this.weatherTimer);
+    this.weatherTimer = setTimeout(() => this.paintWeatherCard(), 700);
+    this.paintCurrency(toolkit);
+    const visa = document.getElementById('nomad-city-visa');
+    if (visa) visa.innerHTML = this.unavailable('Visa information is not yet available for your city');
     if (this.isYerevan(place)) {
       const tpl = document.getElementById('nomad-city-preferred-yerevan');
       preferred.replaceChildren();
       if (tpl && tpl.content) preferred.appendChild(tpl.content.cloneNode(true));
     } else {
-      preferred.innerHTML = '<div class="py-6 flex justify-center"><span class="text-[11px] font-semibold text-amber-300 ring-1 ring-amber-500/35 px-3 py-1 rounded-full">Not available yet for your city.</span></div>';
+      preferred.innerHTML = this.unavailable('Not available yet for your city.');
     }
     if (current) {
       const homeName = this.home && this.home.city ? this.home.city : 'current city';
@@ -1464,14 +1573,22 @@ const CC_YOUR_CITY = {
 
   paintWeather() {
     const root = document.getElementById('cc-city-weather');
-    if (!root) return;
+    const pingCity = () => {
+      if (window.NOMAD_CITY && NOMAD_CITY.paintWeatherCard) NOMAD_CITY.paintWeatherCard();
+    };
+    if (!root) {
+      pingCity();
+      return;
+    }
     this.syncUnitButtons();
     this.syncWeatherViewSelect();
     const data = this.data;
     if (!data || !data.current) {
       this.setStatus(this.error ? 'error' : 'empty', this.error || 'No forecast loaded.');
+      pingCity();
       return;
     }
+    pingCity();
     const current = data.current;
     const meta = this.weatherLabel(current.weather_code);
     const now = this.formatTemp(current.temperature_2m);
@@ -1899,13 +2016,27 @@ function renderModeNav(mode) {
   if (!container || !config) return;
 
   container.innerHTML = config.items.map((item) => {
-    const color = item.highlight ? 'text-brand-gold font-semibold hover:text-amber-300' : 'text-slate-400 hover:text-slate-200';
-    const badge = item.badge
-      ? `<span class="text-[9px] leading-none font-semibold text-amber-300 ring-1 ring-amber-500/35 px-1.5 py-0.5 rounded-full shrink-0">${item.badge}</span>`
-      : '';
+    const locked = !!item.comingSoon;
+    const color = locked
+      ? 'text-slate-500'
+      : item.highlight ? 'text-brand-gold font-semibold hover:text-amber-300' : 'text-slate-400 hover:text-slate-200';
+    const badge = locked
+      ? `<button type="button" disabled class="inline-flex items-center gap-1 text-[8px] leading-none font-semibold text-slate-400 ring-1 ring-slate-600 bg-slate-950/60 px-1.5 py-0.5 rounded-full shrink-0 cursor-not-allowed" aria-label="Coming soon, locked"><i class="fa-solid fa-lock text-[7px]"></i>Coming Soon</button>`
+      : item.badge
+        ? `<span class="text-[9px] leading-none font-semibold text-amber-300 ring-1 ring-amber-500/35 px-1.5 py-0.5 rounded-full shrink-0">${item.badge}</span>`
+        : '';
+    const label = `<span class="inline-flex items-center gap-1.5 min-w-0">${item.icon ? `<i class="fa-solid ${item.icon} text-[10px] w-3 text-center"></i>` : ''}<span>${item.label}</span></span>`;
+    if (locked) {
+      return `
+        <div data-nav-id="${item.id}" class="sub-nav-btn ${color} flex items-center justify-between gap-1.5 w-full text-left py-1.5 px-2 rounded-md" aria-disabled="true">
+          ${label}
+          ${badge}
+        </div>
+      `;
+    }
     return `
       <button type="button" data-nav-id="${item.id}" onclick="switchTab('${item.id}')" class="sub-nav-btn ${color} flex items-center gap-1.5 w-full text-left py-1.5 px-2 rounded-md transition-colors">
-        <span class="inline-flex items-center gap-1.5 min-w-0">${item.icon ? `<i class="fa-solid ${item.icon} text-[10px] w-3 text-center"></i>` : ''}<span>${item.label}</span></span>
+        ${label}
         ${badge}
       </button>
     `;
@@ -2008,6 +2139,10 @@ function focusNavForTab(tabId) {
 }
 
 function switchTab(tabId) {
+  const lockedNav = Object.values(MODE_NAV).some((mode) =>
+    mode.items.some((item) => item.id === tabId && item.comingSoon)
+  );
+  if (lockedNav) return;
   if (String(tabId || '').startsWith('community-')) {
     switchTab('ent-dashboard');
     return;
@@ -9593,6 +9728,13 @@ const DIMDRIVE = {
     if (file.type === 'notepad' && file.payload) {
       return String(file.payload.body || file.payload.text || file.payload.title || '').replace(/\s+/g, ' ').slice(0, 180);
     }
+    if (file.payload && file.payload.media) {
+      const media = file.payload.media;
+      if (file.type === 'color') return media.hex || file.name;
+      if (file.type === 'link') return media.url || file.name;
+      if (file.type === 'font') return media.font || file.name;
+      if (file.type === 'line') return media.text || file.name;
+    }
     if ((file.type === 'journal' || file.type === 'dimadai') && file.payload) {
       return String(file.payload.body || file.payload.bodyText || file.payload.title || '').replace(/\s+/g, ' ').slice(0, 180);
     }
@@ -9608,6 +9750,8 @@ const DIMDRIVE = {
     if (lower.endsWith('.pdf') || mime === 'application/pdf') return 'pdf';
     if (lower.endsWith('.svg') || mime === 'image/svg+xml') return 'svg';
     if (/\.(png|jpe?g|gif|webp)$/.test(lower) || String(mime || '').startsWith('image/')) return lower.split('.').pop() || 'png';
+    if (/\.(mp4|mov|webm|m4v)$/.test(lower) || String(mime || '').startsWith('video/')) return 'video';
+    if (/\.(mp3|wav|m4a|aac|ogg)$/.test(lower) || String(mime || '').startsWith('audio/')) return 'audio';
     if (lower.endsWith('.csv') || mime === 'text/csv') return 'csv';
     return fallback || 'file';
   },
@@ -9616,7 +9760,7 @@ const DIMDRIVE = {
     const type = this.extType(file.name, file.mime, file.type);
     return {
       ...file,
-      type: ['sheet', 'notepad', 'writespace', 'journal', 'dimadai'].includes(file.type) ? file.type : type,
+      type: ['sheet', 'notepad', 'writespace', 'journal', 'dimadai', 'color', 'link', 'font', 'line', 'brandsheet'].includes(file.type) ? file.type : type,
       size: file.size || this.formatBytes(file.sizeBytes || (file.payload && file.payload.text ? file.payload.text.length : 0)),
       sizeBytes: file.sizeBytes || 0,
       folder: file.folder || 'user',
@@ -9673,7 +9817,13 @@ const DIMDRIVE = {
       { id: 'f-writespace', name: 'WriteSpace', color: 'from-amber-500/20 to-amber-500/5', border: 'border-amber-500/30', locked: true },
       { id: 'f-journals', name: 'Journals', color: 'from-rose-500/20 to-rose-500/5', border: 'border-rose-500/30', locked: true },
       { id: 'f-notepad', name: 'dimPad', color: 'from-sky-500/20 to-sky-500/5', border: 'border-sky-500/30', locked: true },
-      { id: 'f-dimad-ai', name: 'Dimad AI', color: 'from-emerald-500/20 to-emerald-500/5', border: 'border-emerald-500/30', locked: true }
+      { id: 'f-dimad-ai', name: 'Dimad AI', color: 'from-emerald-500/20 to-emerald-500/5', border: 'border-emerald-500/30', locked: true },
+      { id: 'f-media', name: 'Media', color: 'from-amber-500/20 to-amber-500/5', border: 'border-amber-500/30', locked: true, icon: 'fa-photo-film' },
+      { id: 'f-media-brand', name: 'Brand Kit', parent: 'f-media', color: 'from-amber-500/20 to-amber-500/5', border: 'border-amber-500/30', locked: true, icon: 'fa-palette' },
+      { id: 'f-media-broll', name: 'B-Roll', parent: 'f-media', color: 'from-rose-500/20 to-rose-500/5', border: 'border-rose-500/30', locked: true, icon: 'fa-clapperboard' },
+      { id: 'f-media-photos', name: 'Photos & Graphics', parent: 'f-media', color: 'from-violet-500/20 to-violet-500/5', border: 'border-violet-500/30', locked: true, icon: 'fa-image' },
+      { id: 'f-media-press', name: 'Press & Sponsor Kit', parent: 'f-media', color: 'from-sky-500/20 to-sky-500/5', border: 'border-sky-500/30', locked: true, icon: 'fa-award' },
+      { id: 'f-media-templates', name: 'Templates', parent: 'f-media', color: 'from-emerald-500/20 to-emerald-500/5', border: 'border-emerald-500/30', locked: true, icon: 'fa-layer-group' }
     ];
   },
 
@@ -9695,11 +9845,11 @@ const DIMDRIVE = {
   },
 
   reservedFolderName(name) {
-    return /^(my drive|uploads|recent|starred|writespace|journals|dimpad|notepad|dimad ai|trash)$/i.test(String(name || '').trim());
+    return /^(my drive|uploads|recent|starred|writespace|journals|dimpad|notepad|dimad ai|trash|media|brand kit|b-roll|broll|photos & graphics|photos and graphics|press & sponsor kit|press and sponsor kit|templates)$/i.test(String(name || '').trim());
   },
 
   visibleFolders() {
-    return this.workspace().folders.filter((folder) => !this.isLockedFolder(folder.id) && !folder.locked);
+    return this.workspace().folders.filter((folder) => !this.isLockedFolder(folder.id) && !folder.locked && folder.parent !== 'f-media');
   },
 
   ensureSystemFolder(id) {
@@ -9727,6 +9877,30 @@ const DIMDRIVE = {
     return this.ensureSystemFolder('f-dimad-ai');
   },
 
+  ensureMediaFolders() {
+    this.systemFolderDefs().forEach((def) => {
+      if (String(def.id).indexOf('f-media') === 0) this.ensureSystemFolder(def.id);
+    });
+  },
+
+  isMediaFolder(id) {
+    if (!id || id === 'user') return false;
+    if (this.systemFolderDefs().some((folder) => folder.id === id && String(folder.id).indexOf('f-media') === 0)) return true;
+    const folder = this.workspace().folders.find((row) => row.id === id);
+    return !!(folder && folder.parent === 'f-media');
+  },
+
+  mediaFolders() {
+    this.ensureMediaFolders();
+    const shelves = this.systemFolderDefs().filter((folder) => folder.parent === 'f-media');
+    const custom = this.workspace().folders.filter((folder) => folder.parent === 'f-media' && !folder.locked);
+    return shelves.concat(custom);
+  },
+
+  mediaFiles() {
+    return this.load().filter((file) => !file.trashed && this.isMediaFolder(file.folder));
+  },
+
   cloudFolderName(id) {
     const named = {
       'f-notepad': 'dimPad',
@@ -9734,6 +9908,12 @@ const DIMDRIVE = {
       'f-journals': 'Journals',
       'f-dimad-ai': 'Dimad AI',
       'f-sheets': 'Sales Workbooks',
+      'f-media': 'Media',
+      'f-media-brand': 'Brand Kit',
+      'f-media-broll': 'B-Roll',
+      'f-media-photos': 'Photos & Graphics',
+      'f-media-press': 'Press & Sponsor Kit',
+      'f-media-templates': 'Templates',
       user: ''
     };
     if (Object.prototype.hasOwnProperty.call(named, id)) return named[id];
@@ -9752,9 +9932,27 @@ const DIMDRIVE = {
       Journals: 'f-journals',
       'f-journals': 'f-journals',
       'Dimad AI': 'f-dimad-ai',
-      'f-dimad-ai': 'f-dimad-ai'
+      'f-dimad-ai': 'f-dimad-ai',
+      Media: 'f-media',
+      'f-media': 'f-media',
+      'Brand Kit': 'f-media-brand',
+      'f-media-brand': 'f-media-brand',
+      'B-Roll': 'f-media-broll',
+      'f-media-broll': 'f-media-broll',
+      'Photos & Graphics': 'f-media-photos',
+      'f-media-photos': 'f-media-photos',
+      'Press & Sponsor Kit': 'f-media-press',
+      'f-media-press': 'f-media-press',
+      Templates: 'f-media-templates',
+      'f-media-templates': 'f-media-templates'
     };
-    return map[name] || name || 'user';
+    if (map[name]) return map[name];
+    const folders = this.workspace().folders;
+    const byId = folders.find((row) => row.id === name);
+    if (byId) return byId.id;
+    const byName = folders.find((row) => row.name === name && row.parent === 'f-media');
+    if (byName) return byName.id;
+    return name || 'user';
   },
 
   docFileName(name) {
@@ -9768,7 +9966,7 @@ const DIMDRIVE = {
     const inner = bodyHtml
       ? String(bodyHtml)
       : String(body || '').split(/\n/).map((line) => `<p>${esc(line) || '&nbsp;'}</p>`).join('');
-    return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title || 'Document')}</title></head><body><h1>${esc(title || '')}</h1>${subtitle ? `<p><em>${esc(subtitle)}</em></p>` : ''}${inner}</body></html>`;
+    return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title || 'Document')}</title><style>@page{size:8.5in 11in;margin:1in}body{font-family:Calibri,sans-serif;font-size:11pt;line-height:1.15}h1{font-size:16pt;margin:0 0 12pt}p{margin:0 0 8pt}</style></head><body><h1>${esc(title || '')}</h1>${subtitle ? `<p><em>${esc(subtitle)}</em></p>` : ''}${inner}</body></html>`;
   },
 
   resolveWriteFolder(folderId) {
@@ -10521,13 +10719,29 @@ const DIMDRIVE = {
     else if (folder === 'f-journals') type = 'journal';
     else if (folder === 'f-notepad') type = 'notepad';
     else if (folder === 'f-dimad-ai') type = 'dimadai';
+    else if (/\.color\.json$/i.test(doc.name || '')) type = 'color';
+    else if (/\.link\.json$/i.test(doc.name || '')) type = 'link';
+    else if (/\.font\.json$/i.test(doc.name || '')) type = 'font';
+    else if (/\.line\.json$/i.test(doc.name || '')) type = 'line';
+    else if (/\.brandsheet\.json$/i.test(doc.name || '')) type = 'brandsheet';
+    const media = {};
+    if (type === 'color') {
+      const hex = String(doc.name || '').match(/[0-9A-Fa-f]{6}/);
+      if (hex) {
+        const n = parseInt(hex[0], 16);
+        media.hex = `#${hex[0].toUpperCase()}`;
+        media.rgb = `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+        media.isColorSwatch = true;
+        media.tags = ['#BrandKit', '#Color'];
+      }
+    }
     return this.normalizeUser({
       id: doc.id,
       name: doc.name,
       type,
       sizeBytes: doc.size,
       folder,
-      category: 'Documents',
+      category: this.isMediaFolder(folder) ? 'Media' : 'Documents',
       updatedAt: doc.createdAt,
       createdAt: doc.createdAt,
       owner: 'You',
@@ -10535,6 +10749,7 @@ const DIMDRIVE = {
       downloadURL: doc.downloadURL,
       contentType: doc.contentType,
       cloudId: doc.id,
+      payload: Object.keys(media).length ? { kind: 'dimad-media', media } : {},
       previewText: 'Stored in dimDrive.',
       trashed: false
     });
@@ -10543,7 +10758,7 @@ const DIMDRIVE = {
   ensureCloudFolders(paths) {
     const ws = this.workspace();
     let folders = ws.folders.slice();
-    const reserved = new Set(['dimPad', 'Notepad', 'WriteSpace', 'Journals', 'Dimad AI', 'f-notepad', 'f-writespace', 'f-journals', 'f-dimad-ai', 'user']);
+    const reserved = new Set(['dimPad', 'Notepad', 'WriteSpace', 'Journals', 'Dimad AI', 'Media', 'Brand Kit', 'B-Roll', 'Photos & Graphics', 'Press & Sponsor Kit', 'Templates', 'f-notepad', 'f-writespace', 'f-journals', 'f-dimad-ai', 'f-media', 'f-media-brand', 'f-media-broll', 'f-media-photos', 'f-media-press', 'f-media-templates', 'user']);
     (paths || []).forEach((path) => {
       const name = String(path || '').trim();
       if (!name || reserved.has(name) || this.folderIdFromPath(name) !== name || folders.some((folder) => folder.id === name || folder.name === name)) return;
@@ -10938,6 +11153,16 @@ const DIMDRIVE = {
   },
 
   openFolder(id) {
+    if (this.isMediaFolder(id)) {
+      this.closeFolderCtx();
+      this.tab = 'media';
+      this.folderId = id === 'f-media' ? null : id;
+      this.selectedId = null;
+      const shelf = this.workspace().folders.find((folder) => folder.id === id);
+      this.toast(`Opening ${shelf ? shelf.name : 'Media'}`);
+      this.render();
+      return;
+    }
     const systemTab = {
       'f-writespace': 'writespace',
       'f-journals': 'journals',
@@ -11092,6 +11317,17 @@ const DIMDRIVE = {
     openCreatorWriteSpace();
   },
 
+  openInVault(id) {
+    const file = this.get(id);
+    if (typeof MEDIA_VAULT !== 'undefined') {
+      MEDIA_VAULT.picking = false;
+      MEDIA_VAULT.category = file && this.isMediaFolder(file.folder) ? file.folder : 'all';
+      MEDIA_VAULT.selectedId = id;
+    }
+    if (typeof closeDimDriveNav === 'function') closeDimDriveNav();
+    if (typeof switchTab === 'function') switchTab('creator-vault');
+  },
+
   toggleDetails() {
     this.detailsOpen = !this.detailsOpen;
     this.render();
@@ -11138,6 +11374,12 @@ const DIMDRIVE = {
     if (type === 'journal') return '<i class="fa-solid fa-book text-rose-300"></i>';
     if (type === 'dimadai') return '<i class="fa-solid fa-wand-magic-sparkles text-emerald-300"></i>';
     if (type === 'notepad') return '<i class="fa-solid fa-note-sticky text-sky-400"></i>';
+    if (type === 'color') return '<i class="fa-solid fa-palette text-amber-400"></i>';
+    if (type === 'link') return '<i class="fa-solid fa-link text-sky-400"></i>';
+    if (type === 'font') return '<i class="fa-solid fa-font text-amber-200"></i>';
+    if (type === 'line') return '<i class="fa-solid fa-quote-left text-amber-200"></i>';
+    if (type === 'video') return '<i class="fa-solid fa-film text-rose-300"></i>';
+    if (type === 'audio') return '<i class="fa-solid fa-music text-emerald-300"></i>';
     return '<i class="fa-solid fa-file-lines text-slate-400"></i>';
   },
 
@@ -11149,6 +11391,7 @@ const DIMDRIVE = {
 
   isUploadFile(file) {
     if (!file) return false;
+    if (this.isMediaFolder(file.folder)) return false;
     if (file.source === 'upload' || file.uploaded) return true;
     if (['notepad', 'writespace', 'journal', 'sheet', 'dimadai'].includes(file.type)) return false;
     if (this.isSystemFolder(file.folder) || file.folder === 'f-sheets' || file.folder === 'f-documents') return false;
@@ -11166,6 +11409,8 @@ const DIMDRIVE = {
       if (this.tab === 'writespace' && f.folder !== 'f-writespace') return false;
       if (this.tab === 'journals' && !(f.folder === 'f-journals' || f.type === 'journal')) return false;
       if (this.tab === 'dimadai' && !(f.folder === 'f-dimad-ai' || f.type === 'dimadai')) return false;
+      if (this.tab === 'media' && !this.isMediaFolder(f.folder)) return false;
+      if (this.tab === 'media' && this.folderId && f.folder !== this.folderId) return false;
       if (this.tab === 'uploads' && !this.isUploadFile(f)) return false;
       if (this.tab === 'drive' && this.folderId && f.folder !== this.folderId) return false;
       if (q) {
@@ -11196,6 +11441,7 @@ const DIMDRIVE = {
       { id: 'journals', label: 'Journals', icon: 'fa-book' },
       { id: 'notepad', label: 'dimPad', icon: 'fa-note-sticky' },
       { id: 'dimadai', label: 'Dimad AI', icon: 'fa-wand-magic-sparkles' },
+      { id: 'media', label: 'Media', icon: 'fa-photo-film' },
       { id: 'trash', label: 'Trash', icon: 'fa-trash-can' }
     ];
     const counts = {
@@ -11203,7 +11449,8 @@ const DIMDRIVE = {
       writespace: files.filter((f) => !f.trashed && f.folder === 'f-writespace').length,
       journals: files.filter((f) => !f.trashed && (f.folder === 'f-journals' || f.type === 'journal')).length,
       notepad: files.filter((f) => !f.trashed && (f.folder === 'f-notepad' || f.type === 'notepad')).length,
-      dimadai: files.filter((f) => !f.trashed && (f.folder === 'f-dimad-ai' || f.type === 'dimadai')).length
+      dimadai: files.filter((f) => !f.trashed && (f.folder === 'f-dimad-ai' || f.type === 'dimadai')).length,
+      media: files.filter((f) => !f.trashed && this.isMediaFolder(f.folder)).length
     };
     nav.innerHTML = items.map((item) => {
       const on = this.tab === item.id;
@@ -11239,8 +11486,34 @@ const DIMDRIVE = {
     root.innerHTML = `${composer}${rows || '<p class="px-2 py-1 text-[9px] text-slate-500">No folders yet. Create one.</p>'}`;
   },
 
+  renderMediaShelves() {
+    const files = this.load().filter((file) => !file.trashed);
+    const folders = this.mediaFolders();
+    return `<div class="space-y-1.5">
+      <h3 class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Media Library (${folders.length})</h3>
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-1.5">
+        ${folders.map((folder) => {
+          const items = files.filter((file) => file.folder === folder.id);
+          const bytes = items.reduce((sum, file) => sum + (file.sizeBytes || 0), 0);
+          return `<button type="button" onclick="DIMDRIVE.openFolder('${folder.id}')" class="px-2 py-1.5 rounded-lg border bg-gradient-to-br ${folder.color || 'from-amber-500/20 to-amber-500/5'} ${folder.border || 'border-amber-500/30'} hover:border-amber-500/60 transition cursor-pointer group flex items-center justify-between text-left">
+            <div class="flex items-center gap-1.5 overflow-hidden min-w-0">
+              <i class="fa-solid ${folder.icon || 'fa-folder'} text-[11px] text-amber-500"></i>
+              <div class="truncate">
+                <h4 class="text-[9px] font-bold text-slate-100 truncate group-hover:text-amber-400">${this.escape(folder.name)}</h4>
+                <p class="text-[8px] text-slate-400 font-mono">${items.length} items • ${this.formatBytes(bytes)}</p>
+              </div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-[8px] text-slate-600 group-hover:text-amber-500"></i>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  },
+
   renderFolders() {
-    if (this.fetchState === 'loading' || this.tab !== 'drive' || this.query || this.category !== 'All' || this.folderId) return '';
+    if (this.fetchState === 'loading' || this.query || this.category !== 'All') return '';
+    if (this.tab === 'media' && !this.folderId) return this.renderMediaShelves();
+    if (this.tab !== 'drive' || this.folderId) return '';
     const files = this.load().filter((f) => !f.trashed);
     const folders = this.visibleFolders().slice();
     if (!folders.length) return '';
@@ -11292,7 +11565,7 @@ const DIMDRIVE = {
       ? this.emptyDriveCard()
       : `<div class="text-center py-16 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800 space-y-3">
       <i class="fa-solid fa-folder-open text-3xl text-slate-600"></i>
-      <p class="text-xs text-slate-400 font-medium">No files found matching your criteria.</p>
+      <p class="text-xs text-slate-400 font-medium">${this.tab === 'media' ? 'This shelf is empty. Add files from the Asset & Media Vault.' : 'No files found matching your criteria.'}</p>
       <button type="button" onclick="DIMDRIVE.setSearch(''); DIMDRIVE.category='All'; DIMDRIVE.folderId=null; DIMDRIVE.render();" class="text-xs text-amber-400 font-bold hover:underline">Reset Filters</button>
     </div>`;
     const grid = `<div class="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
@@ -11403,6 +11676,7 @@ const DIMDRIVE = {
       </div>
       <div class="space-y-1.5 pt-3 border-t border-slate-800">
         ${canOpen ? `<button type="button" onclick="${openFn}" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] py-1.5 rounded-lg transition">${openLabel}</button>` : ''}
+        ${this.isMediaFolder(selected.folder) ? `<button type="button" onclick="DIMDRIVE.openInVault('${selected.id}')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] py-1.5 rounded-lg border border-slate-700 transition">Open in Media Vault</button>` : ''}
         <button type="button" onclick='DIMDRIVE.copyShareLink(${JSON.stringify(selected.name)})' class="w-full ${canOpen ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'} font-bold text-[10px] py-1.5 rounded-lg transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-link"></i> Copy Public Link</button>
         <button type="button" onclick="DIMDRIVE.download('${selected.id}')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[10px] py-1.5 rounded-lg border border-slate-700 transition">Download</button>
         <button type="button" onclick="DIMDRIVE.remove('${selected.id}')" class="w-full bg-transparent hover:bg-rose-500/10 text-rose-400 font-medium text-[10px] py-1 rounded-lg transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-trash-can"></i> Delete File</button>
@@ -11412,6 +11686,7 @@ const DIMDRIVE = {
   render() {
     const view = document.getElementById('view-dimad-dimdrive');
     if (!view) return;
+    this.ensureMediaFolders();
     this.backfillJournals();
     this.bindUi();
     const searchClear = document.getElementById('dimdrive-search-clear');
@@ -11428,7 +11703,7 @@ const DIMDRIVE = {
         const folder = this.workspace().folders.concat([{ id: 'user', name: 'WriteSpace & Uploads' }]).find((f) => f.id === this.folderId);
         title.innerHTML = `<button type="button" onclick="DIMDRIVE.folderId=null; DIMDRIVE.render();" class="text-slate-400 hover:text-amber-400 mr-1"><i class="fa-solid fa-arrow-left"></i></button> ${this.escape(folder ? folder.name : 'Folder')}`;
       } else {
-        const labels = { drive: 'My Drive', uploads: 'Uploads', recent: 'Recent', starred: 'Starred', writespace: 'WriteSpace', journals: 'Journals', notepad: 'dimPad', dimadai: 'Dimad AI', trash: 'Trash' };
+        const labels = { drive: 'My Drive', uploads: 'Uploads', recent: 'Recent', starred: 'Starred', writespace: 'WriteSpace', journals: 'Journals', notepad: 'dimPad', dimadai: 'Dimad AI', media: 'Media', trash: 'Trash' };
         title.textContent = labels[this.tab] || this.tab;
       }
     }
@@ -11478,7 +11753,7 @@ const WRITESPACE = {
   bound: false,
   tones: ['Conversational', 'Professional', 'Persuasive', 'Academic'],
   defaults: {
-    themeMode: 'dark',
+    themeMode: 'night',
     layoutStyle: 'substack',
     title: 'The Art of Deep Work in an Era of Digital Distraction',
     subtitle: 'How modern writers build concentration reserves and produce high-impact essays.',
@@ -11541,6 +11816,9 @@ const WRITESPACE = {
       const saved = JSON.parse(localStorage.getItem(this.storageKey) || '{}');
       const state = this.normalizeCustomTones({ ...this.defaults, ...saved });
       if (!state.currentFolderId || state.currentFolderId === 'f-documents') state.currentFolderId = 'f-writespace';
+      state.themeMode = state.themeMode === 'day' || state.themeMode === 'light' ? 'day' : 'night';
+      state.grammarIssues = [];
+      state.grammarEnabled = false;
       return state;
     } catch (err) {
       return this.normalizeCustomTones({ ...this.defaults });
@@ -11645,8 +11923,178 @@ const WRITESPACE = {
     if (!raw) return '<p class="opacity-50 italic">Nothing to preview yet.</p>';
     return raw.split(/\n{2,}/).map((block) => {
       const lines = this.escape(block).replace(/\n/g, '<br>');
-      return `<p class="mb-4 last:mb-0">${lines}</p>`;
+      return `<p class="mb-4 last:mb-0" style="margin:0 0 10pt;">${lines}</p>`;
     }).join('');
+  },
+
+  normalizePreviewBlocks(html) {
+    const raw = String(html || '').trim();
+    if (!raw) return '<p style="margin:0 0 10pt;">&nbsp;</p>';
+    const wrap = document.createElement('div');
+    wrap.innerHTML = raw;
+    wrap.querySelectorAll('script,style').forEach((el) => el.remove());
+    const elementKids = [...wrap.children].filter((el) => el.tagName !== 'BR');
+    if (!elementKids.length) {
+      const text = wrap.innerHTML
+        .replace(/<br\s*\/?>\s*<br\s*\/?>/gi, '\n\n')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]+>/g, '');
+      return this.previewBodyHtml(text);
+    }
+    return [...wrap.childNodes].map((node) => {
+      if (node.nodeType === 3) {
+        const text = String(node.textContent || '').trim();
+        return text ? `<p style="margin:0 0 10pt;">${this.escape(text)}</p>` : '';
+      }
+      if (node.nodeType !== 1 || node.tagName === 'BR') return '';
+      const onlyBreaks = node.querySelector && node.querySelector('br') && ![...node.children].some((el) => el.tagName !== 'BR');
+      if (onlyBreaks) return this.previewBodyHtml(node.innerText || '');
+      node.querySelectorAll('*').forEach((el) => {
+        el.removeAttribute('style');
+        el.removeAttribute('class');
+      });
+      node.removeAttribute('class');
+      node.setAttribute('style', 'margin:0 0 10pt;');
+      return node.outerHTML;
+    }).join('') || '<p style="margin:0 0 10pt;">&nbsp;</p>';
+  },
+
+  docMetrics() {
+    const s = this.state();
+    const landscape = s.pageOrientation === 'landscape';
+    const pageW = landscape ? 1056 : 816;
+    const pageH = landscape ? 816 : 1056;
+    const marginX = s.margins === 'narrow' ? 48 : s.margins === 'wide' ? 144 : 96;
+    const marginY = s.margins === 'narrow' ? 48 : 96;
+    return { pageW, pageH, marginX, marginY };
+  },
+
+  docFlowHtml(layout, title, subtitle, dateLabel, bodyMarkup, titleInk) {
+    if (layout === 'journal') {
+      const date = dateLabel
+        ? `<p style="font-size:11pt;letter-spacing:.12em;text-transform:uppercase;margin:0 0 10pt;">${this.escape(dateLabel)}</p>`
+        : '';
+      const sameAsDate = title && dateLabel && title.trim().toLowerCase() === dateLabel.trim().toLowerCase();
+      const journalTitle = title && !sameAsDate
+        ? `<h1 style="font-size:22pt;line-height:1.15;font-weight:700;margin:0 0 12pt;color:${titleInk};">${this.escape(title)}</h1>`
+        : '';
+      return `${date}${journalTitle}${bodyMarkup}`;
+    }
+    const heading = title
+      ? `<h1 style="font-size:22pt;line-height:1.15;font-weight:700;margin:0 0 12pt;color:${titleInk};">${this.escape(title)}</h1>`
+      : '';
+    const sub = subtitle
+      ? `<p style="font-size:12pt;font-style:italic;margin:0 0 14pt;">${this.escape(subtitle)}</p>`
+      : '';
+    return `${heading}${sub}${bodyMarkup}`;
+  },
+
+  splitDocText(text, bucket, contentH, shell) {
+    const el = shell || document.createElement('span');
+    bucket.appendChild(el);
+    let lo = 0;
+    let hi = text.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      el.textContent = text.slice(0, mid);
+      if (bucket.scrollHeight <= contentH) lo = mid;
+      else hi = mid - 1;
+    }
+    let cut = lo;
+    const space = text.lastIndexOf(' ', Math.max(0, lo));
+    if (space > 24 && space > lo - 48) cut = space;
+    if (cut <= 0) cut = Math.min(text.length, 1);
+    el.textContent = text.slice(0, cut);
+    const rest = text.slice(cut).replace(/^\s+/, '');
+    return rest;
+  },
+
+  splitOverflowNode(node, bucket, contentH) {
+    if (node.nodeType === 3) {
+      const rest = this.splitDocText(node.textContent || '', bucket, contentH);
+      return rest ? document.createTextNode(rest) : null;
+    }
+    if (node.nodeType !== 1) return null;
+    const kids = [...node.childNodes];
+    if (kids.length === 1 && kids[0].nodeType === 3) {
+      const shell = node.cloneNode(false);
+      shell.removeAttribute('id');
+      const rest = this.splitDocText(kids[0].textContent || '', bucket, contentH, shell);
+      if (!rest) return null;
+      const leftover = node.cloneNode(false);
+      leftover.textContent = rest;
+      return leftover;
+    }
+    bucket.appendChild(node);
+    return null;
+  },
+
+  flowDocPages(html, face, size, ink) {
+    const metrics = this.docMetrics();
+    const contentW = metrics.pageW - metrics.marginX * 2;
+    const contentH = metrics.pageH - metrics.marginY * 2;
+    const fontCss = `font-family:${face};font-size:${size};line-height:1.15;color:${ink};`;
+    const sandbox = document.createElement('div');
+    sandbox.style.cssText = `position:fixed;left:-12000px;top:0;width:${contentW}px;${fontCss}`;
+    document.body.appendChild(sandbox);
+    const source = document.createElement('div');
+    source.innerHTML = html || '<p>&nbsp;</p>';
+    const queue = [...source.childNodes];
+    const pages = [];
+    const makeBucket = () => {
+      const el = document.createElement('div');
+      el.style.cssText = `width:${contentW}px;${fontCss}`;
+      sandbox.appendChild(el);
+      return el;
+    };
+    let bucket = makeBucket();
+    const commit = () => {
+      pages.push(bucket.innerHTML);
+      bucket.remove();
+      bucket = makeBucket();
+    };
+    let guard = 0;
+    while (queue.length && guard < 400) {
+      guard += 1;
+      const node = queue.shift();
+      bucket.appendChild(node);
+      if (bucket.scrollHeight <= contentH) continue;
+      bucket.removeChild(node);
+      if (!bucket.childNodes.length) {
+        const before = node.textContent || '';
+        const leftover = this.splitOverflowNode(node, bucket, contentH);
+        if (!bucket.childNodes.length) {
+          bucket.appendChild(node);
+          commit();
+          continue;
+        }
+        commit();
+        if (leftover && (leftover.textContent || '') !== before) queue.unshift(leftover);
+        continue;
+      }
+      commit();
+      queue.unshift(node);
+    }
+    if (bucket.innerHTML.trim() || !pages.length) pages.push(bucket.innerHTML || '<p>&nbsp;</p>');
+    else bucket.remove();
+    sandbox.remove();
+    return pages.length ? pages : ['<p>&nbsp;</p>'];
+  },
+
+  docPageSheet(inner, index, total, title, paperBg, paperInk, day) {
+    const { pageW, pageH, marginX, marginY } = this.docMetrics();
+    const contentW = pageW - marginX * 2;
+    const contentH = pageH - marginY * 2;
+    const muted = day ? '#666666' : '#d6d3d1';
+    const edge = day ? '#c6c6c6' : 'rgba(146,64,14,0.45)';
+    const running = index > 0 && title
+      ? `<div style="position:absolute;top:${Math.max(18, marginY - 28)}px;left:${marginX}px;right:${marginX}px;font-size:10px;font-family:Calibri,sans-serif;color:${muted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.escape(title)}</div>`
+      : '';
+    return `<section class="ws-doc-page" style="width:${pageW}px;height:${pageH}px;box-sizing:border-box;position:relative;flex:0 0 auto;background:${paperBg};color:${paperInk};border:1px solid ${edge};box-shadow:0 10px 28px rgba(0,0,0,.35);">
+      ${running}
+      <div style="position:absolute;top:${marginY}px;left:${marginX}px;width:${contentW}px;height:${contentH}px;overflow:hidden;">${inner}</div>
+      <div style="position:absolute;left:0;right:0;bottom:${Math.max(18, Math.round(marginY / 2) - 8)}px;text-align:center;font-size:11px;font-family:Calibri,'Segoe UI',sans-serif;color:${muted};">${index + 1} / ${total}</div>
+    </section>`;
   },
 
   openPreview() {
@@ -11659,7 +12107,7 @@ const WRITESPACE = {
     const layout = s.layoutStyle || 'substack';
     const face = `'${s.fontFamily || 'Georgia'}', Georgia, serif`;
     const size = this.sizePx(s.fontSize);
-    const light = s.themeMode === 'light';
+    const day = this.pageMode() === 'day';
     let title = s.title || 'Untitled';
     let subtitle = s.subtitle || '';
     let body = s.bodyText || '';
@@ -11671,52 +12119,49 @@ const WRITESPACE = {
       body = entry.body || '';
       dateLabel = this.formatJournalDate(entry.date || this.todayStamp());
     }
-    const bodyHtml = (layout !== 'journal' && s.bodyHtml)
+    const bodySource = (layout !== 'journal' && s.bodyHtml)
       ? s.bodyHtml
-      : this.previewBodyHtml(body);
+      : (String(body || '').trim() ? this.previewBodyHtml(body) : '<p style="margin:0;">&nbsp;</p>');
+    const bodyMarkup = this.normalizePreviewBlocks(bodySource);
     if (kind) {
-      kind.textContent = layout === 'word' ? '· Microsoft Word' : layout === 'journal' ? '· Journal' : '· Substack';
+      kind.textContent = layout === 'word' ? '· Word Document' : layout === 'journal' ? '· Journal .doc' : '· Substack';
     }
-    if (layout === 'word') {
-      stage.style.backgroundColor = '#e6e6e6';
-      stage.innerHTML = `
-        <article class="w-full max-w-[816px] min-h-[1056px] bg-white text-black shadow-2xl border border-[#c6c6c6] px-24 py-16 select-text cursor-default" style="font-family:${face}">
-          <div class="flex items-center justify-between text-[10px] tracking-wide text-[#666] mb-10" style="font-family:Calibri, 'Segoe UI', sans-serif">
-            <span>${this.escape(title)}</span><span>Page 1</span>
-          </div>
-          <h1 class="text-[21.33px] font-bold leading-tight mb-4">${this.escape(title)}</h1>
-          <div class="leading-[1.15] text-black whitespace-normal" style="font-size:${size}">${bodyHtml}</div>
-        </article>`;
-    } else if (layout === 'journal') {
-      stage.style.backgroundColor = light ? '#f0f2f5' : '#070A0F';
-      const paper = light ? 'bg-white text-slate-800 border-slate-200' : 'bg-brand-panel text-slate-100 border-brand-gold/30';
-      stage.innerHTML = `
-        <article class="w-full max-w-3xl ${paper} rounded-xl border shadow-xl p-8 md:p-12 select-text cursor-default" style="font-family:${face}">
-          <div class="text-[11px] font-semibold tracking-widest uppercase text-amber-500 mb-2">${this.escape(dateLabel)}</div>
-          ${title ? `<h1 class="text-2xl font-bold mb-6">${this.escape(title)}</h1>` : ''}
-          <div class="leading-relaxed whitespace-normal" style="font-size:${size}">${bodyHtml}</div>
-        </article>`;
-    } else {
-      stage.style.backgroundColor = light ? '#f0f2f5' : '#070A0F';
-      const paper = light ? 'bg-white text-slate-800 border-slate-200' : 'bg-brand-panel text-slate-100 border-brand-gold/30';
+    const paperBg = day ? '#ffffff' : '#0c1220';
+    const paperInk = day ? '#111111' : '#fffbeb';
+    const titleInk = day ? '#000000' : '#fde68a';
+    stage.style.display = 'flex';
+    stage.style.flexDirection = 'column';
+    stage.style.alignItems = 'center';
+    stage.style.justifyContent = 'flex-start';
+    if (layout === 'substack') {
+      stage.style.gap = '0';
+      stage.style.backgroundColor = paperBg;
       const cover = s.coverImage
-        ? `<div class="rounded-lg overflow-hidden border border-amber-900/30 h-48 sm:h-64 mb-6"><img alt="" class="w-full h-full object-cover" src="${this.escape(s.coverImage)}"></div>`
+        ? `<img alt="" class="w-full h-56 object-cover mb-8" src="${this.escape(s.coverImage)}">`
         : '';
       stage.innerHTML = `
-        <article class="w-full max-w-3xl ${paper} rounded-xl border shadow-xl p-8 md:p-12 select-text cursor-default" style="font-family:${face}">
+        <article class="w-full max-w-3xl px-8 md:px-12 py-8 select-text cursor-default" style="font-family:${face};background:${paperBg};color:${paperInk};">
           ${cover}
-          <h1 class="text-3xl sm:text-4xl font-extrabold mb-2">${this.escape(title)}</h1>
-          ${subtitle ? `<p class="text-lg opacity-80 mb-6">${this.escape(subtitle)}</p>` : ''}
-          <div class="flex items-center gap-3 mt-2 mb-8 pt-4 border-t border-amber-900/20 text-xs opacity-75">
+          <h1 class="text-3xl sm:text-4xl font-extrabold mb-3" style="color:${titleInk};background:transparent;border:0;box-shadow:none;">${this.escape(title)}</h1>
+          ${subtitle ? `<p class="text-lg mb-6" style="color:${paperInk};opacity:.8;background:transparent;">${this.escape(subtitle)}</p>` : ''}
+          <div class="flex items-center gap-3 mb-8 text-xs" style="color:${paperInk};opacity:.75;">
             <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-bold">WS</div>
             <div>
               <div class="font-semibold text-amber-500">WriteSpace Author</div>
               <div>${new Date().toLocaleDateString()}</div>
             </div>
           </div>
-          <div class="leading-relaxed whitespace-normal" style="font-size:${size}">${bodyHtml}</div>
+          <div class="leading-relaxed" style="font-size:${size};color:${paperInk};background:transparent;">${bodyMarkup}</div>
         </article>`;
+    } else {
+      stage.style.gap = '20px';
+      stage.style.backgroundColor = '#2a2a2a';
+      const flow = this.docFlowHtml(layout, title, subtitle, dateLabel, bodyMarkup, titleInk);
+      const pages = this.flowDocPages(flow, face, size, paperInk);
+      stage.innerHTML = pages.map((inner, index) => this.docPageSheet(inner, index, pages.length, title, paperBg, paperInk, day)).join('');
     }
+    if (modal.parentElement !== document.body) document.body.appendChild(modal);
+    modal.style.zIndex = '400';
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     this._previewEsc = (ev) => { if (ev.key === 'Escape') this.closePreview(); };
@@ -12965,9 +13410,10 @@ const WRITESPACE = {
   },
 
   setTab(tab) {
+    if (tab !== 'ai-editor') tab = 'ai-editor';
     this.state().tab = tab;
     this.persist(this.state());
-    document.querySelectorAll('.ws-pane').forEach((el) => el.classList.add('hidden'));
+    document.querySelectorAll('#view-creator-writespace .ws-pane').forEach((el) => el.classList.add('hidden'));
     const pane = document.getElementById(`ws-tab-${tab}`);
     if (pane) pane.classList.remove('hidden');
     document.querySelectorAll('.ws-tab').forEach((btn) => {
@@ -13029,6 +13475,12 @@ const WRITESPACE = {
       }
     }
     if (view && s.fullscreen) view.classList.remove('hidden');
+    const stage = document.getElementById('ws-stage');
+    if (view) {
+      view.style.height = s.fullscreen ? '100vh' : '';
+      view.style.overflow = s.fullscreen ? 'hidden' : '';
+    }
+    if (stage) stage.style.overflowY = s.fullscreen ? 'auto' : 'visible';
     const journal = s.layoutStyle === 'journal';
     if (aside) aside.classList.toggle('hidden', journal || !!s.sidebarCollapsed);
     if (rail) {
@@ -13048,12 +13500,17 @@ const WRITESPACE = {
     this.syncStarButton();
   },
 
+  pageMode() {
+    const mode = this.state().themeMode;
+    return mode === 'day' || mode === 'light' ? 'day' : 'night';
+  },
+
   syncModeButton() {
     const btn = document.getElementById('ws-theme-btn');
     if (!btn) return;
-    const light = this.state().themeMode === 'light';
+    const day = this.pageMode() === 'day';
     btn.className = 'ws-chrome-btn p-1.5 rounded-md border bg-[#1e1b26] border-amber-900/40 text-amber-300 text-xs font-medium flex items-center gap-1.5';
-    btn.innerHTML = `<i class="fa-solid ${light ? 'fa-sun text-blue-400' : 'fa-moon text-amber-300'}"></i><span class="hidden sm:inline">Mode</span><i class="fa-solid fa-chevron-down text-[9px] opacity-70"></i>`;
+    btn.innerHTML = `<i class="fa-solid ${day ? 'fa-sun' : 'fa-moon'} text-amber-300"></i><span class="hidden sm:inline">${day ? 'Day' : 'Night'}</span><i class="fa-solid fa-chevron-down text-[9px] opacity-70"></i>`;
   },
 
   syncStarButton() {
@@ -13071,11 +13528,11 @@ const WRITESPACE = {
   setThemeMode(mode) {
     this.closeAllMenus();
     const s = this.state();
-    s.themeMode = mode === 'light' ? 'light' : 'dark';
+    s.themeMode = mode === 'day' || mode === 'light' ? 'day' : 'night';
     this.persist(s);
+    this.syncLayout();
     this.syncTheme();
     this.syncChrome();
-    this.syncLayout();
   },
 
   fileDisplayName() {
@@ -13221,60 +13678,80 @@ const WRITESPACE = {
   },
 
   syncTheme() {
-    const s = this.state();
     const root = document.getElementById('ws-root');
-    const btn = document.getElementById('ws-theme-btn');
+    if (root) {
+      root.classList.remove('bg-[#f0f2f5]', 'text-slate-800', 'text-amber-50');
+      root.style.backgroundColor = '';
+      root.style.color = '';
+    }
+    this.syncModeButton();
+    this.paintWritingPage();
+    this.syncFormats();
+  },
+
+  paintWritingPage() {
+    const day = this.pageMode() === 'day';
+    const page = day ? '#ffffff' : '#0c1220';
+    const ink = day ? '#111111' : '#fffbeb';
+    const titleInk = day ? '#000000' : '#fde68a';
+    const subInk = day ? '#3f3f46' : 'rgba(253, 230, 138, 0.72)';
+    const edge = day ? '#e2e8f0' : 'rgba(146, 64, 14, 0.45)';
     const canvas = document.getElementById('ws-canvas');
     const body = document.getElementById('ws-body');
-    const title = document.getElementById('ws-title');
-    const titleWord = document.getElementById('ws-title-word');
     const subtitle = document.getElementById('ws-subtitle');
     const wordH = document.getElementById('ws-word-head');
     const wordF = document.getElementById('ws-word-foot');
-    const light = s.themeMode === 'light';
-    if (root) {
-      root.classList.toggle('bg-[#f0f2f5]', light);
-      root.classList.toggle('text-slate-800', light);
-      root.classList.toggle('bg-brand-black', !light);
-      root.classList.toggle('text-amber-50', !light);
+    if (canvas) {
+      canvas.classList.remove('bg-white', 'bg-brand-panel', 'text-neutral-900', 'text-amber-50', 'text-slate-800', 'border-slate-200', 'border-amber-900/30');
+      canvas.style.setProperty('background-color', page, 'important');
+      canvas.style.setProperty('color', ink, 'important');
+      if (this.state().layoutStyle === 'word') {
+        canvas.style.border = `1px solid ${day ? '#c6c6c6' : edge}`;
+      } else {
+        canvas.style.borderColor = edge;
+      }
     }
-    if (btn) this.syncModeButton();
-    const wordDoc = s.layoutStyle === 'word';
-    if (canvas && !wordDoc) {
-      canvas.style.backgroundColor = light ? '#ffffff' : '';
-      canvas.style.color = light ? '#1e293b' : '';
-      canvas.classList.toggle('bg-white', light);
-      canvas.classList.toggle('border-slate-200', light);
-      canvas.classList.toggle('text-slate-800', light);
-      canvas.classList.toggle('bg-brand-panel', !light);
-      canvas.classList.toggle('border-amber-900/30', !light);
-      canvas.classList.toggle('text-amber-50', !light);
+    if (body) {
+      body.style.backgroundColor = 'transparent';
+      body.style.setProperty('color', ink, 'important');
     }
-    if (!wordDoc) {
-      [body, title, titleWord, subtitle].forEach((el) => {
-        if (!el) return;
-        el.style.backgroundColor = light ? '#ffffff' : 'transparent';
-        el.style.color = light ? '#1e293b' : '';
-      });
-      if (subtitle && light) subtitle.style.color = '#475569';
+    [document.getElementById('ws-title'), document.getElementById('ws-title-word'), document.getElementById('ws-journal-title')].forEach((el) => {
+      if (!el) return;
+      el.style.setProperty('color', titleInk, 'important');
+      el.style.setProperty('background-color', 'transparent', 'important');
+    });
+    if (subtitle) {
+      subtitle.style.setProperty('background-color', 'transparent', 'important');
+      subtitle.style.setProperty('color', subInk, 'important');
     }
-    if (wordH && !wordDoc) {
-      wordH.classList.toggle('border-slate-200', light);
-      wordH.classList.toggle('text-slate-500', light);
-      wordH.classList.toggle('border-amber-900/30', !light);
-      wordH.classList.toggle('text-amber-400/60', !light);
+    const muted = day ? '#666666' : '#d6d3d1';
+    if (wordH) wordH.style.color = muted;
+    if (wordF) wordF.style.color = muted;
+  },
+
+  askDimad(kind) {
+    const float = window.CC_DIMAD_AI_FLOAT;
+    if (!float || typeof float.open !== 'function') return;
+    const draft = this.currentDraft();
+    const body = draft.body || '(empty draft)';
+    const leads = {
+      brainstorm: 'Brainstorm this WriteSpace draft. Give concrete directions I can write next.',
+      revise: 'Revise this WriteSpace draft. Improve clarity, structure, and voice, and show the revised version.',
+      seo: 'SEO audit this WriteSpace draft. Cover the title, headings, keywords, and a meta description.',
+      fact: 'Fact and claim check this WriteSpace draft. Flag unsupported claims and what to verify.',
+      custom: 'Here is my WriteSpace draft. I will follow with custom instructions. If I have not given them yet, ask what I want changed.'
+    };
+    const text = `${leads[kind] || leads.brainstorm}\n\nTitle: ${draft.title || 'Untitled'}\n\n${body}`;
+    float.open();
+    float.push('user', text);
+    window.setTimeout(() => float.reply(text), 280);
+    if (kind === 'custom') {
+      const input = document.getElementById('cc-dimad-ai-float-input');
+      if (input) {
+        input.placeholder = 'Add your custom instructions...';
+        input.focus();
+      }
     }
-    if (wordF && !wordDoc) {
-      wordF.classList.toggle('border-slate-200', light);
-      wordF.classList.toggle('text-slate-400', light);
-      wordF.classList.toggle('border-amber-900/30', !light);
-      wordF.classList.toggle('text-amber-400/50', !light);
-    }
-    const aside = document.getElementById('ws-aside');
-    if (aside) {
-      aside.style.color = '#fde68a';
-    }
-    this.syncFormats();
   },
 
   sizePx(size) {
@@ -13320,7 +13797,7 @@ const WRITESPACE = {
     const body = document.getElementById('ws-body');
     if (body && !isJournal) body.classList.remove('ws-dissolve-prompt');
     if (isJournal) {
-      if (stage) stage.style.backgroundColor = s.themeMode === 'light' ? '#f0f2f5' : '#070A0F';
+      if (stage) stage.style.backgroundColor = '';
       if (canvas) {
         canvas.style.width = '';
         canvas.style.maxWidth = '';
@@ -13365,14 +13842,12 @@ const WRITESPACE = {
         }
         this.persist(s);
       }
-      if (stage) stage.style.backgroundColor = s.themeMode === 'light' ? '#e6e6e6' : '#2d2d2d';
+      if (stage) stage.style.backgroundColor = '';
       const landscape = s.pageOrientation === 'landscape';
       const pageW = landscape ? 1056 : 816;
       const pageH = landscape ? 816 : 1056;
       const pad = s.margins === 'narrow' ? '36px 48px' : s.margins === 'wide' ? '96px 144px' : '64px 96px';
       if (canvas) {
-        canvas.style.backgroundColor = '#ffffff';
-        canvas.style.color = '#000000';
         canvas.style.width = `${pageW}px`;
         canvas.style.maxWidth = `${pageW}px`;
         canvas.style.minHeight = `${pageH}px`;
@@ -13388,7 +13863,6 @@ const WRITESPACE = {
         body.style.fontFamily = face;
         body.style.fontSize = this.sizePx(s.fontSize);
         body.style.lineHeight = String(s.lineSpacing || 1.15);
-        body.style.color = '#000000';
         body.style.backgroundColor = 'transparent';
         body.style.minHeight = `${Math.max(600, pageH - 156)}px`;
         body.style.overflow = 'visible';
@@ -13399,8 +13873,6 @@ const WRITESPACE = {
         wordT.style.fontFamily = face;
         wordT.style.fontSize = '21.33px';
         wordT.style.fontWeight = '700';
-        wordT.style.color = '#000000';
-        wordT.style.backgroundColor = '#ffffff';
         wordT.style.marginBottom = '10px';
         wordT.style.lineHeight = '1.15';
       }
@@ -13440,6 +13912,7 @@ const WRITESPACE = {
     }
     if (!isJournal) this.syncChrome();
     this.paginateWord();
+    this.paintWritingPage();
   },
 
   toggleFormat(key) {
@@ -13461,15 +13934,12 @@ const WRITESPACE = {
 
   syncFormats() {
     const s = this.state();
-    const day = s.themeMode === 'light';
     ['bold', 'italic', 'underline'].forEach((key) => {
       const btn = document.getElementById(`ws-${key}`);
       if (!btn) return;
       btn.className = s[key]
         ? 'p-1.5 rounded border bg-amber-500/20 border-brand-gold text-brand-gold'
-        : day
-          ? 'p-1.5 rounded border border-transparent text-brand-gold'
-          : 'p-1.5 rounded border border-transparent text-amber-200';
+        : 'p-1.5 rounded border border-transparent text-amber-200';
     });
   },
 
@@ -13481,26 +13951,8 @@ const WRITESPACE = {
   },
 
   syncGrammar() {
-    const s = this.state();
     const box = document.getElementById('ws-grammar');
-    const btn = document.getElementById('ws-grammar-btn');
-    if (btn) btn.className = s.grammarEnabled
-      ? 'px-2.5 py-1 rounded border border-amber-500/40 bg-amber-500/10 text-amber-500 flex items-center gap-1.5'
-      : 'px-2.5 py-1 rounded border border-transparent opacity-50 flex items-center gap-1.5';
-    if (!box) return;
-    if (!s.grammarEnabled || !s.grammarIssues.length) {
-      box.innerHTML = '';
-      return;
-    }
-    box.innerHTML = `<div class="flex items-center gap-2 font-medium mb-2 text-amber-500"><i class="fa-solid fa-circle-exclamation"></i> Real-time Grammar &amp; Style Alerts (${s.grammarIssues.length})</div>
-      <div class="flex flex-wrap gap-2">${s.grammarIssues.map((issue) => {
-        const tone = issue.type === 'typo' ? 'border-red-500/50 bg-red-500/10 text-red-400' : issue.type === 'grammar' ? 'border-blue-500/50 bg-blue-500/10 text-blue-400' : 'border-amber-500/50 bg-amber-500/10 text-amber-400';
-        return `<span class="px-2.5 py-1 rounded text-xs border ${tone} flex items-center gap-1.5">
-          <span class="line-through opacity-70">${issue.word}</span> → <span class="font-semibold">${issue.fix}</span>
-          <button type="button" onclick="WRITESPACE.acceptFix(${issue.id})" class="font-bold">✓</button>
-          <button type="button" onclick="WRITESPACE.ignoreFix(${issue.id})" class="opacity-70">✕</button>
-        </span>`;
-      }).join('')}</div>`;
+    if (box) box.innerHTML = '';
   },
 
   acceptFix(id) {
@@ -14152,6 +14604,7 @@ const WRITESPACE = {
       find: () => this.openFindModal(),
       'img-computer': () => document.getElementById('ws-image-file')?.click(),
       'img-dimdrive': () => this.openDimDriveImages(),
+      'img-media': () => this.openMediaLibrary(),
       link: () => this.applyRich('link'),
       'chart-bar': () => this.insertChart('bar'),
       'chart-column': () => this.insertChart('column'),
@@ -14459,6 +14912,14 @@ const WRITESPACE = {
       this.insertHtml(`<figure class="ws-figure"><img src="${reader.result}" alt="${this.escape(file.name)}" style="max-width:100%"><figcaption>Image</figcaption></figure>`);
     };
     reader.readAsDataURL(file);
+  },
+
+  openMediaLibrary() {
+    if (typeof MEDIA_VAULT === 'undefined') return;
+    MEDIA_VAULT.picking = true;
+    MEDIA_VAULT.pickJob = null;
+    MEDIA_VAULT.returnTab = 'creator-writespace';
+    if (typeof switchTab === 'function') switchTab('creator-vault');
   },
 
   openDimDriveImages() {
@@ -14829,6 +15290,7 @@ const PIPELINE = {
       websitePitch: '',
       origin: 'we',
       description: '',
+      mediaIds: [],
       pitchDate: '',
       startDate: '',
       endDate: '',
@@ -14846,6 +15308,7 @@ const PIPELINE = {
       websitePitch: row.websitePitch || row.website || '',
       origin: row.origin === 'them' ? 'them' : 'we',
       description: row.description || '',
+      mediaIds: Array.isArray(row.mediaIds) ? row.mediaIds.map(String) : [],
       pitchDate: row.pitchDate || row.startDate || '',
       startDate: row.startDate || '',
       endDate: row.endDate || '',
@@ -15146,6 +15609,10 @@ const PIPELINE = {
     set('pl-due', row.dueDate);
     const title = document.getElementById('pl-detail-title');
     if (title) title.textContent = row.id ? row.name || 'Business record' : 'New reach-out';
+    const media = document.getElementById('pl-media');
+    if (media && typeof MEDIA_VAULT !== 'undefined') {
+      media.innerHTML = MEDIA_VAULT.chipsHtml(row.mediaIds, `PIPELINE.removeMedia('${row.id}'`) || '<span class="text-[10px] text-slate-500">Nothing attached yet.</span>';
+    }
   },
 
   openDetail(id) {
@@ -15188,6 +15655,8 @@ const PIPELINE = {
     });
     const brands = this.load();
     if (record.id) {
+      const prev = brands.find((b) => String(b.id) === String(record.id));
+      if (prev) record.mediaIds = Array.isArray(prev.mediaIds) ? prev.mediaIds : [];
       const idx = brands.findIndex((b) => String(b.id) === String(record.id));
       if (idx >= 0) brands[idx] = { ...brands[idx], ...record };
       else brands.push({ ...record, id: Date.now() });
@@ -15198,6 +15667,60 @@ const PIPELINE = {
     this.closeDetail();
     if (record.status === 'Closed') this.showClosed = true;
     else if (this.showClosed && record.status !== 'Closed') this.showClosed = false;
+    this.render();
+  },
+
+  attachMedia(id, fileId) {
+    const brands = this.load();
+    const row = brands.find((item) => String(item.id) === String(id));
+    if (!row || !fileId) return;
+    const mediaIds = Array.isArray(row.mediaIds) ? row.mediaIds.map(String) : [];
+    if (!mediaIds.includes(String(fileId))) mediaIds.push(String(fileId));
+    row.mediaIds = mediaIds;
+    this.persist(brands);
+  },
+
+  removeMedia(id, fileId) {
+    const brands = this.load();
+    const row = brands.find((item) => String(item.id) === String(id));
+    if (!row) return;
+    row.mediaIds = (row.mediaIds || []).filter((item) => String(item) !== String(fileId));
+    this.persist(brands);
+    this.fillForm(this.normalize(row));
+    this.render();
+  },
+
+  pickMedia() {
+    const id = document.getElementById('pl-id')?.value || '';
+    const note = document.getElementById('pl-media-note');
+    const name = (document.getElementById('pl-name')?.value || '').trim();
+    if (!id || !name) {
+      if (note) note.textContent = 'Save this reach-out first, then attach media.';
+      return;
+    }
+    this.saveDetail({ preventDefault() {} });
+    if (typeof MEDIA_VAULT !== 'undefined') {
+      MEDIA_VAULT.openFor({ kind: 'deal', id, returnTab: 'creator-pipeline', label: name });
+    }
+  },
+
+  attachPressKit() {
+    const id = document.getElementById('pl-id')?.value || '';
+    const note = document.getElementById('pl-media-note');
+    if (!id) {
+      if (note) note.textContent = 'Save this reach-out first, then attach the press kit.';
+      return;
+    }
+    if (typeof DIMDRIVE === 'undefined') return;
+    const ids = DIMDRIVE.mediaFiles().filter((file) => file.folder === 'f-media-press').map((file) => file.id);
+    if (!ids.length) {
+      if (note) note.textContent = 'Press & Sponsor Kit is empty. Add the headshot and rate card there first.';
+      return;
+    }
+    ids.forEach((fileId) => this.attachMedia(id, fileId));
+    const row = this.load().find((item) => String(item.id) === String(id));
+    if (row) this.fillForm(this.normalize(row));
+    if (note) note.textContent = 'Press kit attached.';
     this.render();
   }
 };
@@ -15351,6 +15874,57 @@ const SCHEDULER = {
     this.persistProd(this.loadProd().filter((row) => String(row.id) !== String(id)));
   },
 
+  attachPostMedia(id, fileId) {
+    const row = this.load().find((item) => String(item.id) === String(id));
+    if (!row || !fileId) return;
+    const mediaIds = Array.isArray(row.mediaIds) ? row.mediaIds.map(String) : [];
+    if (!mediaIds.includes(String(fileId))) mediaIds.push(String(fileId));
+    this.patch(id, { mediaIds });
+  },
+
+  removePostMedia(id, fileId) {
+    const row = this.load().find((item) => String(item.id) === String(id));
+    if (!row) return;
+    this.patch(id, { mediaIds: (row.mediaIds || []).filter((item) => String(item) !== String(fileId)) });
+    this.render();
+  },
+
+  attachProdMedia(id, fileId) {
+    const row = this.loadProd().find((item) => String(item.id) === String(id));
+    if (!row || !fileId) return;
+    const mediaIds = Array.isArray(row.mediaIds) ? row.mediaIds.map(String) : [];
+    if (!mediaIds.includes(String(fileId))) mediaIds.push(String(fileId));
+    this.patchProd(id, { mediaIds });
+  },
+
+  removeProdMedia(id, fileId) {
+    const row = this.loadProd().find((item) => String(item.id) === String(id));
+    if (!row) return;
+    this.patchProd(id, { mediaIds: (row.mediaIds || []).filter((item) => String(item) !== String(fileId)) });
+    this.expandedId = id;
+    this.viewMode = 'list';
+    this.render();
+  },
+
+  postAttachList(items) {
+    const rows = (items || []).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).slice(0, 8);
+    if (!rows.length || typeof MEDIA_VAULT === 'undefined') return '';
+    return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+      <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Media on these posts</h3>
+      ${rows.map((item) => {
+        const job = this.escape(JSON.stringify({ kind: 'post', id: String(item.id), returnTab: 'creator-scheduler', label: item.title || 'Post' }));
+        return `<div class="flex flex-wrap items-center justify-between gap-2 border border-slate-800 rounded-xl px-3 py-2">
+          <div class="min-w-0">
+            <div class="text-[12px] font-semibold text-white truncate">${this.escape(item.title)}</div>
+            <div class="text-[10px] text-slate-500">${this.escape(item.date || '')} · ${this.escape(item.platform || '')}</div>
+            <div class="mt-1 flex flex-wrap">${MEDIA_VAULT.chipsHtml(item.mediaIds, `SCHEDULER.removePostMedia('${item.id}'`) || '<span class="text-[10px] text-slate-600">No file yet. The finished cut and thumbnail live here.</span>'}</div>
+          </div>
+          <button type="button" onclick="MEDIA_VAULT.openFor(${job})" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold shrink-0">From Media</button>
+        </div>`;
+      }).join('')}
+    </div>`;
+  },
+
   openProdModal() {
     const modal = document.getElementById('sch-prod-modal');
     const stage = document.getElementById('prod-new-stage');
@@ -15499,9 +16073,16 @@ const SCHEDULER = {
             <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Production Check-List</h4>
             <div class="space-y-2">${checks}</div>
           </div>
-          <div class="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center">
-            <span class="text-xs text-slate-500">Raw Assets / Drive Folder:</span>
-            ${drive}
+          <div class="mt-4 pt-4 border-t border-slate-800 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-slate-500">Media for this piece</span>
+              <button type="button" onclick='MEDIA_VAULT.openFor(${JSON.stringify({ kind: 'production', id: String(item.id), returnTab: 'creator-scheduler', label: item.title }).replace(/'/g, '&#39;')})' class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">From Media</button>
+            </div>
+            <div class="flex flex-wrap">${typeof MEDIA_VAULT !== 'undefined' ? MEDIA_VAULT.chipsHtml(item.mediaIds, `SCHEDULER.removeProdMedia('${item.id}'`) : ''}</div>
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-slate-500">Raw Assets / Drive Folder:</span>
+              ${drive}
+            </div>
           </div>
         </div>
       </div>` : '';
@@ -15853,6 +16434,7 @@ const SCHEDULER = {
       <div class="bg-slate-900 border ${chrome} rounded-2xl p-4 overflow-x-auto min-h-[280px]">
         ${this.calView === 'month' ? this.renderSchMonth(items) : this.calView === 'week' ? this.renderSchWeek(items) : this.renderSchDay(items)}
       </div>
+      ${prod ? '' : this.postAttachList(items)}
     </div>`;
   },
 
@@ -17099,6 +17681,15 @@ const MEDIA_VAULT = {
   category: 'all',
   search: '',
   tag: '',
+  selectedId: '',
+  composer: '',
+  picking: false,
+  pickJob: null,
+  pendingFiles: null,
+  creatingSheet: false,
+  renamingSheetId: '',
+  activeSheetId: '',
+  returnTab: 'creator-writespace',
   hoverId: '',
   convertId: '',
   convertFmt: 0,
@@ -17140,37 +17731,138 @@ const MEDIA_VAULT = {
       .replace(/"/g, '&quot;');
   },
 
-  load() {
-    try {
-      const rows = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
-      if (Array.isArray(rows) && rows.length) return rows;
-    } catch (err) { /* seed */ }
-    const seed = JSON.parse(JSON.stringify(this.seed));
-    this.persist(seed);
-    return seed;
+  ensureDrive() {
+    if (typeof DIMDRIVE === 'undefined') return false;
+    DIMDRIVE.ensureMediaFolders();
+    this.migrateLegacy();
+    return true;
   },
 
-  persist(rows) {
-    localStorage.setItem(this.storageKey, JSON.stringify(rows));
+  migrateLegacy() {
+    if (localStorage.getItem('dimad_media_vault_migrated') === '1') return;
+    if (typeof DIMDRIVE === 'undefined') return;
+    DIMDRIVE.ensureMediaFolders();
+    const seedIds = new Set(this.seed.map((item) => item.id));
+    let rows = [];
+    let oldFolders = [];
+    try { rows = JSON.parse(localStorage.getItem(this.storageKey) || '[]'); } catch (err) { rows = []; }
+    try { oldFolders = JSON.parse(localStorage.getItem(this.foldersKey) || '[]'); } catch (err) { oldFolders = []; }
+    if (!Array.isArray(rows)) rows = [];
+    if (!Array.isArray(oldFolders)) oldFolders = [];
+    const catMap = { brand: 'f-media-brand', content: 'f-media-broll', press: 'f-media-press', templates: 'f-media-templates' };
+    const driveFolders = DIMDRIVE.workspace().folders.slice();
+    oldFolders.forEach((folder) => {
+      if (!folder || catMap[folder.id] || driveFolders.some((row) => row.id === folder.id)) return;
+      const style = DIMDRIVE.folderStyles[driveFolders.length % DIMDRIVE.folderStyles.length];
+      const id = `fld-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+      driveFolders.push({ id, name: folder.label || 'Shelf', parent: 'f-media', locked: false, icon: 'fa-folder', color: style.color, border: style.border });
+      catMap[folder.id] = id;
+    });
+    DIMDRIVE.persistFolders(driveFolders);
+    const files = DIMDRIVE.load();
+    rows.forEach((item) => {
+      if (!item || seedIds.has(item.id)) return;
+      if (files.some((file) => file.payload && file.payload.legacyAssetId === item.id)) return;
+      files.unshift(this.legacyToFile(item, catMap[item.category] || 'f-media-brand'));
+    });
+    DIMDRIVE.persist(files);
+    localStorage.setItem('dimad_media_vault_migrated', '1');
+  },
+
+  legacyToFile(item, folder) {
+    const now = Date.now();
+    const tags = Array.isArray(item.tags) ? item.tags : [];
+    const media = { tags, thumbnail: item.thumbnail || '', dimensions: item.dimensions || '', duration: item.duration || '' };
+    let type = 'link';
+    if (item.isColorSwatch || item.hex) {
+      type = 'color';
+      media.hex = item.hex || '';
+      media.rgb = item.rgb || '';
+      media.isColorSwatch = true;
+    } else if (item.url) media.url = item.url;
+    return {
+      id: `drv_${now}_${Math.random().toString(36).slice(2, 7)}`,
+      name: item.title || 'Media asset',
+      type,
+      createdAt: now,
+      updatedAt: now,
+      folder,
+      category: 'Media',
+      owner: 'You',
+      starred: false,
+      sharedWith: 'Private',
+      permission: 'Private',
+      source: 'media',
+      trashed: false,
+      size: item.size || '—',
+      sizeBytes: 0,
+      payload: { kind: 'dimad-media', legacyAssetId: item.id, media }
+    };
+  },
+
+  load() {
+    if (!this.ensureDrive()) return [];
+    return DIMDRIVE.mediaFiles().map((file) => this.assetFromFile(file));
+  },
+
+  assetFromFile(file) {
+    const media = (file.payload && file.payload.media) || {};
+    const name = String(file.name || 'Untitled');
+    const ext = (name.split('.').pop() || '').toUpperCase();
+    let type = (file.type || 'file').toUpperCase();
+    if (file.type === 'color') type = 'COLOR';
+    else if (file.type === 'link') type = 'LINK';
+    else if (file.type === 'font') type = 'FONT';
+    else if (file.type === 'line') type = 'LINE';
+    else if (file.type === 'brandsheet') type = 'BRANDSHEET';
+    else if (file.type === 'video') type = ['MP4', 'MOV', 'WEBM', 'M4V'].includes(ext) ? ext : 'VIDEO';
+    else if (file.type === 'audio') type = ['MP3', 'WAV', 'M4A', 'AAC'].includes(ext) ? ext : 'AUDIO';
+    else if (file.type === 'pdf') type = 'PDF';
+    else if (['PNG', 'JPG', 'JPEG', 'GIF', 'WEBP', 'SVG'].includes(ext)) type = ext === 'JPEG' ? 'JPG' : ext;
+    const src = file.downloadURL || (file.payload && file.payload.dataUrl) || '';
+    const imageLike = String(file.mime || file.contentType || '').startsWith('image/') || file.type === 'image' || ['PNG', 'JPG', 'JPEG', 'GIF', 'WEBP', 'SVG'].includes(ext);
+    const imageSrc = media.thumbnail || ((String(src).startsWith('data:image') || /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(String(src)) || (imageLike && src)) ? src : '');
+    const title = file.type === 'color' && media.hex
+      ? media.hex
+      : name.replace(/\.(color|link|font|line|brandsheet)\.json$/i, '').replace(/\.color$/i, '');
+    return {
+      id: file.id,
+      title,
+      category: file.folder,
+      type,
+      size: file.size || '—',
+      dimensions: media.dimensions || '',
+      tags: Array.isArray(media.tags) ? media.tags : [],
+      thumbnail: imageSrc,
+      url: file.type === 'link' ? (media.url || '') : src,
+      hex: media.hex || '',
+      rgb: media.rgb || '',
+      isColorSwatch: file.type === 'color' || !!media.isColorSwatch,
+      duration: media.duration || '',
+      font: media.font || (file.type === 'font' ? title : ''),
+      fontSource: media.fontSource || '',
+      line: media.text || '',
+      sheetId: media.sheetId || '',
+      starred: !!file.starred,
+      updatedAt: file.updatedAt
+    };
   },
 
   loadFolders() {
-    try {
-      const rows = JSON.parse(localStorage.getItem(this.foldersKey) || 'null');
-      if (Array.isArray(rows) && rows.length) return rows;
-    } catch (err) { /* seed */ }
-    const seed = JSON.parse(JSON.stringify(this.defaultFolders));
-    this.persistFolders(seed);
-    return seed;
-  },
-
-  persistFolders(rows) {
-    localStorage.setItem(this.foldersKey, JSON.stringify(rows));
+    if (!this.ensureDrive()) return [];
+    return DIMDRIVE.mediaFolders().map((folder) => ({
+      id: folder.id,
+      label: folder.name,
+      icon: folder.icon || 'fa-folder',
+      system: !!folder.locked
+    }));
   },
 
   openFolderCtx(event, id) {
     event.preventDefault();
     event.stopPropagation();
+    const folder = this.loadFolders().find((row) => row.id === id);
+    if (!folder || folder.system) return;
     this.ctxFolderId = id;
     this.ctxX = event.clientX;
     this.ctxY = event.clientY;
@@ -17196,32 +17888,40 @@ const MEDIA_VAULT = {
     const name = (input?.value || '').trim();
     const id = this.renamingId;
     this.renamingId = '';
-    if (!id || !name) {
+    if (!id || !name || !this.ensureDrive()) {
       this.render();
       return;
     }
-    const rows = this.loadFolders().map((f) => (f.id === id ? { ...f, label: name } : f));
-    this.persistFolders(rows);
+    const folder = this.loadFolders().find((row) => row.id === id);
+    if (!folder || folder.system || DIMDRIVE.reservedFolderName(name)) {
+      this.showToast('That shelf name is reserved.');
+      return;
+    }
+    const folders = DIMDRIVE.workspace().folders.map((row) => (row.id === id ? { ...row, name } : row));
+    DIMDRIVE.persistFolders(folders);
     this.render();
   },
 
   deleteFolder(id) {
     const target = id || this.ctxFolderId;
     this.ctxFolderId = '';
-    const folder = this.loadFolders().find((f) => f.id === target);
-    if (!folder) return;
-    if (!confirm(`Delete folder "${folder.label}"? Assets stay in All Brand Assets.`)) {
+    const folder = this.loadFolders().find((row) => row.id === target);
+    if (!folder || folder.system) return;
+    if (!confirm(`Delete shelf "${folder.label}"? Files move to Brand Kit.`)) {
       this.render();
       return;
     }
-    this.persistFolders(this.loadFolders().filter((f) => f.id !== target));
+    const files = DIMDRIVE.load().map((file) => (file.folder === target ? { ...file, folder: 'f-media-brand' } : file));
+    DIMDRIVE.persist(files);
+    DIMDRIVE.persistFolders(DIMDRIVE.workspace().folders.filter((row) => row.id !== target));
     if (this.category === target) this.category = 'all';
     this.render();
   },
 
   startNewFolder() {
-    if (this.loadFolders().length >= this.maxFolders) {
-      this.showToast(`Folder limit reached (${this.maxFolders}).`);
+    const custom = this.loadFolders().filter((folder) => !folder.system);
+    if (custom.length >= this.maxFolders) {
+      this.showToast(`Shelf limit reached (${this.maxFolders}).`);
       return;
     }
     this.creatingFolder = true;
@@ -17234,35 +17934,78 @@ const MEDIA_VAULT = {
     const input = document.getElementById('mv-folder-new');
     const name = (input?.value || '').trim();
     this.creatingFolder = false;
-    if (!name) {
+    if (!name || !this.ensureDrive()) {
       this.render();
       return;
     }
-    const rows = this.loadFolders();
-    if (rows.length >= this.maxFolders) {
-      this.showToast(`Folder limit reached (${this.maxFolders}).`);
-      this.render();
+    if (DIMDRIVE.reservedFolderName(name) || this.loadFolders().some((folder) => folder.label.toLowerCase() === name.toLowerCase())) {
+      this.showToast('Choose a different shelf name.');
       return;
     }
-    const id = `fld-${Date.now()}`;
-    rows.push({ id, label: name, icon: 'fa-folder' });
-    this.persistFolders(rows);
+    const custom = this.loadFolders().filter((folder) => !folder.system);
+    if (custom.length >= this.maxFolders) {
+      this.showToast(`Shelf limit reached (${this.maxFolders}).`);
+      return;
+    }
+    const id = `fld-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    const style = DIMDRIVE.folderStyles[DIMDRIVE.workspace().folders.length % DIMDRIVE.folderStyles.length];
+    DIMDRIVE.persistFolders(DIMDRIVE.workspace().folders.concat([{
+      id,
+      name,
+      parent: 'f-media',
+      locked: false,
+      icon: 'fa-folder',
+      color: style.color,
+      border: style.border
+    }]));
     this.category = id;
     this.render();
   },
 
   mount() {
     this.render();
+    this.hydrateCloudMeta();
   },
 
   filtered() {
     const q = this.search.trim().toLowerCase();
     return this.load().filter((item) => {
+      if (item.type === 'BRANDSHEET') return false;
       const cat = this.category === 'all' || item.category === this.category;
-      const search = !q || item.title.toLowerCase().includes(q) || (item.tags || []).some((t) => t.toLowerCase().includes(q));
+      const hay = `${item.title} ${item.type} ${item.hex} ${item.font} ${item.line} ${item.url} ${(item.tags || []).join(' ')}`.toLowerCase();
+      const search = !q || hay.includes(q);
       const tag = !this.tag || (item.tags || []).includes(this.tag);
       return cat && search && tag;
     });
+  },
+
+  shelfLabel(id) {
+    if (!id || id === 'all') return 'All media';
+    const folder = this.loadFolders().find((row) => row.id === id);
+    return folder ? folder.label : 'Media';
+  },
+
+  shelfForUpload() {
+    return this.category && this.category !== 'all' ? this.category : 'f-media-brand';
+  },
+
+  defaultTag(folder) {
+    return {
+      'f-media-brand': '#BrandKit',
+      'f-media-broll': '#B-Roll',
+      'f-media-photos': '#Photos',
+      'f-media-press': '#PressKit',
+      'f-media-templates': '#SocialTemplates'
+    }[folder] || '';
+  },
+
+  storageMeta() {
+    const bytes = (typeof DIMDRIVE === 'undefined' ? [] : DIMDRIVE.load().filter((file) => !file.trashed))
+      .reduce((sum, file) => sum + (Number(file.sizeBytes) || 0), 0);
+    const cap = 15 * 1073741824;
+    const pct = bytes ? Math.min(100, Math.round((bytes / cap) * 100)) : 0;
+    const used = typeof DIMDRIVE === 'undefined' ? '0 B' : DIMDRIVE.formatBytes(bytes);
+    return { used, pct, label: `${used} of 15 GB` };
   },
 
   setCat(id) {
@@ -17346,7 +18089,735 @@ const MEDIA_VAULT = {
   },
 
   upload() {
-    this.showToast('Upload modal opened. Drop files or connect Google Drive.');
+    let input = document.getElementById('mv-file-input');
+    if (!input) {
+      input = document.createElement('input');
+      input.id = 'mv-file-input';
+      input.type = 'file';
+      input.multiple = true;
+      input.className = 'hidden';
+      input.addEventListener('change', () => {
+        const list = Array.from(input.files || []);
+        input.value = '';
+        this.receiveFiles(list);
+      });
+      document.body.appendChild(input);
+    }
+    input.click();
+  },
+
+  onDrop(event) {
+    event.preventDefault();
+    const files = event.dataTransfer && event.dataTransfer.files;
+    this.receiveFiles(files);
+  },
+
+  fileKind(file) {
+    const type = String((file && file.type) || '');
+    const name = String((file && file.name) || '').toLowerCase();
+    if (type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/.test(name)) return 'video';
+    if (type.startsWith('audio/') || /\.(mp3|wav|m4a|aac|ogg)$/.test(name)) return 'audio';
+    if (type.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg)$/.test(name)) return 'image';
+    return 'other';
+  },
+
+  receiveFiles(list) {
+    const files = Array.from(list || []).slice(0, 20);
+    if (!files.length) return;
+    if (this.category && this.category !== 'all') {
+      this.takeFiles(files, this.category);
+      return;
+    }
+    const kinds = files.map((file) => this.fileKind(file));
+    if (kinds.every((kind) => kind === 'video' || kind === 'audio')) {
+      this.takeFiles(files, 'f-media-broll');
+      return;
+    }
+    if (kinds.every((kind) => kind === 'image')) {
+      this.takeFiles(files, 'f-media-photos');
+      return;
+    }
+    this.pendingFiles = files;
+    this.render();
+  },
+
+  chooseShelf(folderId) {
+    const files = this.pendingFiles || [];
+    this.pendingFiles = null;
+    this.takeFiles(files, folderId);
+  },
+
+  async takeFiles(list, folderId) {
+    const files = Array.from(list || []).slice(0, 20);
+    if (!files.length || !this.ensureDrive()) return;
+    const folder = folderId || this.shelfForUpload();
+    const pending = [];
+    for (const file of files) {
+      const row = await DIMDRIVE.ingestBrowserFile(file, folder);
+      if (!row) continue;
+      const tag = this.defaultTag(folder);
+      const media = { tags: tag ? [tag] : [] };
+      if (folder === 'f-media-brand' && this.fileKind(file) === 'image') {
+        const sheetId = this.sheetTarget();
+        if (sheetId) media.sheetId = sheetId;
+      }
+      row.folder = folder;
+      row.category = 'Media';
+      row.source = 'media';
+      row.payload = { ...(row.payload || {}), kind: 'dimad-media', media: { ...((row.payload && row.payload.media) || {}), ...media } };
+      const rows = DIMDRIVE.load();
+      rows.unshift(row);
+      DIMDRIVE.persist(rows);
+      this.selectedId = row.id;
+      pending.push({ id: row.id, file });
+    }
+    this.showToast(pending.length ? `Saved ${pending.length} file${pending.length === 1 ? '' : 's'} to ${this.shelfLabel(folder)}.` : 'Nothing was saved.');
+    pending.forEach(({ id, file }) => {
+      void DIMDRIVE.pushCloud(file, DIMDRIVE.cloudFolderName(folder)).then((cloud) => {
+        if (!cloud) return;
+        const next = DIMDRIVE.load();
+        const idx = next.findIndex((item) => item.id === id);
+        if (idx < 0) return;
+        next[idx] = {
+          ...next[idx],
+          storagePath: cloud.storagePath,
+          downloadURL: cloud.downloadURL,
+          cloudId: cloud.id,
+          contentType: cloud.contentType,
+          sizeBytes: cloud.size,
+          size: DIMDRIVE.formatBytes(cloud.size)
+        };
+        DIMDRIVE.persist(next);
+        if (document.getElementById('mv-root')) this.render();
+      });
+    });
+  },
+
+  hexToRgb(hex) {
+    const n = parseInt(String(hex || '').replace('#', ''), 16);
+    if (Number.isNaN(n)) return '';
+    return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+  },
+
+  normalizeHex(value) {
+    const raw = String(value || '').trim();
+    const match = raw.match(/^#?([0-9A-Fa-f]{6})$/);
+    return match ? `#${match[1].toUpperCase()}` : '';
+  },
+
+  normalizeUrl(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    if (/^https?:\/\//i.test(raw)) return raw;
+    if (raw.includes('.')) return `https://${raw}`;
+    return '';
+  },
+
+  newMediaId() {
+    return `drv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  },
+
+  saveRecord(row, json, filename) {
+    const files = DIMDRIVE.load();
+    files.unshift(row);
+    DIMDRIVE.persist(files);
+    this.selectedId = row.id;
+    this.composer = '';
+    this.category = row.folder;
+    const file = new File([JSON.stringify(json)], filename, { type: 'application/json' });
+    void DIMDRIVE.pushCloud(file, DIMDRIVE.cloudFolderName(row.folder)).then((cloud) => {
+      if (!cloud) return;
+      const next = DIMDRIVE.load();
+      const idx = next.findIndex((item) => item.id === row.id);
+      if (idx < 0) return;
+      next[idx] = {
+        ...next[idx],
+        storagePath: cloud.storagePath,
+        downloadURL: cloud.downloadURL,
+        cloudId: cloud.id,
+        contentType: cloud.contentType,
+        sizeBytes: cloud.size,
+        size: DIMDRIVE.formatBytes(cloud.size)
+      };
+      DIMDRIVE.persist(next);
+      if (document.getElementById('mv-root')) this.render();
+    });
+    this.showToast(`Saved to ${this.shelfLabel(row.folder)}.`);
+  },
+
+  submitComposer() {
+    if (!this.ensureDrive()) return;
+    const kind = this.composer;
+    if (kind === 'color') {
+      const hex = this.normalizeHex(document.getElementById('mv-composer-value')?.value || '');
+      if (!hex) {
+        this.showToast('Use a 6-digit hex color.');
+        return;
+      }
+      const rgb = this.hexToRgb(hex);
+      const now = Date.now();
+      this.saveRecord({
+        id: this.newMediaId(),
+        name: hex,
+        type: 'color',
+        createdAt: now,
+        updatedAt: now,
+        folder: 'f-media-brand',
+        category: 'Media',
+        owner: 'You',
+        starred: false,
+        source: 'media',
+        trashed: false,
+        sizeBytes: 64,
+        payload: { kind: 'dimad-media', media: this.stamp({ hex, rgb, isColorSwatch: true, tags: ['#BrandKit', '#Color'] }) }
+      }, { kind: 'dimad-color', hex, rgb, tags: ['#BrandKit', '#Color'] }, `${hex.slice(1)}.color.json`);
+      return;
+    }
+    if (kind === 'font') {
+      const font = String(document.getElementById('mv-composer-value')?.value || '').trim().slice(0, 80);
+      const fontSource = String(document.getElementById('mv-composer-source')?.value || '').trim().slice(0, 180);
+      if (!font) return;
+      const now = Date.now();
+      this.saveRecord({
+        id: this.newMediaId(),
+        name: font,
+        type: 'font',
+        createdAt: now,
+        updatedAt: now,
+        folder: 'f-media-brand',
+        category: 'Media',
+        owner: 'You',
+        starred: false,
+        source: 'media',
+        trashed: false,
+        sizeBytes: font.length,
+        payload: { kind: 'dimad-media', media: this.stamp({ font, fontSource, tags: ['#BrandKit', '#Font'] }) }
+      }, { kind: 'dimad-font', font, fontSource, tags: ['#BrandKit', '#Font'] }, `${font.replace(/[<>:"/\\|?*]+/g, '').slice(0, 40)}.font.json`);
+      return;
+    }
+    if (kind === 'line') {
+      const text = String(document.getElementById('mv-composer-value')?.value || '').trim().slice(0, 180);
+      if (!text) return;
+      const now = Date.now();
+      this.saveRecord({
+        id: this.newMediaId(),
+        name: text.slice(0, 48),
+        type: 'line',
+        createdAt: now,
+        updatedAt: now,
+        folder: 'f-media-brand',
+        category: 'Media',
+        owner: 'You',
+        starred: false,
+        source: 'media',
+        trashed: false,
+        sizeBytes: text.length,
+        payload: { kind: 'dimad-media', media: this.stamp({ text, tags: ['#BrandKit'] }) }
+      }, { kind: 'dimad-line', text, tags: ['#BrandKit'] }, `${text.replace(/[<>:"/\\|?*]+/g, '').slice(0, 24)}.line.json`);
+      return;
+    }
+    if (kind === 'link') {
+      const url = this.normalizeUrl(document.getElementById('mv-composer-value')?.value || '');
+      const title = String(document.getElementById('mv-composer-name')?.value || '').trim().slice(0, 80);
+      if (!url || !title) {
+        this.showToast('Add a name and a link.');
+        return;
+      }
+      const folder = this.shelfForUpload() === 'f-media-brand' && this.category === 'all' ? 'f-media-templates' : this.shelfForUpload();
+      const now = Date.now();
+      const tag = this.defaultTag(folder);
+      this.saveRecord({
+        id: this.newMediaId(),
+        name: title,
+        type: 'link',
+        createdAt: now,
+        updatedAt: now,
+        folder,
+        category: 'Media',
+        owner: 'You',
+        starred: false,
+        source: 'media',
+        trashed: false,
+        sizeBytes: url.length,
+        payload: { kind: 'dimad-media', media: { url, tags: tag ? [tag, '#Link'] : ['#Link'] } }
+      }, { kind: 'dimad-link', url, title, tags: tag ? [tag] : [] }, `${title.replace(/[<>:"/\\|?*]+/g, '').slice(0, 40)}.link.json`);
+    }
+  },
+
+  patchMedia(id, mediaPatch, extra) {
+    const rows = DIMDRIVE.load().map((file) => {
+      if (String(file.id) !== String(id)) return file;
+      const payload = { ...(file.payload || {}), kind: 'dimad-media' };
+      payload.media = { ...(payload.media || {}), ...mediaPatch };
+      return { ...file, ...(extra || {}), payload, updatedAt: Date.now() };
+    });
+    DIMDRIVE.persist(rows);
+    this.render();
+  },
+
+  addTag(id) {
+    const input = document.getElementById('mv-tag-input');
+    const raw = String(input?.value || '').trim();
+    if (!raw) return;
+    const asset = this.load().find((item) => item.id === id);
+    const tags = (asset && asset.tags ? asset.tags.slice() : []);
+    raw.split(/[,\s]+/).forEach((part) => {
+      const tag = (part.startsWith('#') ? part : `#${part}`).replace(/['"<>&]/g, '');
+      if (tag.length > 1 && !tags.includes(tag)) tags.push(tag);
+    });
+    this.patchMedia(id, { tags });
+  },
+
+  removeTag(id, tag) {
+    const asset = this.load().find((item) => item.id === id);
+    const tags = (asset && asset.tags ? asset.tags : []).filter((item) => item !== tag);
+    this.patchMedia(id, { tags });
+  },
+
+  renameFile(id, name) {
+    const next = String(name || '').trim();
+    const file = DIMDRIVE.get(id);
+    if (!file || !next || next === file.name) return;
+    const rows = DIMDRIVE.load().map((row) => (String(row.id) === String(id) ? { ...row, name: next, updatedAt: Date.now() } : row));
+    DIMDRIVE.persist(rows);
+    this.render();
+  },
+
+  moveFile(id, folderId) {
+    if (!DIMDRIVE.isMediaFolder(folderId) || folderId === 'f-media') return;
+    const rows = DIMDRIVE.load().map((row) => (String(row.id) === String(id) ? { ...row, folder: folderId, updatedAt: Date.now() } : row));
+    DIMDRIVE.persist(rows);
+    this.showToast(`Moved to ${this.shelfLabel(folderId)}.`);
+  },
+
+  star(id) {
+    DIMDRIVE.toggleStar(id);
+    this.render();
+  },
+
+  trash(id) {
+    DIMDRIVE.remove(id);
+    if (this.selectedId === id) this.selectedId = '';
+    this.render();
+  },
+
+  select(id) {
+    this.selectedId = this.selectedId === id ? '' : id;
+    this.render();
+  },
+
+  openInDrive(id) {
+    const file = DIMDRIVE.get(id);
+    DIMDRIVE.tab = 'media';
+    DIMDRIVE.folderId = file ? file.folder : null;
+    DIMDRIVE.selectedId = id;
+    DIMDRIVE.detailsOpen = true;
+    if (typeof openDimDriveNav === 'function') openDimDriveNav();
+    DIMDRIVE.tab = 'media';
+    DIMDRIVE.folderId = file ? file.folder : null;
+    DIMDRIVE.selectedId = id;
+    DIMDRIVE.detailsOpen = true;
+  },
+
+  fileLabel(id) {
+    const asset = this.load().find((item) => String(item.id) === String(id));
+    if (asset) return asset.title;
+    const file = typeof DIMDRIVE !== 'undefined' ? DIMDRIVE.get(id) : null;
+    return file ? file.name : 'File';
+  },
+
+  chipsHtml(ids, removeStart) {
+    const list = Array.isArray(ids) ? ids : [];
+    if (!list.length) return '';
+    return list.map((id) => `<span class="inline-flex items-center gap-1 mr-1 mb-1 text-[10px] bg-slate-950 border border-slate-700 rounded-full px-2 py-0.5 text-slate-200">${this.escape(this.fileLabel(id))} <button type="button" onclick="${removeStart},'${id}')" class="text-slate-500 hover:text-rose-300">×</button></span>`).join('');
+  },
+
+  isIdentity(asset) {
+    if (!asset || asset.type === 'BRANDSHEET') return false;
+    if (asset.isColorSwatch || asset.type === 'COLOR' || asset.type === 'FONT' || asset.type === 'LINE') return true;
+    return ['PNG', 'JPG', 'JPEG', 'GIF', 'WEBP', 'SVG'].includes(asset.type);
+  },
+
+  sheets() {
+    if (!this.ensureDrive()) return [];
+    return DIMDRIVE.mediaFiles()
+      .filter((file) => file.type === 'brandsheet' && file.folder === 'f-media-brand')
+      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+      .map((file) => this.assetFromFile(file));
+  },
+
+  sheetTarget() {
+    const sheets = this.sheets();
+    if (!sheets.length) return '';
+    if (this.activeSheetId && sheets.some((sheet) => sheet.id === this.activeSheetId)) return this.activeSheetId;
+    return sheets[0].id;
+  },
+
+  stamp(media) {
+    const sheetId = this.sheetTarget();
+    return sheetId ? { ...media, sheetId } : media;
+  },
+
+  sheetLabel(id) {
+    const sheet = this.sheets().find((item) => item.id === id);
+    return sheet ? sheet.title : 'Brand sheet';
+  },
+
+  nextSheetName() {
+    const count = this.sheets().length;
+    return `Brand sheet ${count ? count + 1 : 2}`;
+  },
+
+  assetsForSheet(rows, sheetId) {
+    const first = this.sheets()[0];
+    return rows.filter((asset) => {
+      if (!this.isIdentity(asset)) return false;
+      if (asset.sheetId) return asset.sheetId === sheetId;
+      return first && first.id === sheetId;
+    });
+  },
+
+  addToSheet(sheetId, kind) {
+    this.activeSheetId = sheetId || '';
+    if (kind === 'logo') {
+      this.upload();
+      return;
+    }
+    this.composer = kind || '';
+    this.render();
+  },
+
+  beginRenameHome() {
+    if (!this.ensureDrive() || this.sheets().length) return;
+    const id = this.newMediaId();
+    this.writeSheet(id, 'Brand sheet');
+    this.stampUnassigned(id);
+    this.renamingSheetId = id;
+    this.activeSheetId = id;
+    this.render();
+  },
+
+  startNewSheet() {
+    this.creatingSheet = true;
+    this.composer = '';
+    this.render();
+  },
+
+  writeSheet(id, name) {
+    const now = Date.now();
+    const safe = String(name || 'Brand sheet').replace(/[<>:"/\\|?*]+/g, '').trim().slice(0, 40) || 'Brand sheet';
+    const row = {
+      id,
+      name,
+      type: 'brandsheet',
+      createdAt: now,
+      updatedAt: now,
+      folder: 'f-media-brand',
+      category: 'Media',
+      owner: 'You',
+      starred: false,
+      source: 'media',
+      trashed: false,
+      sizeBytes: name.length,
+      payload: { kind: 'dimad-media', media: { sheet: true, tags: ['#BrandKit'] } }
+    };
+    const files = DIMDRIVE.load();
+    files.unshift(row);
+    DIMDRIVE.persist(files);
+    const file = new File([JSON.stringify({ kind: 'dimad-brandsheet', name })], `${safe}.brandsheet.json`, { type: 'application/json' });
+    void DIMDRIVE.pushCloud(file, DIMDRIVE.cloudFolderName('f-media-brand')).then((cloud) => {
+      if (!cloud) return;
+      const next = DIMDRIVE.load();
+      const idx = next.findIndex((item) => item.id === id);
+      if (idx < 0) return;
+      next[idx] = {
+        ...next[idx],
+        storagePath: cloud.storagePath,
+        downloadURL: cloud.downloadURL,
+        cloudId: cloud.id,
+        contentType: cloud.contentType,
+        sizeBytes: cloud.size,
+        size: DIMDRIVE.formatBytes(cloud.size)
+      };
+      DIMDRIVE.persist(next);
+    });
+  },
+
+  stampUnassigned(sheetId) {
+    const files = DIMDRIVE.load().map((file) => {
+      if (file.trashed || file.folder !== 'f-media-brand' || file.type === 'brandsheet') return file;
+      const media = (file.payload && file.payload.media) || {};
+      if (media.sheetId) return file;
+      if (!this.isIdentity(this.assetFromFile(file))) return file;
+      return {
+        ...file,
+        updatedAt: Date.now(),
+        payload: { ...(file.payload || {}), kind: 'dimad-media', media: { ...media, sheetId } }
+      };
+    });
+    DIMDRIVE.persist(files);
+  },
+
+  commitNewSheet() {
+    if (!this.creatingSheet || !this.ensureDrive()) return;
+    const input = document.getElementById('mv-sheet-new');
+    const name = String((input && input.value) || '').trim().slice(0, 48) || this.nextSheetName();
+    this.creatingSheet = false;
+    if (!this.sheets().length) {
+      const homeId = this.newMediaId();
+      this.writeSheet(homeId, 'Brand sheet');
+      this.stampUnassigned(homeId);
+    }
+    const id = this.newMediaId();
+    this.writeSheet(id, name);
+    this.activeSheetId = id;
+    this.showToast(`Added ${name}.`);
+  },
+
+  commitRenameSheet(id, name) {
+    if (this.renamingSheetId !== id) return;
+    this.renamingSheetId = '';
+    const next = String(name || '').trim().slice(0, 48);
+    if (!next) {
+      this.render();
+      return;
+    }
+    const rows = DIMDRIVE.load().map((file) => (String(file.id) === String(id) ? { ...file, name: next, updatedAt: Date.now() } : file));
+    DIMDRIVE.persist(rows);
+    this.render();
+  },
+
+  deleteSheet(id) {
+    const sheets = this.sheets();
+    if (sheets.length < 2) {
+      this.showToast('Keep at least one brand sheet.');
+      return;
+    }
+    const fallback = sheets.find((sheet) => sheet.id !== id);
+    const current = DIMDRIVE.get(id);
+    if (current && current.storagePath) void DIMDRIVE.dropCloud(current);
+    const files = DIMDRIVE.load().map((file) => {
+      if (String(file.id) === String(id)) return { ...file, trashed: true, storagePath: '', downloadURL: '', cloudId: '' };
+      const media = (file.payload && file.payload.media) || {};
+      if (media.sheetId !== id) return file;
+      return {
+        ...file,
+        updatedAt: Date.now(),
+        payload: { ...(file.payload || {}), kind: 'dimad-media', media: { ...media, sheetId: fallback.id } }
+      };
+    });
+    DIMDRIVE.persist(files);
+    if (this.activeSheetId === id) this.activeSheetId = fallback.id;
+    this.showToast('Brand sheet removed. Its colors, fonts, and logo stayed on the other sheet.');
+  },
+
+  setFontSource(id, value) {
+    const next = String(value || '').trim().slice(0, 180);
+    const asset = this.load().find((item) => String(item.id) === String(id));
+    if (asset && String(asset.fontSource || '') === next) return;
+    this.patchMedia(id, { fontSource: next });
+  },
+
+  brandBoard(assets, sheet) {
+    const id = sheet && sheet.id ? sheet.id : '';
+    const title = (sheet && sheet.title) || 'Brand sheet';
+    const colors = assets.filter((asset) => asset.isColorSwatch && asset.hex);
+    const fonts = assets.filter((asset) => asset.type === 'FONT');
+    const lines = assets.filter((asset) => asset.type === 'LINE');
+    const logos = assets.filter((asset) => this.isIdentity(asset) && !asset.isColorSwatch && asset.type !== 'FONT' && asset.type !== 'LINE' && asset.type !== 'COLOR');
+    const add = (kind, label) => `<button type="button" onclick="MEDIA_VAULT.addToSheet('${id}','${kind}')" class="text-[10px] text-brand-gold font-bold">${label}</button>`;
+    const swatch = (asset) => `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.hex)}','color')" class="flex items-center gap-1.5 bg-slate-950 px-2 py-1 rounded border border-slate-800 text-[10px] font-mono text-slate-200"><span class="w-3 h-3 rounded-full border border-white/20" style="background:${this.escape(asset.hex)}"></span>${this.escape(asset.hex)}</button>`;
+    const colorHtml = colors.length ? `<div class="flex flex-wrap gap-1">${colors.map(swatch).join('')}</div>` : add('color', 'Add a color');
+    const fontHtml = fonts.length ? fonts.map((asset) => {
+      const source = asset.fontSource || '';
+      const linked = /^https?:\/\//i.test(source)
+        ? `<a href="${this.escape(source)}" target="_blank" rel="noopener" class="text-[10px] text-brand-gold underline truncate max-w-[220px]">${this.escape(source)}</a>`
+        : `<span class="text-[10px] text-slate-500">${source ? this.escape(source) : 'Where this font lives'}</span>`;
+      return `<div class="space-y-1">
+        <button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.font)}','Font')" class="text-[12px] font-semibold text-white">${this.escape(asset.font)}</button>
+        <div>${linked}</div>
+        <input value="${this.escape(source)}" placeholder="Adobe Fonts, Google Fonts, or a link" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[10px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onblur="MEDIA_VAULT.setFontSource('${asset.id}', this.value)">
+      </div>`;
+    }).join('') : add('font', 'Add a font');
+    const lineHtml = lines.length
+      ? lines.map((asset) => `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.line)}','Tagline')" class="text-left text-[12px] text-amber-100">${this.escape(asset.line)}</button>`).join('')
+      : add('line', 'Add a tagline');
+    const logoHtml = logos.length
+      ? `<div class="flex flex-wrap gap-2">${logos.map((asset) => `<figure class="w-16">${asset.thumbnail ? `<img src="${this.escape(asset.thumbnail)}" alt="" class="h-16 w-16 object-contain rounded-lg bg-slate-950 border border-slate-800">` : `<div class="h-16 w-16 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-[9px] font-mono text-brand-gold">${this.escape(asset.type)}</div>`}<figcaption class="mt-1 text-[8px] text-slate-400 truncate">${this.escape(asset.title)}</figcaption></figure>`).join('')}</div>`
+      : add('logo', 'Upload a logo');
+    const heading = this.renamingSheetId === id && id
+      ? `<input id="mv-sheet-rename" type="text" value="${this.escape(title)}" class="bg-slate-950 border border-brand-gold/50 rounded px-2 py-1 text-[11px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitRenameSheet('${id}', this.value);}if(event.key==='Escape'){MEDIA_VAULT.renamingSheetId='';MEDIA_VAULT.render();}" onblur="MEDIA_VAULT.commitRenameSheet('${id}', this.value)">`
+      : `<button type="button" onclick="MEDIA_VAULT.renamingSheetId='${id}';MEDIA_VAULT.render()" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white">${this.escape(title)}</button>`;
+    const remove = id && this.sheets().length > 1
+      ? `<button type="button" onclick="MEDIA_VAULT.deleteSheet('${id}')" class="text-[10px] text-slate-500 hover:text-rose-300">Remove</button>`
+      : '';
+    return `<section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-3 space-y-3">
+      <div class="flex items-center justify-between gap-2">${id ? heading : `<button type="button" onclick="MEDIA_VAULT.beginRenameHome()" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white">${this.escape(title)}</button>`}${remove}</div>
+      <div class="grid md:grid-cols-2 gap-3">
+        <div class="space-y-1"><div class="flex items-center justify-between"><span class="text-[9px] uppercase tracking-wider text-slate-500">Colors</span>${colors.length ? add('color', 'Add') : ''}</div>${colorHtml}</div>
+        <div class="space-y-1"><div class="flex items-center justify-between"><span class="text-[9px] uppercase tracking-wider text-slate-500">Fonts</span>${fonts.length ? add('font', 'Add') : ''}</div>${fontHtml}</div>
+        <div class="space-y-1"><div class="flex items-center justify-between"><span class="text-[9px] uppercase tracking-wider text-slate-500">Tagline</span>${lines.length ? add('line', 'Add') : ''}</div>${lineHtml}</div>
+        <div class="space-y-1"><div class="flex items-center justify-between"><span class="text-[9px] uppercase tracking-wider text-slate-500">Logo</span>${logos.length ? add('logo', 'Add') : ''}</div>${logoHtml}</div>
+      </div>
+    </section>`;
+  },
+
+  brandSheets(rows) {
+    const sheets = this.sheets();
+    const boards = sheets.length
+      ? sheets.map((sheet) => this.brandBoard(this.assetsForSheet(rows, sheet.id), sheet)).join('')
+      : this.brandBoard(rows.filter((asset) => this.isIdentity(asset)), { id: '', title: 'Brand sheet' });
+    const creator = this.creatingSheet
+      ? `<div class="flex items-center gap-1" onclick="event.stopPropagation()">
+          <input id="mv-sheet-new" type="text" value="${this.escape(this.nextSheetName())}" class="flex-1 min-w-0 bg-slate-950 border border-brand-gold/50 rounded px-2 py-1.5 text-[11px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitNewSheet();}if(event.key==='Escape'){MEDIA_VAULT.creatingSheet=false;MEDIA_VAULT.render();}" onblur="MEDIA_VAULT.commitNewSheet()">
+          <button type="button" onclick="MEDIA_VAULT.commitNewSheet()" class="px-2.5 py-1.5 rounded bg-brand-gold text-slate-950 text-[10px] font-bold">Save</button>
+        </div>`
+      : `<button type="button" onclick="MEDIA_VAULT.startNewSheet()" class="w-full text-left px-3 py-2 rounded-xl text-[11px] font-bold text-brand-gold hover:bg-brand-gold/10 border border-dashed border-brand-gold/30">+ New brand sheet</button>`;
+    return `${boards}${creator}`;
+  },
+
+  openFor(job) {
+    this.picking = true;
+    this.pickJob = job || null;
+    this.returnTab = (job && job.returnTab) || 'creator-writespace';
+    this.selectedId = '';
+    if (job && job.shelf) this.category = job.shelf;
+    if (typeof switchTab === 'function') switchTab('creator-vault');
+  },
+
+  attachSelected() {
+    const asset = this.load().find((item) => item.id === this.selectedId);
+    const job = this.pickJob;
+    if (!asset || !job) {
+      this.showToast('Select a file first.');
+      return;
+    }
+    if (job.kind === 'production' && typeof SCHEDULER !== 'undefined') SCHEDULER.attachProdMedia(job.id, asset.id);
+    else if (job.kind === 'post' && typeof SCHEDULER !== 'undefined') SCHEDULER.attachPostMedia(job.id, asset.id);
+    else if (job.kind === 'deal' && typeof PIPELINE !== 'undefined') PIPELINE.attachMedia(job.id, asset.id);
+    else if (job.kind === 'proposal' && typeof INVOICES !== 'undefined') INVOICES.attachProposalMedia(job.id, asset.id);
+    this.showToast(`Attached ${asset.title}. Pick another, or go back.`);
+  },
+
+  finishPick(html) {
+    this.picking = false;
+    this.pickJob = null;
+    const tab = this.returnTab || 'creator-writespace';
+    if (typeof switchTab === 'function') switchTab(tab);
+    if (!html || typeof WRITESPACE === 'undefined') return;
+    const body = WRITESPACE.bodyEl();
+    if (body) body.insertAdjacentHTML('beforeend', html);
+    WRITESPACE.saveFromDom();
+    WRITESPACE.syncRichEmpty();
+    if (WRITESPACE.paginateWord) WRITESPACE.paginateWord();
+  },
+
+  insertSelected() {
+    if (this.pickJob) {
+      this.attachSelected();
+      return;
+    }
+    const asset = this.load().find((item) => item.id === this.selectedId);
+    if (!asset) return;
+    const alt = this.escape(asset.title);
+    if (asset.isColorSwatch && asset.hex) {
+      this.finishPick(`<p>${this.escape(asset.hex)}</p>`);
+      return;
+    }
+    if (asset.type === 'FONT' && asset.font) {
+      this.finishPick(`<p>${this.escape(asset.font)}</p>`);
+      return;
+    }
+    if (asset.type === 'LINE' && asset.line) {
+      this.finishPick(`<p>${this.escape(asset.line)}</p>`);
+      return;
+    }
+    const src = asset.url || asset.thumbnail || '';
+    if (!src) {
+      this.showToast('That file has no preview to insert yet.');
+      return;
+    }
+    const safe = this.escape(src);
+    if (asset.type === 'VIDEO' || ['MP4', 'MOV', 'WEBM'].includes(asset.type)) {
+      this.finishPick(`<figure class="ws-figure"><video src="${safe}" controls style="max-width:100%"></video><figcaption>${alt}</figcaption></figure>`);
+      return;
+    }
+    if (asset.type === 'LINK') {
+      this.finishPick(`<p><a href="${safe}">${alt}</a></p>`);
+      return;
+    }
+    if (/^data:image|^https?:/i.test(src) && !['PDF', 'WAV', 'MP3', 'AUDIO'].includes(asset.type)) {
+      this.finishPick(`<figure class="ws-figure"><img src="${safe}" alt="${alt}" style="max-width:100%"><figcaption>${alt}</figcaption></figure>`);
+      return;
+    }
+    this.finishPick(`<p><a href="${safe}">${alt}</a></p>`);
+  },
+
+  cancelPick() {
+    const job = this.pickJob;
+    this.picking = false;
+    this.pickJob = null;
+    const tab = (job && job.returnTab) || this.returnTab || 'creator-writespace';
+    if (typeof switchTab === 'function') switchTab(tab);
+    if (!job) return;
+    if (job.kind === 'deal' && typeof PIPELINE !== 'undefined') PIPELINE.openDetail(job.id);
+    if ((job.kind === 'production' || job.kind === 'post') && typeof SCHEDULER !== 'undefined') {
+      if (job.kind === 'production') {
+        SCHEDULER.viewMode = 'list';
+        SCHEDULER.expandedId = job.id;
+      }
+      SCHEDULER.render();
+    }
+    if (job.kind === 'proposal' && typeof INVOICES !== 'undefined') {
+      INVOICES.setTab('proposals');
+    }
+  },
+
+  hydrateCloudMeta() {
+    if (this._hydrating || typeof DIMDRIVE === 'undefined') return;
+    const pending = DIMDRIVE.mediaFiles().filter((file) => {
+      if (!file.downloadURL || !/\.(color|link|font|line)\.json$/i.test(file.name || '')) return false;
+      const media = (file.payload && file.payload.media) || {};
+      if (file.type === 'color' && media.hex) return false;
+      if (file.type === 'link' && media.url) return false;
+      if (file.type === 'font' && media.font) return false;
+      if (file.type === 'line' && media.text) return false;
+      return true;
+    }).slice(0, 16);
+    if (!pending.length) return;
+    this._hydrating = true;
+    Promise.all(pending.map(async (file) => {
+      try {
+        const res = await fetch(file.downloadURL);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return { id: file.id, data };
+      } catch (err) {
+        return null;
+      }
+    })).then((rows) => {
+      this._hydrating = false;
+      const updates = rows.filter(Boolean);
+      if (!updates.length) return;
+      const byId = new Map(updates.map((row) => [String(row.id), row.data]));
+      const files = DIMDRIVE.load().map((file) => {
+        const data = byId.get(String(file.id));
+        if (!data) return file;
+        const media = { ...((file.payload && file.payload.media) || {}) };
+        if (data.hex) {
+          media.hex = data.hex;
+          media.rgb = data.rgb || this.hexToRgb(data.hex);
+          media.isColorSwatch = true;
+        }
+        if (data.url) media.url = data.url;
+        if (data.font) media.font = data.font;
+        if (data.text) media.text = data.text;
+        if (Array.isArray(data.tags) && !media.tags) media.tags = data.tags;
+        return { ...file, payload: { ...(file.payload || {}), kind: 'dimad-media', media } };
+      });
+      DIMDRIVE.persist(files);
+      if (document.getElementById('view-creator-vault') && !document.getElementById('view-creator-vault').classList.contains('hidden')) this.render();
+    });
   },
 
   catClass(id) {
@@ -17358,10 +18829,10 @@ const MEDIA_VAULT = {
   render() {
     const root = document.getElementById('mv-root');
     if (!root) return;
-    const assets = this.load();
+    const assets = this.load().filter((asset) => asset.type !== 'BRANDSHEET');
     const rows = this.filtered();
-    const allBtn = `<button type="button" onclick="MEDIA_VAULT.setCat('all')" class="w-full flex items-center justify-between px-2.5 py-2 rounded text-[10px] font-semibold transition-all ${this.catClass('all')}">
-        <span class="flex items-center gap-2"><i class="fa-solid fa-border-all text-[10px]"></i> All Brand Assets</span>
+    const allBtn = `<button type="button" onclick="MEDIA_VAULT.setCat('all')" class="w-full flex items-center justify-between px-2.5 py-1 rounded text-[10px] font-semibold transition-all ${this.catClass('all')}">
+        <span class="flex items-center gap-2"><i class="fa-solid fa-border-all text-[10px]"></i> All media</span>
         <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-brand-black border border-brand-border text-slate-400">${assets.length}</span>
       </button>`;
     const folderBtns = this.loadFolders().map((c) => {
@@ -17372,7 +18843,7 @@ const MEDIA_VAULT = {
           <button type="button" onclick="MEDIA_VAULT.commitRenameFolder()" class="w-6 h-6 rounded bg-brand-gold text-slate-950 shrink-0" title="Save"><i class="fa-solid fa-check text-[10px]"></i></button>
         </div>`;
       }
-      return `<button type="button" oncontextmenu="MEDIA_VAULT.openFolderCtx(event,'${c.id}')" onclick="MEDIA_VAULT.setCat('${c.id}')" class="w-full flex items-center justify-between px-2.5 py-2 rounded text-[10px] font-semibold transition-all ${this.catClass(c.id)}">
+      return `<button type="button" ${c.system ? '' : `oncontextmenu="MEDIA_VAULT.openFolderCtx(event,'${c.id}')"`} onclick="MEDIA_VAULT.setCat('${c.id}')" class="w-full flex items-center justify-between px-2.5 py-1 rounded text-[10px] font-semibold transition-all ${this.catClass(c.id)}">
         <span class="flex items-center gap-2 min-w-0"><i class="fa-solid ${this.escape(c.icon || 'fa-folder')} text-[10px] shrink-0"></i> <span class="truncate">${this.escape(c.label)}</span></span>
         <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-brand-black border border-brand-border text-slate-400 shrink-0">${n}</span>
       </button>`;
@@ -17382,66 +18853,102 @@ const MEDIA_VAULT = {
           <input id="mv-folder-new" type="text" placeholder="Folder name" class="flex-1 min-w-0 bg-slate-950 border border-brand-gold/50 rounded px-1.5 py-1 text-[10px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitNewFolder();}if(event.key==='Escape'){MEDIA_VAULT.creatingFolder=false;MEDIA_VAULT.render();}">
           <button type="button" onclick="MEDIA_VAULT.commitNewFolder()" class="w-6 h-6 rounded bg-brand-gold text-slate-950 shrink-0" title="Save"><i class="fa-solid fa-check text-[10px]"></i></button>
         </div>`
-      : `<button type="button" onclick="MEDIA_VAULT.startNewFolder()" class="w-full text-left px-2.5 py-2 rounded text-[10px] font-bold text-brand-gold hover:bg-brand-gold/10 border border-dashed border-brand-gold/30">+ Create new folder</button>`;
+      : `<button type="button" onclick="MEDIA_VAULT.startNewFolder()" class="w-full text-left px-2.5 py-1 rounded text-[10px] font-bold text-brand-gold hover:bg-brand-gold/10 border border-dashed border-brand-gold/30">+ New Folder</button>`;
     const catBtns = `${allBtn}${folderBtns}${createRow}`;
     const ctxMenu = this.ctxFolderId
       ? `<div class="fixed z-[430] min-w-[120px] bg-slate-950 border border-slate-700 rounded-xl overflow-hidden shadow-xl text-[10px]" style="left:${this.ctxX}px;top:${this.ctxY}px" onclick="event.stopPropagation()">
           <button type="button" onclick="MEDIA_VAULT.startRenameFolder('${this.ctxFolderId}')" class="w-full text-left px-3 py-2 text-slate-200 hover:bg-brand-gold/15 hover:text-brand-gold">Edit</button>
           <button type="button" onclick="MEDIA_VAULT.deleteFolder('${this.ctxFolderId}')" class="w-full text-left px-3 py-2 text-red-400 hover:bg-red-500/10 border-t border-slate-800">Delete</button>
         </div>` : '';
-    const tags = this.popularTags.map((tag) => {
+    const usedTags = Array.from(new Set(assets.flatMap((asset) => asset.tags || []))).slice(0, 16);
+    const tags = usedTags.map((tag) => {
       const on = this.tag === tag;
-      return `<button type="button" onclick="MEDIA_VAULT.setTag('${tag}')" class="text-[9px] font-mono px-2 py-0.5 rounded border ${on ? 'bg-brand-gold text-slate-950 border-brand-gold font-bold' : 'bg-brand-black/60 text-slate-400 border-brand-border hover:text-white'}">${tag}</button>`;
+      return `<button type="button" onclick="MEDIA_VAULT.setTag('${this.escape(tag)}')" class="text-[9px] font-mono px-2 py-0.5 rounded border ${on ? 'bg-brand-gold text-slate-950 border-brand-gold font-bold' : 'bg-brand-black/60 text-slate-400 border-brand-border hover:text-white'}">${this.escape(tag)}</button>`;
     }).join('');
+    const tagHint = usedTags.length ? '' : '<p class="text-[8px] text-slate-600 leading-relaxed">Tags appear here after you add them. Start with #BrandKit, #B-Roll, #PressKit, or #SocialTemplates.</p>';
+    const brandAssets = assets.filter((asset) => asset.category === 'f-media-brand');
+    const brandStrip = [
+      ...brandAssets.filter((asset) => asset.isColorSwatch && asset.hex).slice(0, 8).map((asset) => this.swatchBtn(asset.hex, asset.hex)),
+      ...brandAssets.filter((asset) => asset.type === 'FONT' && asset.font).slice(0, 2).map((asset) => `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.font)}','Font')" class="flex items-center gap-1 text-slate-300 hover:text-white border border-slate-800 bg-slate-950 px-2 py-1 rounded text-[10px]"><i class="fa-solid fa-font text-brand-gold"></i> ${this.escape(asset.font)}</button>`),
+      ...brandAssets.filter((asset) => asset.type === 'LINE' && asset.line).slice(0, 1).map((asset) => `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.line)}','Tagline')" class="flex items-center gap-1 text-slate-300 hover:text-white max-w-[220px] truncate text-[10px]"><i class="fa-solid fa-quote-left text-brand-gold"></i> ${this.escape(asset.line)}</button>`)
+    ].join('') || '<span class="text-[10px] text-slate-500">Save a color, font, or tagline into Brand Kit. Click one here to copy it.</span>';
+    const store = this.storageMeta();
+    const selected = assets.find((asset) => asset.id === this.selectedId);
+    const detail = selected ? this.detailHtml(selected) : '';
+    const shelfOptions = this.loadFolders().map((folder) => `<option value="${folder.id}" ${folder.id === this.category ? 'selected' : ''}>${this.escape(folder.label)}</option>`).join('');
+    const composerFields = {
+      color: ['Hex color', '#F59E0B'],
+      font: ['Font name', 'Font name'],
+      line: ['Tagline', 'One line a sponsor can quote'],
+      link: ['Link', 'https://']
+    }[this.composer];
+    const composer = composerFields ? `<form class="flex flex-wrap items-center gap-2" onsubmit="event.preventDefault();MEDIA_VAULT.submitComposer()">
+          ${this.composer === 'link' ? '<input id="mv-composer-name" type="text" placeholder="Name" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-100 w-36">' : ''}
+          <input id="mv-composer-value" type="text" placeholder="${this.escape(composerFields[1])}" class="bg-slate-950 border border-brand-gold/40 rounded-lg px-2 py-1 text-[10px] text-slate-100 w-52">
+          ${this.composer === 'font' ? '<input id="mv-composer-source" type="text" placeholder="Adobe Fonts, Google Fonts, or a link" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-100 w-64">' : ''}
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] px-2.5 py-1 rounded-full">Save</button>
+          <button type="button" onclick="MEDIA_VAULT.composer='';MEDIA_VAULT.render()" class="text-[10px] text-slate-400 hover:text-white">Cancel</button>
+        </form>` : '';
     const pills = (this.tag || this.category !== 'all' || this.search)
       ? `<div class="flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
-          <span>Active Filters:</span>
-          ${this.category !== 'all' ? `<span class="bg-slate-900 text-brand-gold px-2 py-0.5 rounded font-mono text-[9px] border border-slate-800">Category: ${this.escape(this.category)}</span>` : ''}
+          <span>Showing</span>
+          ${this.category !== 'all' ? `<span class="bg-slate-900 text-brand-gold px-2 py-0.5 rounded font-mono text-[9px] border border-slate-800">${this.escape(this.shelfLabel(this.category))}</span>` : ''}
           ${this.tag ? `<span class="bg-brand-gold/15 text-brand-gold border border-brand-gold/40 px-2 py-0.5 rounded font-mono text-[9px]">${this.escape(this.tag)} <button type="button" onclick="MEDIA_VAULT.setTag('${this.escape(this.tag)}')">✕</button></span>` : ''}
           ${this.search ? `<span class="bg-slate-900 text-slate-200 px-2 py-0.5 rounded text-[9px] border border-slate-800">"${this.escape(this.search)}"</span>` : ''}
-          <button type="button" onclick="MEDIA_VAULT.clearFilters()" class="text-[9px] text-brand-gold hover:underline">Reset All Filters</button>
+          <button type="button" onclick="MEDIA_VAULT.clearFilters()" class="text-[9px] text-brand-gold hover:underline">Clear</button>
         </div>` : '';
-    const cards = rows.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">${rows.map((a) => this.cardHtml(a)).join('')}</div>`
-      : `<div class="text-center py-16 space-y-2 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800">
-          <i class="fa-solid fa-file-circle-xmark text-slate-600 text-lg"></i>
-          <p class="text-[10px] font-semibold text-slate-400">No media assets found matching your criteria.</p>
-          <button type="button" onclick="MEDIA_VAULT.clearFilters()" class="text-[10px] text-brand-gold font-bold hover:underline">Clear filters &amp; view all assets</button>
+    const onBrand = this.category === 'f-media-brand' && !this.search && !this.tag;
+    const gridRows = onBrand ? rows.filter((asset) => !this.isIdentity(asset)) : rows;
+    const brandSheet = onBrand ? this.brandSheets(rows) : '';
+    const shelfAsk = this.pendingFiles && this.pendingFiles.length ? `<div class="rounded-xl border border-brand-gold/40 bg-brand-gold/10 p-3 space-y-2">
+          <p class="text-[11px] text-amber-100">Choose a folder for ${this.pendingFiles.length} file${this.pendingFiles.length === 1 ? '' : 's'}. Video and audio go to B-Roll. Photos go to Photos &amp; Graphics.</p>
+          <div class="flex flex-wrap gap-1">${this.loadFolders().map((folder) => `<button type="button" onclick="MEDIA_VAULT.chooseShelf('${folder.id}')" class="px-2 py-1 rounded-full bg-slate-950 text-[10px] text-slate-100 border border-slate-700">${this.escape(folder.label)}</button>`).join('')}</div>
+          <button type="button" onclick="MEDIA_VAULT.pendingFiles=null;MEDIA_VAULT.render()" class="text-[10px] text-slate-400">Cancel</button>
+        </div>` : '';
+    const emptyFiltered = !!(this.search || this.tag || (this.category !== 'all' && !rows.length));
+    const emptyHint = this.category === 'all'
+      ? 'Video and audio land in B-Roll. Photos land in Photos & Graphics. Anything else asks which folder.'
+      : 'Colors, fonts, links, and uploads all save into dimDrive.';
+    const cards = gridRows.length
+      ? `${onBrand && rows.length ? '<h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Other files</h3>' : ''}<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">${gridRows.map((asset) => this.cardHtml(asset)).join('')}</div>`
+      : (onBrand && rows.length) ? ''
+      : `<div class="text-center py-16 space-y-2 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800" ondragover="event.preventDefault()" ondrop="MEDIA_VAULT.onDrop(event)">
+          <i class="fa-solid fa-photo-film text-slate-600 text-lg"></i>
+          <p class="text-[11px] font-semibold text-slate-300">${emptyFiltered ? 'Nothing in this view matches.' : `Drop files into ${this.escape(this.shelfLabel(this.category))}.`}</p>
+          <p class="text-[10px] text-slate-500">${emptyFiltered ? 'Clear the filter or try another shelf.' : emptyHint}</p>
+          ${emptyFiltered ? '<button type="button" onclick="MEDIA_VAULT.clearFilters()" class="text-[10px] text-brand-gold font-bold hover:underline">Clear filters</button>' : '<button type="button" onclick="MEDIA_VAULT.upload()" class="text-[10px] text-brand-gold font-bold hover:underline">Upload into this shelf</button>'}
         </div>`;
-    root.innerHTML = `<div class="h-full min-h-0 flex bg-brand-black">
-      <aside class="w-48 shrink-0 bg-brand-panel border-r border-brand-border flex flex-col justify-between hidden md:flex">
-        <div>
-          <div class="px-3 py-2 border-b border-brand-border">
-            <span class="text-[8px] font-bold text-slate-500 tracking-wider uppercase">Vault Views</span>
-          </div>
-          <div class="p-2 space-y-1">${catBtns}</div>
-          <p class="px-3 pb-1 text-[8px] text-slate-600">Right-click a folder to edit or delete.</p>
-          <div class="p-3 border-t border-brand-border">
-            <div class="text-[8px] font-bold text-slate-500 uppercase tracking-wider mb-2">Popular Tags</div>
-            <div class="flex flex-wrap gap-1">${tags}</div>
-          </div>
+    const libraryMeta = `<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span class="text-[8px] font-bold uppercase tracking-wider text-slate-500">Tags</span>
+      <div class="flex flex-wrap gap-1">${tags || tagHint}</div>
+    </div>`;
+    root.innerHTML = `<div class="min-h-full flex items-start bg-brand-black">
+      <aside class="w-48 shrink-0 bg-brand-panel border-r border-brand-border hidden md:block">
+        <div class="px-3 py-2 border-b border-brand-border">
+          <span class="text-[8px] font-bold text-slate-500 tracking-wider uppercase">Media Library</span>
         </div>
-        <div class="p-3 border-t border-brand-border">
+        <div class="p-1.5 space-y-0.5">${catBtns}</div>
+        <p class="px-3 pb-2 text-[8px] text-slate-600 leading-relaxed">Brand Kit, B-Roll, Photos, Press, and Templates stay. Right-click a folder you created to rename or delete it.</p>
+        <div class="px-3 pb-3 pt-2 border-t border-brand-border" title="Same storage as My Drive. Media is a view, not a second library.">
           <div class="flex justify-between items-center text-[9px] text-slate-400 mb-1">
-            <span>Vault Storage</span>
-            <span class="font-mono text-brand-gold font-bold">2.4 GB / 20 GB</span>
+            <span>dimDrive</span>
+            <span class="font-mono text-brand-gold font-bold">${this.escape(store.label)}</span>
           </div>
-          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-brand-gold w-[12%]"></div></div>
-          <p class="text-[8px] text-slate-500 mt-1.5">dimDrive Cloud Storage Active</p>
+          <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-brand-gold" style="width:${store.pct}%"></div></div>
         </div>
       </aside>
-      <main id="mv-main" class="flex-1 min-h-0 overflow-y-auto flex flex-col">
+      <main id="mv-main" class="flex-1 min-w-0 flex flex-col">
         <div class="bg-brand-panel border-b border-brand-border px-4 py-2 shrink-0 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2 text-[10px]">
-            <span class="text-slate-500 font-bold uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-bolt text-brand-gold"></i> Quick Brand Copy</span>
-            ${this.swatchBtn('#F59E0B', 'Primary Amber Hex')}
-            ${this.swatchBtn('#1E293B', 'Dark Slate Hex')}
-            ${this.swatchBtn('#0F172A', 'Charcoal Hex')}
-            <button type="button" onclick="MEDIA_VAULT.copy('JetBrains Mono','Font Stack')" class="hidden lg:flex items-center gap-1 text-slate-400 hover:text-white border-l border-slate-800 pl-3"><i class="fa-solid fa-font text-brand-gold"></i> JetBrains Mono</button>
-            <button type="button" onclick="MEDIA_VAULT.copy('Building tools for the modern sovereign founder & creator.','Brand Tagline')" class="hidden lg:flex items-center gap-1 text-slate-400 hover:text-white truncate max-w-[180px]"><i class="fa-solid fa-quote-left text-brand-gold"></i> Building tools for...</button>
+            <span class="text-slate-500 font-bold uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-palette text-brand-gold"></i> Brand Kit</span>
+            ${brandStrip}
           </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="MEDIA_VAULT.showKit=true;MEDIA_VAULT.render()" class="bg-brand-gold/10 hover:bg-brand-gold/20 text-brand-gold border border-brand-gold/30 px-2.5 py-1 rounded text-[10px] font-semibold"><i class="fa-solid fa-share-nodes"></i> Live Sponsor Media Kit</button>
-            <button type="button" onclick="MEDIA_VAULT.upload()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded-full text-[10px]"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Asset</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="MEDIA_VAULT.composer='color';MEDIA_VAULT.render()" class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2 py-1 rounded-full text-[10px]">Color</button>
+            <button type="button" onclick="MEDIA_VAULT.composer='font';MEDIA_VAULT.render()" class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2 py-1 rounded-full text-[10px]">Font</button>
+            <button type="button" onclick="MEDIA_VAULT.composer='line';MEDIA_VAULT.render()" class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2 py-1 rounded-full text-[10px]">Tagline</button>
+            <button type="button" onclick="MEDIA_VAULT.composer='link';MEDIA_VAULT.render()" class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2 py-1 rounded-full text-[10px]">Link</button>
+            <button type="button" onclick="MEDIA_VAULT.upload()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded-full text-[10px]"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</button>
           </div>
         </div>
         <div class="p-3 space-y-3">
@@ -17450,7 +18957,12 @@ const MEDIA_VAULT = {
               <div class="flex items-center gap-2">
                 <h2 class="page-title">Asset &amp; Media Vault</h2>
               </div>
-              <p class="page-subtitle">Brand collateral, media kits, video, and campaign assets.</p>
+              <p class="page-subtitle">Creator library for ${this.escape(this.shelfLabel(this.category))}. Files live in dimDrive.</p>
+              <div class="mt-2">${libraryMeta}</div>
+              <select class="md:hidden mt-2 w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[11px] text-slate-100" style="color-scheme:dark" onchange="MEDIA_VAULT.setCat(this.value)">
+                <option value="all" ${this.category === 'all' ? 'selected' : ''}>All media</option>
+                ${shelfOptions}
+              </select>
             </div>
             <div class="relative w-full md:w-72">
               <i class="fa-solid fa-magnifying-glass text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px]"></i>
@@ -17458,13 +18970,16 @@ const MEDIA_VAULT = {
               ${this.search ? `<button type="button" onclick="MEDIA_VAULT.setSearch('')" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white text-[10px]">✕</button>` : ''}
             </div>
           </div>
+          ${this.picking ? `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-gold/40 bg-brand-gold/10 px-3 py-2 text-[10px] text-amber-100"><span>${this.pickJob ? `Attach a file to ${this.escape(this.pickJob.label || 'this work')}.` : 'Choose a file, then insert it into the open draft.'}</span><span class="flex gap-2"><button type="button" onclick="${this.pickJob ? 'MEDIA_VAULT.attachSelected()' : 'MEDIA_VAULT.insertSelected()'}" class="px-2 py-1 rounded-full bg-amber-500 text-slate-950 font-bold">${this.pickJob ? 'Attach' : 'Insert'}</button><button type="button" onclick="MEDIA_VAULT.cancelPick()" class="px-2 py-1 rounded-full border border-slate-600">${this.pickJob ? 'Back' : 'Back to draft'}</button></span></div>` : ''}
+          ${shelfAsk}
+          ${composer}
           ${pills}
+          ${brandSheet}
           ${cards}
         </div>
       </main>
+      ${detail}
     </div>
-    ${this.convertId ? this.convertHtml() : ''}
-    ${this.showKit ? this.kitHtml() : ''}
     ${ctxMenu}
     ${this.toast ? `<div class="fixed bottom-6 right-6 z-[420] flex items-center gap-2 bg-brand-gold text-slate-950 px-3 py-2 rounded-xl font-bold text-[10px] shadow-lg">${this.escape(this.toast)}</div>` : ''}`;
     const rename = document.getElementById('mv-folder-rename');
@@ -17472,10 +18987,22 @@ const MEDIA_VAULT = {
       rename.focus();
       rename.select();
     }
+    const sheetRename = document.getElementById('mv-sheet-rename');
+    if (sheetRename && !rename) {
+      sheetRename.focus();
+      sheetRename.select();
+    }
+    const sheetNew = document.getElementById('mv-sheet-new');
+    if (sheetNew && !rename && !sheetRename) {
+      sheetNew.focus();
+      sheetNew.select();
+    }
     const neu = document.getElementById('mv-folder-new');
-    if (neu) neu.focus();
+    if (neu && !sheetNew) neu.focus();
+    const composerInput = document.getElementById('mv-composer-value');
+    if (composerInput && !rename && !neu && !sheetRename && !sheetNew) composerInput.focus();
     const search = document.getElementById('mv-search');
-    if (search && typeof this._searchCaret === 'number' && !rename && !neu) {
+    if (search && typeof this._searchCaret === 'number' && !rename && !neu && !composerInput && !sheetRename && !sheetNew) {
       search.focus();
       const caret = Math.min(this._searchCaret, search.value.length);
       search.setSelectionRange(caret, caret);
@@ -17491,48 +19018,82 @@ const MEDIA_VAULT = {
     </button>`;
   },
 
+  detailHtml(asset) {
+    const folders = this.loadFolders().map((folder) => `<option value="${folder.id}" ${folder.id === asset.category ? 'selected' : ''}>${this.escape(folder.label)}</option>`).join('');
+    const tags = (asset.tags || []).map((tag) => `<button type="button" onclick="MEDIA_VAULT.removeTag('${asset.id}','${this.escape(tag)}')" class="text-[8px] font-mono px-1.5 py-0.5 rounded bg-brand-black text-slate-300 border border-slate-700">${this.escape(tag)} ×</button>`).join('');
+    const copyValue = asset.hex || asset.font || asset.line || asset.url || '';
+    let preview = `<div class="h-28 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-[10px] font-mono text-brand-gold">${this.escape(asset.type)}</div>`;
+    if (asset.isColorSwatch && asset.hex) preview = `<div class="h-28 rounded-xl border border-white/10" style="background:${this.escape(asset.hex)}"></div>`;
+    else if (asset.type === 'FONT') preview = `<div class="h-28 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center px-3 text-center text-lg text-white" style="font-family:${this.escape(asset.font)}">${this.escape(asset.font)}</div>`;
+    else if (asset.type === 'LINE') preview = `<div class="h-28 rounded-xl bg-slate-950 border border-slate-800 flex items-center px-3 text-[12px] text-amber-100">${this.escape(asset.line)}</div>`;
+    else if (asset.thumbnail) preview = `<img src="${this.escape(asset.thumbnail)}" alt="" class="h-28 w-full object-cover rounded-xl bg-slate-950">`;
+    else if ((asset.type === 'VIDEO' || asset.type === 'MP4' || asset.type === 'MOV' || asset.type === 'WEBM') && asset.url) preview = `<video src="${this.escape(asset.url)}" class="h-28 w-full object-cover rounded-xl bg-slate-950" muted playsinline></video>`;
+    return `<aside class="w-72 shrink-0 border-l border-brand-border bg-brand-panel overflow-y-auto hidden lg:block">
+      <div class="p-3 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[8px] font-bold uppercase tracking-wider text-slate-500">File</span>
+          <button type="button" onclick="MEDIA_VAULT.selectedId='';MEDIA_VAULT.render()" class="text-slate-500 hover:text-white text-[10px]">Close</button>
+        </div>
+        ${preview}
+        <input value="${this.escape(asset.title)}" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[11px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onblur="MEDIA_VAULT.renameFile('${asset.id}', this.value)">
+        <p class="text-[9px] font-mono text-slate-500">${this.escape(asset.type)} · ${this.escape(asset.size)} · ${this.escape(this.shelfLabel(asset.category))}</p>
+        ${asset.rgb ? `<p class="text-[9px] font-mono text-slate-400">${this.escape(asset.hex)} · ${this.escape(asset.rgb)}</p>` : ''}
+        <label class="block text-[8px] uppercase tracking-wider text-slate-500">Shelf</label>
+        <select onchange="MEDIA_VAULT.moveFile('${asset.id}', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] text-slate-100" style="color-scheme:dark">${folders}</select>
+        <div class="flex flex-wrap gap-1">${tags}</div>
+        <div class="flex gap-1">
+          <input id="mv-tag-input" placeholder="#tag" class="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[10px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.addTag('${asset.id}');}">
+          <button type="button" onclick="MEDIA_VAULT.addTag('${asset.id}')" class="px-2 rounded bg-slate-800 text-[10px] text-slate-200">Add</button>
+        </div>
+        <div class="space-y-1.5">
+          ${this.picking ? `<button type="button" onclick="${this.pickJob ? 'MEDIA_VAULT.attachSelected()' : 'MEDIA_VAULT.insertSelected()'}" class="w-full py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px]">${this.pickJob ? 'Attach this file' : 'Insert into draft'}</button>` : ''}
+          ${copyValue ? `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(copyValue)}','value')" class="w-full py-1.5 rounded-lg bg-slate-800 text-slate-100 font-bold text-[10px] border border-slate-700">Copy</button>` : ''}
+          <button type="button" onclick="MEDIA_VAULT.star('${asset.id}')" class="w-full py-1.5 rounded-lg bg-slate-800 text-slate-100 text-[10px] border border-slate-700">${asset.starred ? 'Unstar' : 'Star'}</button>
+          <button type="button" onclick="MEDIA_VAULT.openInDrive('${asset.id}')" class="w-full py-1.5 rounded-lg bg-slate-800 text-slate-100 text-[10px] border border-slate-700">Open in dimDrive</button>
+          ${asset.url ? `<button type="button" onclick="DIMDRIVE.download('${asset.id}')" class="w-full py-1.5 rounded-lg bg-slate-800 text-slate-100 text-[10px] border border-slate-700">Download</button>` : ''}
+          <button type="button" onclick="MEDIA_VAULT.trash('${asset.id}')" class="w-full py-1.5 rounded-lg text-rose-400 text-[10px]">Move to Trash</button>
+        </div>
+      </div>
+    </aside>`;
+  },
+
   cardHtml(asset) {
-    const tags = (asset.tags || []).map((t) => `<span class="text-[8px] font-mono px-1.5 py-0.5 rounded bg-brand-black text-slate-400 border border-slate-800">${this.escape(t)}</span>`).join('');
+    const tags = (asset.tags || []).slice(0, 4).map((tag) => `<span class="text-[8px] font-mono px-1.5 py-0.5 rounded bg-brand-black text-slate-400 border border-slate-800">${this.escape(tag)}</span>`).join('');
+    const selected = this.selectedId === asset.id;
     let media;
-    if (asset.isColorSwatch) {
-      media = `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.hex)}','Color Swatch ${this.escape(asset.hex)}')" class="h-36 w-full relative p-3 flex flex-col justify-end text-left" style="background:${this.escape(asset.hex)}">
+    if (asset.isColorSwatch && asset.hex) {
+      media = `<div class="h-36 w-full relative p-3 flex flex-col justify-end text-left" style="background:${this.escape(asset.hex)}">
         <div class="bg-brand-black/80 p-2 rounded border border-white/10 w-fit">
           <p class="text-[10px] font-mono font-bold text-white">${this.escape(asset.hex)}</p>
           <p class="text-[8px] text-slate-400 font-mono">${this.escape(asset.rgb)}</p>
         </div>
-      </button>`;
-    } else {
-      const preview = asset.type === 'MP4' && this.hoverId === asset.id && asset.videoPreviewUrl
-        ? `<video src="${this.escape(asset.videoPreviewUrl)}" autoplay loop muted playsinline class="w-full h-full object-cover"></video>`
-        : `<img src="${this.escape(asset.thumbnail)}" alt="" class="w-full h-full object-cover">`;
-      media = `<div class="h-36 w-full bg-slate-950 relative overflow-hidden group" onmouseenter="MEDIA_VAULT.hoverId='${asset.id}';MEDIA_VAULT.render()" onmouseleave="MEDIA_VAULT.hoverId='';MEDIA_VAULT.render()">
-        ${preview}
-        <div class="absolute inset-0 bg-gradient-to-t from-brand-black via-brand-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-all p-2 flex flex-col justify-between">
-          <div class="flex justify-end gap-1">
-            <button type="button" onclick="event.stopPropagation();MEDIA_VAULT.copy('${this.escape(asset.url)}','CDN Asset Link')" class="p-1.5 rounded bg-slate-950/90 text-slate-200 hover:text-brand-gold"><i class="fa-solid fa-link text-[10px]"></i></button>
-            <button type="button" onclick="event.stopPropagation();MEDIA_VAULT.openConvert('${asset.id}')" class="p-1.5 rounded bg-slate-950/90 text-slate-200 hover:text-brand-gold"><i class="fa-solid fa-rotate text-[10px]"></i></button>
-          </div>
-          <button type="button" onclick="event.stopPropagation();MEDIA_VAULT.attach('${this.escape(asset.title).replace(/'/g, '')}')" class="w-full py-1.5 rounded bg-brand-gold hover:bg-amber-400 text-slate-950 font-bold text-[9px]"><i class="fa-solid fa-file-circle-plus"></i> Attach to Campaign</button>
-        </div>
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-brand-black/80 border border-slate-800 text-[8px] font-mono font-bold text-brand-gold">${this.escape(asset.type)}${asset.duration ? ` • ${this.escape(asset.duration)}` : ''}</div>
       </div>`;
+    } else if (asset.type === 'FONT') {
+      media = `<div class="h-36 w-full bg-slate-950 flex items-center justify-center px-4 text-center"><span class="text-2xl text-white" style="font-family:${this.escape(asset.font)}">${this.escape(asset.font || asset.title)}</span></div>`;
+    } else if (asset.type === 'LINE') {
+      media = `<div class="h-36 w-full bg-slate-950 flex items-center px-4"><p class="text-[13px] text-amber-100 leading-snug">${this.escape(asset.line || asset.title)}</p></div>`;
+    } else if (asset.type === 'LINK') {
+      media = `<div class="h-36 w-full bg-slate-950 flex flex-col items-start justify-end p-3 gap-1"><i class="fa-solid fa-link text-brand-gold"></i><p class="text-[10px] text-slate-300 break-all line-clamp-3">${this.escape(asset.url || 'Link')}</p></div>`;
+    } else if (asset.thumbnail) {
+      media = `<div class="h-36 w-full bg-slate-950 relative overflow-hidden"><img src="${this.escape(asset.thumbnail)}" alt="" class="w-full h-full object-cover"></div>`;
+    } else if ((asset.type === 'VIDEO' || asset.type === 'MP4' || asset.type === 'MOV' || asset.type === 'WEBM') && asset.url) {
+      media = `<div class="h-36 w-full bg-slate-950 relative overflow-hidden"><video src="${this.escape(asset.url)}" class="w-full h-full object-cover" muted playsinline></video></div>`;
+    } else {
+      media = `<div class="h-36 w-full bg-slate-950 flex items-center justify-center"><span class="text-[11px] font-mono font-bold text-brand-gold">${this.escape(asset.type)}</span></div>`;
     }
-    return `<div class="bg-slate-900 border border-slate-800 hover:border-brand-gold/40 rounded-2xl overflow-hidden flex flex-col">
-      ${media}
-      <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
-        <div>
-          <h3 class="text-[11px] font-bold text-white truncate">${this.escape(asset.title)}</h3>
-          <div class="flex items-center gap-1.5 text-[9px] text-slate-400 font-mono mt-0.5">
-            <span>${this.escape(asset.dimensions)}</span><span>•</span><span>${this.escape(asset.size)}</span>
-          </div>
-        </div>
-        <div class="flex flex-wrap gap-1">${tags}</div>
-        <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-[9px] text-slate-400">
-          <span><i class="fa-solid fa-download text-slate-500"></i> ${asset.downloads} downloads</span>
-          <button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.url)}','Asset URL')" class="text-brand-gold hover:text-amber-300 font-semibold">Copy URL</button>
-        </div>
+    const meta = [asset.dimensions, asset.size].filter(Boolean).join(' · ');
+    return `<article onclick="MEDIA_VAULT.select('${asset.id}')" class="bg-slate-900 border ${selected ? 'border-brand-gold shadow-lg shadow-amber-500/10' : 'border-slate-800 hover:border-brand-gold/40'} rounded-2xl overflow-hidden flex flex-col cursor-pointer">
+      <div class="relative">
+        ${media}
+        <div class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-brand-black/80 border border-slate-800 text-[8px] font-mono font-bold text-brand-gold">${this.escape(asset.type)}${asset.duration ? ` · ${this.escape(asset.duration)}` : ''}</div>
+        <button type="button" onclick="event.stopPropagation();MEDIA_VAULT.star('${asset.id}')" class="absolute top-2 right-2 w-6 h-6 rounded-full bg-brand-black/80 border border-slate-800 text-[10px] ${asset.starred ? 'text-amber-400' : 'text-slate-400 hover:text-amber-300'}"><i class="fa-${asset.starred ? 'solid' : 'regular'} fa-star"></i></button>
       </div>
-    </div>`;
+      <div class="p-3 space-y-2">
+        <h3 class="text-[11px] font-bold text-white truncate">${this.escape(asset.title)}</h3>
+        <p class="text-[9px] text-slate-500 font-mono truncate">${this.escape(meta)} · ${this.escape(this.shelfLabel(asset.category))}</p>
+        <div class="flex flex-wrap gap-1 min-h-[18px]">${tags}</div>
+      </div>
+    </article>`;
   },
 
   convertHtml() {
@@ -22904,10 +24465,15 @@ const INVOICES = {
           <div class="flex justify-between text-[9px] font-mono text-slate-500"><span>${this.escape(prop.number)}</span><span>${this.escape(prop.validUntil || '')}</span></div>
           <div class="text-[11px] font-bold text-slate-50 mt-1">${this.escape(prop.clientName)}</div>
           <div class="text-[10px] text-slate-400 truncate">${this.escape(prop.title)}</div>
-          <div class="mt-2 flex items-center justify-between">
+          <div class="mt-2 flex items-center justify-between gap-2">
             <span class="text-[11px] font-mono font-bold text-amber-300">${this.money(prop.total, prop.currency)}</span>
             ${stage.next === 'invoice' ? `<button type="button" onclick="INVOICES.convert('${prop.id}')" class="text-[9px] font-bold bg-amber-500 text-slate-950 px-2.5 py-1 rounded-full">Invoice →</button>` : ''}
             ${stage.next && stage.next !== 'invoice' ? `<button type="button" onclick="INVOICES.moveProposal('${prop.id}','${stage.next}')" class="text-[9px] font-bold ring-1 ring-white/[0.08] text-slate-200 px-2.5 py-1 rounded-full hover:text-amber-200 hover:bg-white/[0.04]">${stage.nextLabel}</button>` : ''}
+          </div>
+          <div class="mt-2 flex flex-wrap">${typeof MEDIA_VAULT !== 'undefined' ? (MEDIA_VAULT.chipsHtml(prop.mediaIds, `INVOICES.removeProposalMedia('${prop.id}'`) || '') : ''}</div>
+          <div class="mt-1 flex flex-wrap gap-1">
+            <button type="button" onclick="INVOICES.pickProposalMedia('${prop.id}')" class="text-[9px] font-bold text-amber-300">From Media</button>
+            <button type="button" onclick="INVOICES.attachPressKit('${prop.id}')" class="text-[9px] font-bold text-slate-400">Press kit</button>
           </div>
         </div>`).join('') || '<p class="text-[10px] text-slate-600 px-1">Empty</p>'}
       </div>`;
@@ -22957,7 +24523,7 @@ const INVOICES = {
   fillClientSelect(id) {
     const sel = document.getElementById(id);
     if (!sel) return;
-    sel.innerHTML = this.clients.map((c) => `<option value="${this.escape(c.id)}">${this.escape(c.name)}</option>`).join('');
+    sel.innerHTML = this.clients.map((c) => `<option value="${this.escape(c.id)}" style="color:#000;background:#fff">${this.escape(c.name)}</option>`).join('');
   },
 
   openInvoiceModal(id) {
@@ -23173,6 +24739,42 @@ const INVOICES = {
     this.render();
   },
 
+  attachProposalMedia(id, fileId) {
+    const prop = this.proposals.find((item) => item.id === id);
+    if (!prop || !fileId) return;
+    const mediaIds = Array.isArray(prop.mediaIds) ? prop.mediaIds.map(String) : [];
+    if (!mediaIds.includes(String(fileId))) mediaIds.push(String(fileId));
+    prop.mediaIds = mediaIds;
+    this.persist();
+  },
+
+  removeProposalMedia(id, fileId) {
+    const prop = this.proposals.find((item) => item.id === id);
+    if (!prop) return;
+    prop.mediaIds = (prop.mediaIds || []).filter((item) => String(item) !== String(fileId));
+    this.persist();
+    this.render();
+  },
+
+  pickProposalMedia(id) {
+    const prop = this.proposals.find((item) => item.id === id);
+    if (!prop || typeof MEDIA_VAULT === 'undefined') return;
+    MEDIA_VAULT.openFor({ kind: 'proposal', id, returnTab: 'ent-invoices', label: prop.title || 'Proposal', shelf: 'f-media-press' });
+  },
+
+  attachPressKit(id) {
+    const prop = this.proposals.find((item) => item.id === id);
+    if (!prop || typeof DIMDRIVE === 'undefined') return;
+    const ids = DIMDRIVE.mediaFiles().filter((file) => file.folder === 'f-media-press').map((file) => file.id);
+    if (!ids.length) {
+      this.toast('Press & Sponsor Kit is empty. Add the headshot and rate card there first.');
+      return;
+    }
+    ids.forEach((fileId) => this.attachProposalMedia(id, fileId));
+    this.render();
+    this.toast('Press kit attached to the proposal.');
+  },
+
   moveProposal(id, stage) {
     const prop = this.proposals.find((p) => p.id === id);
     if (!prop) return;
@@ -23196,6 +24798,7 @@ const INVOICES = {
       currency: prop.currency,
       status: 'Sent',
       stripeLink: '',
+      mediaIds: Array.isArray(prop.mediaIds) ? prop.mediaIds.slice() : [],
       items: (prop.items || []).map((item) => ({ ...item }))
     });
     prop.stage = 'Closed';
@@ -23234,6 +24837,7 @@ const INVOICES = {
           <div>Due ${this.escape(doc.dueDate || 'Upon receipt')}</div>
         </div>
       </div>
+      ${(doc.mediaIds || []).length && typeof MEDIA_VAULT !== 'undefined' ? `<div class="text-[12px]"><div class="text-[10px] font-bold text-slate-400 uppercase mb-1">Attached media</div><div class="text-slate-700">${doc.mediaIds.map((id) => this.escape(MEDIA_VAULT.fileLabel(id))).join(' · ')}</div></div>` : ''}
       <table class="w-full text-left text-[12px]">
         <thead><tr class="border-b bg-slate-50 text-[10px] uppercase text-slate-500"><th class="py-2 px-2">Description</th><th class="py-2 px-2 text-center">Qty</th><th class="py-2 px-2 text-right">Rate</th><th class="py-2 px-2 text-right">Amount</th></tr></thead>
         <tbody>${(doc.items || []).map((item) => `<tr class="border-b border-slate-100">

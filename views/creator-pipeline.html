@@ -150,6 +150,15 @@
             <span class="block text-xs text-slate-400 font-medium">Due date</span>
             <input id="pl-due" type="date" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
           </label>
+          <div class="md:col-span-2 space-y-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <span class="block text-xs text-slate-400 font-medium">Deliverables from Media</span>
+            <div id="pl-media" class="flex flex-wrap gap-1"></div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="PIPELINE.pickMedia()" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">From Media</button>
+              <button type="button" onclick="PIPELINE.attachPressKit()" class="px-2.5 py-1 rounded-full ring-1 ring-white/10 text-[10px] font-bold text-slate-200">Attach press kit</button>
+            </div>
+            <p id="pl-media-note" class="text-[10px] text-slate-500"></p>
+          </div>
         </div>
         <div class="flex justify-end gap-3 pt-4 border-t border-slate-800">
           <button type="button" onclick="PIPELINE.closeDetail()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white">Cancel</button>

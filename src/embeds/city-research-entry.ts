@@ -22,6 +22,7 @@ export type CityResearchToolkit = {
   groceryDelivery: string;
   groceryDeliveryUrl: string | null;
   emergencyNumber: string;
+  currency: string;
   plugTypes: string;
   nordVpn: boolean;
   safetyWing: boolean;
@@ -70,6 +71,7 @@ function toolkit(country: string): CityResearchToolkit {
     groceryDelivery: entry.groceryDelivery,
     groceryDeliveryUrl: toolkitLinkOrNull(entry.groceryDeliveryUrl),
     emergencyNumber: entry.emergencyNumber,
+    currency: entry.currency,
     plugTypes: entry.plugTypes,
     nordVpn: entry.nordVpn,
     safetyWing: entry.safetyWing,
