@@ -139,7 +139,7 @@ async function migrateLegacyTicketIds() {
   legacyMigrated = true;
 }
 
-function asTrip(id: string, data: Record<string, unknown>) {
+function asTrip(id: string, data: Record<string, unknown>): { id: string } & Record<string, unknown> {
   return { id, ...data };
 }
 
