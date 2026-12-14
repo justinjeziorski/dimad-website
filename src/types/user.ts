@@ -18,6 +18,8 @@ export interface UserOnboarding {
   heardAbout: string;
   authProvider: AuthProviderId;
   completedAt: number | null;
+  /** Set when the first-login product tour / welcome briefing is finished. */
+  welcomeCompletedAt: number | null;
 }
 
 /**
@@ -49,6 +51,11 @@ export interface UserProfile {
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
   currentPeriodEnd: number | null;
+  /**
+   * Unique Dimad Profile # starting at 1000.
+   * Assigned by Admin SDK only; never client-minted.
+   */
+  membershipNumber: number | null;
   createdAt: number;
   updatedAt: number;
   onboarding: UserOnboarding | null;

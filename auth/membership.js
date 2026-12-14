@@ -5,7 +5,15 @@
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "/firebase.js";
-import { hasActiveAccess, isTrialActive, needsOnboarding, profileFromData, trialDaysRemaining } from "/auth/profile.js";
+import {
+  hasActiveAccess,
+  isTrialActive,
+  markWelcomeCompleted,
+  needsOnboarding,
+  needsWelcomeOnboarding,
+  profileFromData,
+  trialDaysRemaining
+} from "/auth/profile.js";
 
 let bannerEl = null;
 let wallEl = null;
@@ -82,6 +90,73 @@ function render(profile) {
   else hideBanner();
 }
 
+function wireWelcomeOnboarding(user, profile) {
+  const welcome = window.DIMAD_WELCOME;
+  if (!welcome) return;
+
+  welcome.completeOnboardingWelcome = async () => {
+    try {
+      await markWelcomeCompleted(user.uid);
+    } catch {
+      /* still clear local gate so the member is not stuck */
+    }
+    try {
+      sessionStorage.removeItem("dimad_onboarding_welcome");
+    } catch {
+      /* ignore */
+    }
+    welcome.onboardingMode = false;
+    welcome._onboardingDone = true;
+  };
+
+  if (!needsWelcomeOnboarding(profile)) {
+    try {
+      sessionStorage.removeItem("dimad_onboarding_welcome");
+    } catch {
+      /* ignore */
+    }
+    welcome.onboardingMode = false;
+    return;
+  }
+
+  try {
+    sessionStorage.setItem("dimad_onboarding_welcome", "1");
+  } catch {
+    /* ignore */
+  }
+
+  // Avoid remounting the tour on every Firestore snapshot while it is open.
+  if (welcome.onboardingMode && welcome.active && !welcome._onboardingDone) {
+    return;
+  }
+
+  welcome.onboardingMode = true;
+  welcome._onboardingDone = false;
+  welcome.active = true;
+
+  const kick = () => {
+    if (typeof welcome.showReady === "function") {
+      welcome.showReady();
+      return;
+    }
+    requestAnimationFrame(kick);
+  };
+  requestAnimationFrame(kick);
+}
+
+async function ensureProfileNumber(user, profile) {
+  if (profile?.membershipNumber != null) return;
+  try {
+    const token = await user.getIdToken();
+    await fetch("/api/membership/profile-number", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` }
+    });
+  } catch {
+    /* admin directory backfills if this fails */
+  }
+}
+
 onAuthStateChanged(auth, (user) => {
   if (!user) return;
   onSnapshot(doc(db, "users", user.uid), (snap) => {
@@ -93,6 +168,47 @@ onAuthStateChanged(auth, (user) => {
     if (needsOnboarding(profile)) {
       window.location.replace("/signup");
       return;
+    }
+    void ensureProfileNumber(user, profile);
+    wireWelcomeOnboarding(user, profile);
+    try {
+      const existing = JSON.parse(localStorage.getItem("dimad_user") || "{}") || {};
+      localStorage.setItem(
+        "dimad_user",
+        JSON.stringify({
+          ...existing,
+          uid: profile.uid,
+          email: profile.email || user.email || existing.email || "",
+          displayName: profile.displayName || existing.displayName || "",
+          firstName: profile.onboarding?.firstName || existing.firstName || "",
+          name: profile.onboarding?.firstName || existing.name || "",
+          role: profile.role || existing.role || "user",
+          planTier: profile.planTier || existing.planTier || null,
+          membershipNumber: profile.membershipNumber ?? existing.membershipNumber ?? null
+        })
+      );
+    } catch {
+      /* ignore */
+    }
+    try {
+      if (typeof window.updateHeaderAccountLabel === "function") {
+        window.updateHeaderAccountLabel(profile);
+      }
+    } catch {
+      /* ignore */
+    }
+    try {
+      if (profile.role === "admin" && window.DIM_ADMIN) {
+        window.DIM_ADMIN.isAdmin = true;
+        window.DIM_ADMIN.sessionEmail = profile.email || user.email || null;
+        window.DIM_ADMIN.sessionUid = profile.uid;
+        window.DIM_ADMIN.setNavVisible?.(true);
+      }
+      void window.DIM_ADMIN?.refreshAccess?.();
+      void window.DIM_POINT_HISTORY?.refresh?.();
+      void window.DIM_ENGINE?.syncFromServer?.();
+    } catch {
+      /* ignore */
     }
     render(profile);
   });

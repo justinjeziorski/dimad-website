@@ -36,13 +36,29 @@ export function syncDimadLocalUser(user) {
   } catch {
     existing = {};
   }
+  const displayName = String(user.displayName || existing.displayName || "").trim();
+  const firstName =
+    String(existing.firstName || "").trim() ||
+    (displayName ? displayName.split(/\s+/)[0] : "") ||
+    String(user.email || "").split("@")[0] ||
+    "";
   localStorage.setItem(
     "dimad_user",
     JSON.stringify({
       ...existing,
       uid: user.uid,
       email: user.email,
+      displayName: displayName || existing.displayName || "",
+      name: firstName || existing.name || "",
+      firstName: firstName || existing.firstName || "",
       membershipStart: existing.membershipStart || todayStamp()
     })
   );
+  try {
+    if (typeof window !== "undefined" && typeof window.updateHeaderAccountLabel === "function") {
+      window.updateHeaderAccountLabel(firstName);
+    }
+  } catch {
+    /* ignore */
+  }
 }

@@ -30,4 +30,71 @@ try {
 
 window.DIMAD_FIREBASE = { app, analytics, auth, db, storage };
 
-export { app, analytics, auth, db, storage };
+function cacheDimadIdToken(token) {
+  const value = String(token || "").trim();
+  if (!value) return;
+  try {
+    window.__DIMAD_ID_TOKEN = value;
+  } catch {
+    /* ignore */
+  }
+  try {
+    localStorage.setItem("dimad_fb_token", value);
+  } catch {
+    /* ignore */
+  }
+  try {
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `dimad_fb_token=${value}; Path=/; SameSite=Lax; Max-Age=3300${secure}`;
+  } catch {
+    /* ignore */
+  }
+}
+
+async function publishAuthReady(user) {
+  let token = "";
+  if (user) {
+    try {
+      token = (await user.getIdToken(true)) || "";
+      cacheDimadIdToken(token);
+    } catch {
+      try {
+        token = (await user.getIdToken(false)) || "";
+        cacheDimadIdToken(token);
+      } catch {
+        token = "";
+      }
+    }
+  } else {
+    try {
+      delete window.__DIMAD_ID_TOKEN;
+    } catch {
+      /* ignore */
+    }
+  }
+  try {
+    window.dispatchEvent(
+      new CustomEvent("dimad:auth-ready", {
+        detail: {
+          uid: user?.uid || null,
+          email: user?.email || null,
+          hasToken: Boolean(token)
+        }
+      })
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
+auth.authStateReady?.()
+  .catch(() => {})
+  .finally(() => {
+    void publishAuthReady(auth.currentUser);
+  });
+
+auth.onAuthStateChanged((user) => {
+  void publishAuthReady(user);
+});
+
+export { app, analytics, auth, db, storage, cacheDimadIdToken };

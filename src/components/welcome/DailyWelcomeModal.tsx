@@ -10,7 +10,8 @@ import LiveClock from "@/components/dashboard/LiveClock";
 import { getLocalGreeting } from "@/lib/city/localGreeting";
 import {
   DEFAULT_LOCAL_LOCATION,
-  readLocalLocation
+  readLocalLocation,
+  type LocalLocation
 } from "@/lib/city/localLocation";
 import {
   hasLastLoginPointsSnapshot,
@@ -192,6 +193,149 @@ function ensurePlayfairCss() {
   document.head.appendChild(style);
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    let done = false;
+    const timer = window.setTimeout(() => {
+      if (done) return;
+      done = true;
+      resolve(fallback);
+    }, ms);
+    promise
+      .then((value) => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        resolve(value);
+      })
+      .catch(() => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        resolve(fallback);
+      });
+  });
+}
+
+async function syncWalletBalance(): Promise<void> {
+  try {
+    const eng = (
+      window as Window & {
+        DIM_ENGINE?: { syncFromServer?: () => Promise<boolean> };
+      }
+    ).DIM_ENGINE;
+    if (typeof eng?.syncFromServer === "function") {
+      await withTimeout(eng.syncFromServer(), 4000, false);
+      return;
+    }
+  } catch {
+    /* fall through */
+  }
+  try {
+    const auth = (
+      window as Window & {
+        DIMAD_FIREBASE?: { auth?: { currentUser?: { getIdToken: (force?: boolean) => Promise<string> } } };
+      }
+    ).DIMAD_FIREBASE?.auth;
+    const user = auth?.currentUser;
+    if (!user) return;
+    const token = await withTimeout(user.getIdToken(true), 4000, "");
+    if (!token) return;
+    const res = await withTimeout(
+      fetch("/api/dim/wallet", {
+        headers: { Authorization: `Bearer ${token}` }
+      }),
+      4000,
+      null as Response | null
+    );
+    if (!res || !res.ok) return;
+    const data = (await res.json().catch(() => ({}))) as {
+      wallet?: { balance?: number };
+    };
+    const balance = Number(data.wallet?.balance);
+    if (!Number.isFinite(balance)) return;
+    try {
+      localStorage.setItem("dimad_last_login_points", String(balance));
+      localStorage.setItem("dimad_points_balance", String(balance));
+    } catch {
+      /* ignore */
+    }
+    const eng = (window as Window & { DIM_ENGINE?: { user?: { totalDimBalance?: number }; updateUI?: () => void } })
+      .DIM_ENGINE;
+    if (eng?.user) {
+      eng.user.totalDimBalance = balance;
+      eng.updateUI?.();
+    }
+  } catch {
+    /* keep whatever balance we already have */
+  }
+}
+
+async function hydrateQuote(): Promise<QuoteView> {
+  try {
+    const dq = quoteApi();
+    if (dq?.fetchToday) {
+      await withTimeout(dq.fetchToday(), 3500, null);
+      return readQuote();
+    }
+    const res = await withTimeout(
+      fetch("/api/quotes/daily", { credentials: "include" }),
+      3500,
+      null as Response | null
+    );
+    if (res?.ok) {
+      const data = await res.json();
+      if (data?.quote) {
+        return {
+          quote: String(data.quote),
+          author: String(data.author || "DIMAD"),
+          context: data.context ? String(data.context) : undefined
+        };
+      }
+    }
+  } catch {
+    /* fall through */
+  }
+  return readQuote();
+}
+
+function waitForSettledLocation(ms = 600): Promise<LocalLocation> {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer = 0;
+    const finish = (loc: LocalLocation) => {
+      if (settled) return;
+      settled = true;
+      if (timer) window.clearTimeout(timer);
+      window.removeEventListener("dimad:local-location", onEvent as EventListener);
+      window.removeEventListener("dimad:location-updated", onEvent as EventListener);
+      resolve(loc);
+    };
+    const onEvent = (event: Event) => {
+      const detail = (event as CustomEvent<LocalLocation>).detail;
+      finish(detail && detail.city ? detail : readLocalLocation());
+    };
+    window.addEventListener("dimad:local-location", onEvent as EventListener);
+    window.addEventListener("dimad:location-updated", onEvent as EventListener);
+    try {
+      const current = readLocalLocation();
+      if (current.pinned || current.source === "manual" || current.source === "geolocation") {
+        finish(current);
+        return;
+      }
+    } catch {
+      /* wait for timeout */
+    }
+    timer = window.setTimeout(() => {
+      try {
+        finish(readLocalLocation());
+      } catch {
+        finish(DEFAULT_LOCAL_LOCATION);
+      }
+    }, ms);
+  });
+}
+
 export function DailyWelcomeModal({
   phase,
   loadingStatus = "Establishing secure gateway session…",
@@ -202,38 +346,33 @@ export function DailyWelcomeModal({
   onClockIn,
   onDismiss
 }: DailyWelcomeModalProps) {
-  const loc = useMemo(() => {
-    try {
-      return readLocalLocation();
-    } catch {
-      return DEFAULT_LOCAL_LOCATION;
-    }
-  }, [phase]);
+  const [contentReady, setContentReady] = useState(false);
+  const [loc, setLoc] = useState<LocalLocation>(() => DEFAULT_LOCAL_LOCATION);
 
   const greeting = useMemo(() => {
-    const place = loc.greetingPlaceName || loc.city || "Yerevan";
+    const place = loc.greetingPlaceName || loc.city || "Your City";
     if (loc.helloOverride) {
       return { word: loc.helloOverride, city: place };
     }
     return getLocalGreeting(place, loc.country);
   }, [loc]);
 
-  const [quote, setQuote] = useState<QuoteView>(() => readQuote());
-  const [goals, setGoals] = useState<GoalRow[]>(() => readTodayGoals());
-  const [agenda, setAgenda] = useState<AgendaRow[]>(() => readTodayAgenda());
+  const [quote, setQuote] = useState<QuoteView>({ quote: "", author: "" });
+  const [goals, setGoals] = useState<GoalRow[]>([]);
+  const [agenda, setAgenda] = useState<AgendaRow[]>([]);
   const [goalDraft, setGoalDraft] = useState("");
   const [recurringPrompt, setRecurringPrompt] = useState<string | null>(null);
   const [clockHelpOpen, setClockHelpOpen] = useState(false);
 
-  const [currentPoints, setCurrentPoints] = useState(() => readCurrentPoints());
-  const [rollFrom, setRollFrom] = useState(() => readCurrentPoints());
+  const [currentPoints, setCurrentPoints] = useState(0);
+  const [rollFrom, setRollFrom] = useState(0);
   const [pointsDelta, setPointsDelta] = useState(0);
   const [deltaPulseKey, setDeltaPulseKey] = useState(0);
   const [rollToken, setRollToken] = useState(0);
-  const [weekRows, setWeekRows] = useState<WeekDayRow[]>(() => readWeeklyTimesheet());
-  const [todaySeconds, setTodaySeconds] = useState(() => readTodayFocusSeconds());
-  const [clockedIn, setClockedIn] = useState(() => isFocusTimerRunning());
-  const streak = readStreakDays();
+  const [weekRows, setWeekRows] = useState<WeekDayRow[]>([]);
+  const [todaySeconds, setTodaySeconds] = useState(0);
+  const [clockedIn, setClockedIn] = useState(false);
+  const [streak, setStreak] = useState(0);
   const snapshotWritten = useRef(false);
 
   useEffect(() => {
@@ -241,59 +380,70 @@ export function DailyWelcomeModal({
   }, []);
 
   useEffect(() => {
+    if (phase !== "briefing") {
+      setContentReady(false);
+      return;
+    }
+
     let cancelled = false;
+    setContentReady(false);
+
     (async () => {
+      const previousSnapshot = hasLastLoginPointsSnapshot()
+        ? readLastLoginPoints()
+        : null;
+
       try {
-        const dq = quoteApi();
-        if (dq?.fetchToday) await dq.fetchToday();
-        else {
-          const res = await fetch("/api/quotes/daily", { credentials: "include" });
-          if (res.ok) {
-            const data = await res.json();
-            if (!cancelled && data?.quote) {
-              setQuote({
-                quote: String(data.quote),
-                author: String(data.author || "DIMAD"),
-                context: data.context ? String(data.context) : undefined
-              });
-              return;
-            }
-          }
-        }
+        const [, nextQuote, nextLoc] = await Promise.all([
+          syncWalletBalance(),
+          hydrateQuote(),
+          waitForSettledLocation()
+        ]);
+        if (cancelled) return;
+        setQuote(nextQuote);
+        setLoc(nextLoc);
       } catch {
-        /* keep seeded quote */
+        if (cancelled) return;
+        try {
+          setQuote(readQuote());
+          setLoc(readLocalLocation());
+        } catch {
+          setQuote(readQuote());
+          setLoc(DEFAULT_LOCAL_LOCATION);
+        }
       }
-      if (!cancelled) setQuote(readQuote());
+
+      if (cancelled) return;
+
+      try {
+        seedDemoPointsDelta(150);
+        const cur = readCurrentPoints();
+        const prev = previousSnapshot != null ? previousSnapshot : cur;
+        setRollFrom(prev);
+        setCurrentPoints(cur);
+        setPointsDelta(Math.max(0, cur - prev));
+        setRollToken((n) => n + 1);
+        setDeltaPulseKey((n) => n + 1);
+        setGoals(readTodayGoals());
+        setAgenda(readTodayAgenda());
+        setWeekRows(readWeeklyTimesheet());
+        setTodaySeconds(readTodayFocusSeconds());
+        setClockedIn(isFocusTimerRunning());
+        setStreak(readStreakDays());
+        setLoc(readLocalLocation());
+        snapshotWritten.current = false;
+      } finally {
+        if (!cancelled) setContentReady(true);
+      }
     })();
+
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  useEffect(() => {
-    if (phase !== "briefing") return;
-    setGoals(readTodayGoals());
-    setAgenda(readTodayAgenda());
-    setWeekRows(readWeeklyTimesheet());
-    setTodaySeconds(readTodayFocusSeconds());
-    setClockedIn(isFocusTimerRunning());
-
-    // Demo roll is opt-in only (`localStorage.dimad_demo_points_delta=1`).
-    const seeded = seedDemoPointsDelta(150);
-    const cur = seeded?.current ?? readCurrentPoints();
-    const prev =
-      seeded?.previous ??
-      (hasLastLoginPointsSnapshot() ? readLastLoginPoints() : cur);
-    setRollFrom(prev);
-    setCurrentPoints(cur);
-    setPointsDelta(Math.max(0, cur - prev));
-    setRollToken((n) => n + 1);
-    setDeltaPulseKey((n) => n + 1);
-    snapshotWritten.current = false;
   }, [phase]);
 
   useEffect(() => {
-    if (phase !== "briefing") return;
+    if (phase !== "briefing" || !contentReady) return;
     const tick = () => {
       setWeekRows(readWeeklyTimesheet());
       setTodaySeconds(readTodayFocusSeconds());
@@ -302,17 +452,17 @@ export function DailyWelcomeModal({
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, [phase]);
+  }, [phase, contentReady]);
 
   useEffect(() => {
-    if (phase !== "briefing" || snapshotWritten.current) return;
+    if (phase !== "briefing" || !contentReady || snapshotWritten.current) return;
     // Persist after the entrance delay + digit roll finishes.
     const t = window.setTimeout(() => {
       writeLastLoginPoints(readCurrentPoints());
       snapshotWritten.current = true;
     }, 2800);
     return () => window.clearTimeout(t);
-  }, [phase, currentPoints, rollToken]);
+  }, [phase, contentReady, currentPoints, rollToken]);
 
   const refreshGoals = useCallback(() => {
     setGoals(readTodayGoals());
@@ -400,15 +550,17 @@ export function DailyWelcomeModal({
 
   if (phase === "leaving") return null;
 
+  const showBriefing = phase === "briefing" && contentReady;
+
   return (
     <div
-      className={`dw-overlay${phase === "briefing" ? " is-briefing" : " is-loading"}`}
+      className={`dw-overlay${showBriefing ? " is-briefing" : " is-loading"}`}
       aria-live="polite"
-      aria-busy={phase === "loading"}
+      aria-busy={!showBriefing}
     >
       <style>{WELCOME_CSS}</style>
 
-      {phase === "loading" ? (
+      {!showBriefing ? (
         <div className="dw-loading">
           <div className="dw-logo-pulse">
             <DimadLogo variant="full" color="#f5b942" />
@@ -418,7 +570,7 @@ export function DailyWelcomeModal({
             <span className="dimad-wordmark__os">OS</span>
           </p>
           <p className="dw-status" id="welcome-loading-status">
-            {loadingStatus}
+            {phase === "briefing" ? "Preparing your briefing…" : loadingStatus}
           </p>
           <div className="dw-bar" aria-hidden="true">
             <span
@@ -600,9 +752,9 @@ export function DailyWelcomeModal({
             </div>
             {clockHelpOpen ? (
               <p className="dw-help-copy">
-                Starts your live focus timer to log your work session. Stay clocked in to hit time
-                milestones and earn points automatically. Use the × to close without changing your
-                clock state.
+                Starts your time log for this work session. We recommend staying clocked in any time
+                you are using the platform to maximize your DIM point totals. Use the × to close
+                without changing your clock state.
               </p>
             ) : null}
           </div>

@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import DailyWelcomeModal, {
   type WelcomePhase
 } from "@/components/welcome/DailyWelcomeModal";
+import OnboardingWelcomeModal from "@/components/welcome/OnboardingWelcomeModal";
 import HeaderPointsPill from "@/components/welcome/HeaderPointsPill";
 import {
   hasSeenBriefingToday,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/welcome/pointsSnapshot";
 
 type SyncTone = "syncing" | "ready" | "partial";
+type WelcomeMode = "daily" | "onboarding";
 
 type BridgeState = {
   phase: WelcomePhase;
@@ -21,6 +23,7 @@ type BridgeState = {
   progress: number | null;
   needsClockIn: boolean;
   visible: boolean;
+  mode: WelcomeMode;
 };
 
 const INITIAL: BridgeState = {
@@ -30,14 +33,15 @@ const INITIAL: BridgeState = {
   syncTone: "syncing",
   progress: null,
   needsClockIn: true,
-  visible: true
+  visible: true,
+  mode: "daily"
 };
 
 type Api = {
   setStatus: (text: string) => void;
   setSyncStatus: (status: SyncTone | string, detail?: string) => void;
   setPlatformProgress: (progress: number) => void;
-  showReady: (opts?: { needsClockIn?: boolean; force?: boolean }) => void;
+  showReady: (opts?: { needsClockIn?: boolean; force?: boolean; mode?: WelcomeMode }) => void;
   reopen: () => void;
   finish: () => void;
   setNeedsClockIn: (v: boolean) => void;
@@ -50,6 +54,7 @@ declare global {
       phase?: WelcomePhase;
       needsClockIn?: boolean;
       force?: boolean;
+      mode?: WelcomeMode;
     };
     DIMAD_WELCOME?: {
       enter?: () => void;
@@ -57,12 +62,14 @@ declare global {
       needsClockIn?: boolean;
       active?: boolean;
       ready?: boolean;
+      completeOnboardingWelcome?: () => void | Promise<void>;
     };
   }
 }
 
 function readBootState(): BridgeState {
   const boot = typeof window !== "undefined" ? window.__DIMAD_WELCOME_BOOT : null;
+  const mode = boot?.mode === "onboarding" ? "onboarding" : "daily";
   if (boot?.phase === "briefing") {
     return {
       ...INITIAL,
@@ -72,10 +79,11 @@ function readBootState(): BridgeState {
       progress: 1,
       loadingStatus: "Ready",
       syncStatus: "All systems synced",
-      syncTone: "ready"
+      syncTone: "ready",
+      mode
     };
   }
-  return INITIAL;
+  return { ...INITIAL, mode };
 }
 
 function DailyWelcomeBridge() {
@@ -94,6 +102,36 @@ function DailyWelcomeBridge() {
       document.body.classList.remove("welcome-locked", "welcome-cinematic", "is-briefing-ready");
     }
   }, [hideLocal]);
+
+  const completeOnboarding = useCallback(
+    async (opts: { clockIn: boolean }) => {
+      try {
+        await window.DIMAD_WELCOME?.completeOnboardingWelcome?.();
+      } catch {
+        /* ignore */
+      }
+      try {
+        sessionStorage.removeItem("dimad_onboarding_welcome");
+      } catch {
+        /* ignore */
+      }
+      hideLocal();
+      if (opts.clockIn) {
+        try {
+          window.DIMAD_WELCOME?.enter?.();
+          return;
+        } catch {
+          /* fall through */
+        }
+      }
+      try {
+        window.DIMAD_WELCOME?.finish?.();
+      } catch {
+        document.body.classList.remove("welcome-locked", "welcome-cinematic", "is-briefing-ready");
+      }
+    },
+    [hideLocal]
+  );
 
   const onClockIn = useCallback(() => {
     hideLocal();
@@ -137,11 +175,12 @@ function DailyWelcomeBridge() {
       },
       showReady(opts) {
         const force = !!opts?.force;
+        const mode = opts?.mode === "onboarding" ? "onboarding" : "daily";
         const needs =
           opts?.needsClockIn != null
             ? !!opts.needsClockIn
             : !!window.DIMAD_WELCOME?.needsClockIn;
-        if (!force && hasSeenBriefingToday() && !needs) {
+        if (mode === "daily" && !force && hasSeenBriefingToday() && !needs) {
           finish();
           return;
         }
@@ -152,12 +191,14 @@ function DailyWelcomeBridge() {
           visible: true,
           phase: "briefing",
           needsClockIn: needs,
+          mode,
           progress: s.progress == null ? 1 : s.progress
         }));
         const gate = document.getElementById("dimad-welcome-gate");
         if (gate) {
           gate.classList.add("is-ready");
-          gate.setAttribute("aria-busy", "false");
+          // Stay busy until DailyWelcomeModal finishes hydrating real briefing data.
+          gate.setAttribute("aria-busy", "true");
         }
       },
       reopen() {
@@ -175,7 +216,8 @@ function DailyWelcomeBridge() {
           progress: 1,
           loadingStatus: "Ready",
           syncStatus: "All systems synced",
-          syncTone: "ready"
+          syncTone: "ready",
+          mode: "daily"
         });
         if (gate) {
           gate.classList.remove("is-leaving");
@@ -200,6 +242,18 @@ function DailyWelcomeBridge() {
   }, [finish]);
 
   if (!state.visible) return null;
+
+  if (state.mode === "onboarding") {
+    return (
+      <OnboardingWelcomeModal
+        phase={state.phase}
+        loadingStatus={state.loadingStatus}
+        onComplete={(opts) => {
+          void completeOnboarding(opts);
+        }}
+      />
+    );
+  }
 
   return (
     <DailyWelcomeModal

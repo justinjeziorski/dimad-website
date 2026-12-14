@@ -27,6 +27,7 @@ function trialProfile(firebaseUser: User, now: number): Omit<UserProfile, "legac
     stripeCustomerId: null,
     stripeSubscriptionId: null,
     currentPeriodEnd: null,
+    membershipNumber: null,
     createdAt: now,
     updatedAt: now,
     onboarding: null

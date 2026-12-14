@@ -214,9 +214,24 @@ async function finishAccount(event) {
         industryOther,
         heardAbout: $("heard-about").value,
         authProvider: method === "google" ? "google" : "password",
-        completedAt: now
+        completedAt: now,
+        welcomeCompletedAt: null
       }
     });
+    try {
+      sessionStorage.setItem("dimad_onboarding_welcome", "1");
+    } catch {
+      /* ignore */
+    }
+    try {
+      const token = await user.getIdToken(true);
+      await fetch("/api/membership/profile-number", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+    } catch {
+      /* profile # is backfilled by admin list if this fails */
+    }
     syncDimadLocalUser(user);
     window.location.replace(destinationForPlan());
   } catch (err) {

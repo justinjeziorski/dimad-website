@@ -2,8 +2,8 @@ import { NextRequest } from "next/server";
 import { requireFirebaseUser } from "@/lib/auth/session";
 import { DimError } from "@/lib/dim/errors";
 
-/** Staff mailbox allowed without claim (matches dashboard Admin bootstrap). */
-const STAFF_EMAILS = new Set(["admin@dimad.co"]);
+/** Staff mailboxes allowed without claim (matches dashboard Admin bootstrap). */
+const STAFF_EMAILS = new Set(["admin@dimad.co", "dimad.admin@gmail.com"]);
 
 type IdTokenClaims = {
   admin?: boolean;

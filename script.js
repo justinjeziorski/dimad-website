@@ -77,7 +77,7 @@ async function loadViews() {
   const container = document.getElementById('view-container');
   try {
     const fragments = await Promise.all(VIEW_FILES.map(async (id) => {
-      const res = await fetch(new URL(`../views/${id}.html?v=concierge-trips-13`, window.location.href), { cache: 'no-store' });
+      const res = await fetch(new URL(`../views/${id}.html?v=concierge-trips-17`, window.location.href), { cache: 'no-store' });
       if (!res.ok) throw new Error(`Failed to load views/${id}.html (${res.status})`);
       return res.text();
     }));
@@ -159,7 +159,7 @@ async function mountYerevanHeader() {
 }
 
 /** Daily Briefing welcome island + animated header points. */
-const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=14';
+const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=18';
 let _dailyWelcomeScriptPromise = null;
 
 function ensureDailyWelcomeBundle() {
@@ -2807,13 +2807,27 @@ const DIM_POINT_HISTORY = {
     return '•';
   },
 
-  async authHeaders() {
-    const auth = window.DIMAD_FIREBASE?.auth;
-    const user = auth?.currentUser;
+  async authHeaders(forceRefresh = false) {
     let token = '';
-    if (user) token = await user.getIdToken(false);
-    else if (typeof resolveDimadIdToken === 'function') token = await resolveDimadIdToken();
+    if (typeof resolveDimadIdToken === 'function') {
+      token = await resolveDimadIdToken(forceRefresh);
+    }
+    if (!token) {
+      const auth = window.DIMAD_FIREBASE?.auth;
+      const user = auth?.currentUser;
+      if (user) {
+        try {
+          token = await user.getIdToken(Boolean(forceRefresh));
+        } catch (err) {
+          token = '';
+        }
+      }
+    }
+    if (!token && typeof readCachedDimadIdToken === 'function') {
+      token = readCachedDimadIdToken();
+    }
     if (!token) throw new Error('Sign in required');
+    if (typeof syncDimadFbTokenCookie === 'function') syncDimadFbTokenCookie(token);
     return { Authorization: `Bearer ${token}` };
   },
 
@@ -2851,11 +2865,22 @@ const DIM_POINT_HISTORY = {
       root.innerHTML = '<p class="text-[11px] text-slate-500">Loading point history…</p>';
     }
     try {
-      const headers = await this.authHeaders();
+      const headers = await this.authHeaders(false);
       const limit = this.showingAll ? this.fullLimit : this.previewLimit;
       const res = await fetch(`/api/dim/transactions?limit=${limit}`, { headers });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || data.error || 'Failed to load history');
+      if (!res.ok) {
+        if (res.status === 401) {
+          const retryHeaders = await this.authHeaders(true);
+          const retry = await fetch(`/api/dim/transactions?limit=${limit}`, { headers: retryHeaders });
+          const retryData = await retry.json().catch(() => ({}));
+          if (!retry.ok) throw new Error(retryData.message || retryData.error || 'Sign in required');
+          this.items = Array.isArray(retryData.items) ? retryData.items : [];
+          this.render();
+          return;
+        }
+        throw new Error(data.message || data.error || 'Failed to load history');
+      }
       this.items = Array.isArray(data.items) ? data.items : [];
       this.render();
     } catch (err) {
@@ -3023,6 +3048,48 @@ function openSettingsVaultNav(defaultTab) {
   switchVaultTab(tab);
 }
 
+function headerFirstNameFromProfile(profile) {
+  const first = String(profile?.onboarding?.firstName || '').trim();
+  if (first) return first;
+  const display = String(profile?.displayName || profile?.name || '').trim();
+  if (display) return display.split(/\s+/)[0];
+  const email = String(profile?.email || '').trim();
+  if (email.includes('@')) return email.split('@')[0];
+  return '';
+}
+
+function updateHeaderAccountLabel(nameOrProfile) {
+  const el = document.getElementById('header-account-label');
+  if (!el) return '';
+  let first = '';
+  if (typeof nameOrProfile === 'string') first = nameOrProfile.trim();
+  else if (nameOrProfile && typeof nameOrProfile === 'object') {
+    first = headerFirstNameFromProfile(nameOrProfile);
+  }
+  if (!first) {
+    try {
+      const raw = JSON.parse(localStorage.getItem('dimad_user') || '{}') || {};
+      first = headerFirstNameFromProfile(raw);
+    } catch (err) { /* ignore */ }
+  }
+  if (!first) {
+    try {
+      const authName = window.DIMAD_FIREBASE?.auth?.currentUser?.displayName || '';
+      first = String(authName).trim().split(/\s+/)[0] || '';
+    } catch (err) { /* ignore */ }
+  }
+  const label = first ? first.charAt(0).toUpperCase() + first.slice(1) : '';
+  el.textContent = label;
+  el.title = label || 'Account';
+  try {
+    const raw = JSON.parse(localStorage.getItem('dimad_user') || '{}') || {};
+    if (label && raw.firstName !== label) {
+      localStorage.setItem('dimad_user', JSON.stringify({ ...raw, firstName: label, name: label }));
+    }
+  } catch (err) { /* ignore */ }
+  return label;
+}
+
 function closeHeaderAccountMenu() {
   const menu = document.getElementById('header-account-menu');
   const btn = document.getElementById('header-account-btn');
@@ -3081,6 +3148,18 @@ window.toggleHeaderAccountMenu = toggleHeaderAccountMenu;
 window.openProfileFromHeader = openProfileFromHeader;
 window.dimadLogout = dimadLogout;
 window.closeHeaderAccountMenu = closeHeaderAccountMenu;
+window.updateHeaderAccountLabel = updateHeaderAccountLabel;
+window.headerFirstNameFromProfile = headerFirstNameFromProfile;
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('dimad:auth-ready', () => {
+    updateHeaderAccountLabel();
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    updateHeaderAccountLabel();
+  });
+  setTimeout(() => updateHeaderAccountLabel(), 800);
+}
 
 function closeSettingsVaultNav() {
   const panel = document.getElementById('settings-vault-panel');
@@ -3116,15 +3195,27 @@ const DIM_ADMIN = {
   isAdmin: false,
   sessionEmail: null,
   sessionUid: null,
+  _directoryUsers: [],
+  _directoryLoaded: false,
 
   async authHeaders(forceRefresh = false) {
-    const auth = window.DIMAD_FIREBASE?.auth;
-    const user = auth?.currentUser;
     let token = '';
-    if (user) {
-      token = await user.getIdToken(Boolean(forceRefresh));
-    } else if (typeof resolveDimadIdToken === 'function') {
-      token = await resolveDimadIdToken();
+    if (typeof resolveDimadIdToken === 'function') {
+      token = await resolveDimadIdToken(forceRefresh);
+    }
+    if (!token) {
+      const auth = window.DIMAD_FIREBASE?.auth;
+      const user = auth?.currentUser;
+      if (user) {
+        try {
+          token = await user.getIdToken(Boolean(forceRefresh));
+        } catch (err) {
+          token = '';
+        }
+      }
+    }
+    if (!token && typeof readCachedDimadIdToken === 'function') {
+      token = readCachedDimadIdToken();
     }
     if (!token) throw new Error('Sign in required');
     if (typeof syncDimadFbTokenCookie === 'function') syncDimadFbTokenCookie(token);
@@ -3135,6 +3226,11 @@ const DIM_ADMIN = {
     const btn = document.getElementById('vault-admin-nav-btn');
     if (!btn) return;
     btn.classList.toggle('hidden', !on);
+  },
+
+  isStaffEmail(email) {
+    const value = String(email || '').trim().toLowerCase();
+    return value === 'admin@dimad.co' || value === 'dimad.admin@gmail.com';
   },
 
   setError(msg) {
@@ -3191,10 +3287,18 @@ const DIM_ADMIN = {
         console.warn('[DIM_ADMIN] me endpoint unavailable; using token claim', apiErr);
       }
 
-      // Staff bootstrap: known admin mailbox (claim should already be set).
-      if (!isAdmin && String(email || '').toLowerCase() === 'admin@dimad.co') {
+      // Staff bootstrap: known admin mailboxes (claim should already be set).
+      if (!isAdmin && this.isStaffEmail(email)) {
         isAdmin = true;
       }
+      try {
+        const local = JSON.parse(localStorage.getItem('dimad_user') || '{}') || {};
+        if (!email) email = local.email || email;
+        if (!uid) uid = local.uid || uid;
+        if (!isAdmin && (local.role === 'admin' || this.isStaffEmail(local.email))) {
+          isAdmin = true;
+        }
+      } catch (err) { /* ignore */ }
 
       this.isAdmin = isAdmin;
       this.sessionEmail = email;
@@ -3207,6 +3311,17 @@ const DIM_ADMIN = {
       return this.isAdmin;
     } catch (err) {
       console.warn('[DIM_ADMIN] refreshAccess failed', err);
+      // Do not hard-hide Admin if Firestore already marked this session as staff.
+      try {
+        const local = JSON.parse(localStorage.getItem('dimad_user') || '{}') || {};
+        if (local.role === 'admin' || this.isStaffEmail(local.email)) {
+          this.isAdmin = true;
+          this.sessionEmail = local.email || this.sessionEmail;
+          this.sessionUid = local.uid || this.sessionUid;
+          this.setNavVisible(true);
+          return true;
+        }
+      } catch (localErr) { /* ignore */ }
       this.isAdmin = false;
       this.setNavVisible(false);
       return false;
@@ -3220,6 +3335,152 @@ const DIM_ADMIN = {
       this.setError('Admin access required. Sign in with a staff account.');
       this.setNavVisible(false);
       switchVaultTab('settings');
+      return;
+    }
+    void this.loadUsersDirectory();
+  },
+
+  formatMemberSince(ms) {
+    const n = Number(ms);
+    if (!Number.isFinite(n) || n <= 0) return '—';
+    try {
+      return new Date(n).toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    } catch (err) {
+      return '—';
+    }
+  },
+
+  tierLabel(tier) {
+    const raw = String(tier || '').trim().toLowerCase();
+    if (!raw) return 'Legacy';
+    if (raw === 'admin') return 'Admin';
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  },
+
+  setUsersStatus(msg) {
+    const el = document.getElementById('dim-admin-users-status');
+    if (el) el.textContent = msg || '';
+  },
+
+  renderUsersDirectory(users) {
+    const body = document.getElementById('dim-admin-users-body');
+    const count = document.getElementById('dim-admin-users-count');
+    if (!body) return;
+    const list = Array.isArray(users) ? users : [];
+    if (count) {
+      count.textContent = list.length
+        ? `${list.length.toLocaleString()} member${list.length === 1 ? '' : 's'}`
+        : 'No members';
+    }
+    if (!list.length) {
+      body.innerHTML = `<tr><td colspan="8" class="px-3 py-6 text-center text-slate-500">No users match this search.</td></tr>`;
+      return;
+    }
+    body.innerHTML = list
+      .map((user) => {
+        const profileNo =
+          user.membershipNumber != null ? String(user.membershipNumber) : '—';
+        const balance = Number(user.dimBalance) || 0;
+        return `<tr class="hover:bg-white/[0.02]">
+          <td class="px-3 py-2.5 font-mono text-amber-200/90 whitespace-nowrap">${this.escapeHtml(profileNo)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">${this.escapeHtml(user.firstName || '—')}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">${this.escapeHtml(user.lastName || '—')}</td>
+          <td class="px-3 py-2.5 max-w-[220px] truncate" title="${this.escapeHtml(user.email || '')}">${this.escapeHtml(user.email || '—')}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">${this.escapeHtml(user.country || '—')}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">${this.escapeHtml(this.tierLabel(user.planTier))}</td>
+          <td class="px-3 py-2.5 font-mono text-brand-gold whitespace-nowrap">${balance.toLocaleString()}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-400">${this.escapeHtml(this.formatMemberSince(user.memberSince))}</td>
+        </tr>`;
+      })
+      .join('');
+  },
+
+  filterUsersDirectory() {
+    const input = document.getElementById('dim-admin-users-query');
+    const q = String(input?.value || '').trim().toLowerCase();
+    const source = this._directoryUsers || [];
+    if (!q) {
+      this.renderUsersDirectory(source);
+      this.setUsersStatus(source.length ? '' : 'No members found.');
+      return;
+    }
+    const filtered = source.filter((user) => {
+      const haystack = [
+        user.membershipNumber,
+        user.firstName,
+        user.lastName,
+        user.email,
+        user.country,
+        user.planTier,
+        user.displayName,
+        user.uid
+      ]
+        .map((v) => String(v || '').toLowerCase())
+        .join(' ');
+      return haystack.includes(q);
+    });
+    this.renderUsersDirectory(filtered);
+    this.setUsersStatus(
+      filtered.length
+        ? `Showing ${filtered.length.toLocaleString()} of ${source.length.toLocaleString()}`
+        : 'No users match this search.'
+    );
+  },
+
+  async loadUsersDirectory() {
+    const body = document.getElementById('dim-admin-users-body');
+    if (!body) return;
+    this.setError('');
+    this.setUsersStatus('Loading members…');
+    try {
+      let headers;
+      try {
+        headers = await this.authHeaders(true);
+      } catch (firstErr) {
+        // Auth module may still be publishing the cached token.
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        headers = await this.authHeaders(true);
+      }
+      const res = await fetch('/api/admin/membership/users', {
+        headers,
+        credentials: 'same-origin'
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          const retryHeaders = await this.authHeaders(true);
+          const retry = await fetch('/api/admin/membership/users', {
+            headers: retryHeaders,
+            credentials: 'same-origin'
+          });
+          const retryData = await retry.json().catch(() => ({}));
+          if (!retry.ok) {
+            throw new Error(retryData.message || retryData.error || 'Sign in required');
+          }
+          this._directoryUsers = Array.isArray(retryData.users) ? retryData.users : [];
+        } else {
+          throw new Error(data.message || data.error || `Load failed (${res.status})`);
+        }
+      } else {
+        this._directoryUsers = Array.isArray(data.users) ? data.users : [];
+      }
+      this._directoryLoaded = true;
+      this.filterUsersDirectory();
+      if (!this._directoryUsers.length) this.setUsersStatus('No members found.');
+      else if (!String(document.getElementById('dim-admin-users-query')?.value || '').trim()) {
+        this.setUsersStatus('');
+      }
+    } catch (err) {
+      this._directoryUsers = [];
+      this._directoryLoaded = false;
+      this.renderUsersDirectory([]);
+      this.setUsersStatus(err?.message || 'Could not load users.');
+      this.setError(err?.message || 'Could not load users.');
     }
   },
 
@@ -6649,12 +6910,23 @@ const DIMAD_WELCOME = {
   active: true,
   ready: false,
   needsClockIn: true,
+  onboardingMode: false,
+  _onboardingDone: false,
   dueGoals: [],
   _preloadStarted: false,
   _preloadListenerBound: false,
 
   _bridge() {
     return window.__DIMAD_DAILY_WELCOME || null;
+  },
+
+  isOnboarding() {
+    if (this.onboardingMode) return true;
+    try {
+      return sessionStorage.getItem('dimad_onboarding_welcome') === '1';
+    } catch (err) {
+      return false;
+    }
   },
 
   briefingDayKey() {
@@ -6674,6 +6946,18 @@ const DIMAD_WELCOME = {
   markBriefingSeen() {
     try {
       localStorage.setItem('dimad_daily_briefing_day', this.briefingDayKey());
+    } catch (err) { /* ignore */ }
+  },
+
+  async completeOnboardingWelcome() {
+    if (typeof this._completeOnboardingFn === 'function') {
+      await this._completeOnboardingFn();
+      return;
+    }
+    this._onboardingDone = true;
+    this.onboardingMode = false;
+    try {
+      sessionStorage.removeItem('dimad_onboarding_welcome');
     } catch (err) { /* ignore */ }
   },
 
@@ -6802,11 +7086,57 @@ const DIMAD_WELCOME = {
       : [];
     this.startWorkspacePreload();
 
-    // Once-per-day briefing; still force if clock-in is owed.
-    if (!this.needsClockIn && this.hasSeenBriefingToday()) {
+    const onboarding = this.isOnboarding();
+    if (onboarding) this.onboardingMode = true;
+
+    // Once-per-day briefing; still force if clock-in is owed or first-run onboarding.
+    if (!onboarding && !this.needsClockIn && this.hasSeenBriefingToday()) {
       this.finish();
       return;
     }
+
+    const mode = onboarding ? 'onboarding' : 'daily';
+    // Keep boot on loading so React never paints stale briefing placeholders first.
+    window.__DIMAD_WELCOME_BOOT = {
+      phase: 'loading',
+      needsClockIn: this.needsClockIn,
+      force: true,
+      mode
+    };
+
+    if (onboarding) this.ensureGateMount();
+
+    this.setStatus(onboarding ? 'Preparing member onboarding…' : 'Preparing your briefing…');
+
+    try {
+      const withTimeout = (promise, ms, fallback) => new Promise((resolve) => {
+        let done = false;
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          resolve(fallback);
+        }, ms);
+        Promise.resolve(promise).then((value) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(value);
+        }).catch(() => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(fallback);
+        });
+      });
+      await Promise.all([
+        typeof DIM_ENGINE !== 'undefined' && DIM_ENGINE.syncFromServer
+          ? withTimeout(DIM_ENGINE.syncFromServer(), 4000, false)
+          : Promise.resolve(false),
+        typeof DAILY_QUOTE !== 'undefined' && DAILY_QUOTE.fetchToday
+          ? withTimeout(DAILY_QUOTE.fetchToday(), 3500, null)
+          : Promise.resolve(null)
+      ]);
+    } catch (err) { /* briefing hydrate will retry */ }
 
     try {
       await mountDailyWelcomeIsland();
@@ -6814,7 +7144,7 @@ const DIMAD_WELCOME = {
 
     const gate = document.getElementById('dimad-welcome-gate');
     if (!gate && !this._bridge()) {
-      this.finish();
+      if (!onboarding) this.finish();
       return;
     }
 
@@ -6823,12 +7153,13 @@ const DIMAD_WELCOME = {
     document.body.classList.add('welcome-locked', 'welcome-cinematic', 'is-briefing-ready');
     if (gate) {
       gate.classList.add('is-ready');
-      gate.setAttribute('aria-busy', 'false');
+      gate.setAttribute('aria-busy', 'true');
+      gate.style.display = '';
     }
 
     const bridge = this._bridge();
     if (bridge && typeof bridge.showReady === 'function') {
-      bridge.showReady({ needsClockIn: this.needsClockIn, force: true });
+      bridge.showReady({ needsClockIn: this.needsClockIn, force: true, mode });
       return;
     }
   },
@@ -6846,9 +7177,16 @@ const DIMAD_WELCOME = {
     this.needsClockIn = this.needsDailyClockIn();
     this.active = true;
     this.ready = true;
+    const mode = this.isOnboarding() ? 'onboarding' : 'daily';
+    if (mode === 'onboarding') this.onboardingMode = true;
     document.body.classList.add('welcome-locked', 'welcome-cinematic', 'is-briefing-ready');
     const root = this.ensureGateMount();
-    window.__DIMAD_WELCOME_BOOT = { phase: 'briefing', needsClockIn: this.needsClockIn, force: true };
+    window.__DIMAD_WELCOME_BOOT = {
+      phase: 'loading',
+      needsClockIn: this.needsClockIn,
+      force: true,
+      mode
+    };
     const run = () => {
       if (typeof window.__DIMAD_MOUNT_DAILY_WELCOME === 'function') {
         window.__DIMAD_MOUNT_DAILY_WELCOME(root);
@@ -6856,9 +7194,8 @@ const DIMAD_WELCOME = {
       }
       const kick = () => {
         const bridge = this._bridge();
-        if (bridge && typeof bridge.reopen === 'function') bridge.reopen();
-        else if (bridge && typeof bridge.showReady === 'function') {
-          bridge.showReady({ needsClockIn: this.needsClockIn, force: true });
+        if (bridge && typeof bridge.showReady === 'function') {
+          bridge.showReady({ needsClockIn: this.needsClockIn, force: true, mode });
         } else {
           requestAnimationFrame(kick);
         }
@@ -6894,6 +7231,8 @@ const DIMAD_WELCOME = {
   },
 
   finish() {
+    // First-run onboarding must complete the tour before the workspace unlocks.
+    if (this.isOnboarding() && !this._onboardingDone) return;
     this.active = false;
     this.ready = false;
     this.markBriefingSeen();
@@ -7735,36 +8074,94 @@ function syncDimadFbTokenCookie(token) {
   } catch (err) { /* ignore */ }
 }
 
-function resolveDimadIdToken() {
-  const auth = window.DIMAD_FIREBASE?.auth;
-  if (!auth) return Promise.resolve('');
-  const ready = typeof auth.authStateReady === 'function' ? auth.authStateReady() : Promise.resolve();
-  return ready.then(() => {
-    const user = auth.currentUser;
-    if (!user) {
-      return new Promise((resolve) => {
-        if (!auth.onAuthStateChanged) {
-          resolve('');
+function readCachedDimadIdToken() {
+  try {
+    const mem = String(window.__DIMAD_ID_TOKEN || '').trim();
+    if (mem) return mem;
+  } catch (err) { /* ignore */ }
+  try {
+    const stored = String(localStorage.getItem('dimad_fb_token') || '').trim();
+    if (stored) return stored;
+  } catch (err) { /* ignore */ }
+  try {
+    const match = String(document.cookie || '').match(/(?:^|;\s*)dimad_fb_token=([^;]+)/);
+    if (match && match[1]) return decodeURIComponent(match[1]);
+  } catch (err) { /* ignore */ }
+  return '';
+}
+
+function resolveDimadIdToken(forceRefresh = false) {
+  const waitForAuth = () => {
+    const auth = window.DIMAD_FIREBASE?.auth;
+    if (auth) return Promise.resolve(auth);
+    return new Promise((resolve) => {
+      let tries = 0;
+      const tick = () => {
+        const next = window.DIMAD_FIREBASE?.auth;
+        if (next) {
+          resolve(next);
           return;
         }
-        const timer = setTimeout(() => {
-          unsub?.();
-          resolve('');
-        }, 4000);
-        const unsub = auth.onAuthStateChanged((next) => {
+        tries += 1;
+        if (tries > 50) {
+          resolve(null);
+          return;
+        }
+        setTimeout(tick, 100);
+      };
+      tick();
+    });
+  };
+
+  const fromUser = (user) => {
+    if (!user) return Promise.resolve('');
+    return user
+      .getIdToken(Boolean(forceRefresh))
+      .then((token) => {
+        const value = token || '';
+        if (value) {
+          try { window.__DIMAD_ID_TOKEN = value; } catch (err) { /* ignore */ }
+          if (typeof syncDimadFbTokenCookie === 'function') syncDimadFbTokenCookie(value);
+        }
+        return value;
+      })
+      .catch(() => '');
+  };
+
+  return waitForAuth().then((auth) => {
+    if (!auth) return readCachedDimadIdToken();
+    const ready = typeof auth.authStateReady === 'function' ? auth.authStateReady() : Promise.resolve();
+    return ready.then(() => {
+      const user = auth.currentUser;
+      if (user) return fromUser(user);
+      return new Promise((resolve) => {
+        if (!auth.onAuthStateChanged) {
+          resolve(readCachedDimadIdToken());
+          return;
+        }
+        let settled = false;
+        const finish = (token) => {
+          if (settled) return;
+          settled = true;
           clearTimeout(timer);
           unsub?.();
+          resolve(token || readCachedDimadIdToken());
+        };
+        const timer = setTimeout(() => finish(''), 8000);
+        const unsub = auth.onAuthStateChanged((next) => {
           if (!next) {
-            resolve('');
+            finish('');
             return;
           }
-          next.getIdToken().then((token) => resolve(token || '')).catch(() => resolve(''));
+          fromUser(next).then((token) => finish(token));
         });
       });
-    }
-    return user.getIdToken().then((token) => token || '').catch(() => '');
-  }).catch(() => '');
+    });
+  }).catch(() => readCachedDimadIdToken());
 }
+
+window.resolveDimadIdToken = resolveDimadIdToken;
+window.readCachedDimadIdToken = readCachedDimadIdToken;
 
 window.addEventListener('message', (event) => {
   if (event.origin !== window.location.origin || !event.data || typeof event.data !== 'object') return;
@@ -16869,6 +17266,34 @@ const CONCIERGE = {
     return this.isAgentAssigned(ticket) ? String(ticket.assignedAgent) : 'Unassigned';
   },
 
+  ticketCreatedMs(ticket) {
+    const text = String(ticket?.createdAt || '').trim();
+    if (!text) return 0;
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(text) ? new Date(`${text}T12:00:00`) : new Date(text);
+    const ms = parsed.getTime();
+    return Number.isNaN(ms) ? 0 : ms;
+  },
+
+  formatTicketCreated(ticket) {
+    const text = String(ticket?.createdAt || '').trim();
+    if (!text) return 'Created time unavailable';
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(text);
+    const parsed = dateOnly ? new Date(`${text}T12:00:00`) : new Date(text);
+    if (Number.isNaN(parsed.getTime())) return `Created ${text}`;
+    const date = parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    if (dateOnly) return `Created ${date}`;
+    const time = parsed.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    return `Created ${date}, ${time}`;
+  },
+
+  sortTicketQueue(rows) {
+    return rows.slice().sort((a, b) => {
+      const byAssign = Number(this.isAgentAssigned(a)) - Number(this.isAgentAssigned(b));
+      if (byAssign) return byAssign;
+      return this.ticketCreatedMs(b) - this.ticketCreatedMs(a);
+    });
+  },
+
   loadTickets() {
     try {
       const rows = JSON.parse(localStorage.getItem(this.ticketsKey) || 'null');
@@ -17069,10 +17494,48 @@ const CONCIERGE = {
     }) || null;
   },
 
+  blankLeg() {
+    return { origin: '', originIata: '', originFlexible: false, destination: '', destinationIata: '', destinationFlexible: false, date: '' };
+  },
+
+  airportBag(field) {
+    const match = /^leg-(\d+)-(origin|destination)$/.exec(String(field || ''));
+    if (!match) {
+      const iataKey = this.airportIataKey(field);
+      const flexKey = this.flexibleKey(field);
+      return {
+        text: () => this.wizardData[field] || '',
+        iata: () => this.wizardData[iataKey] || '',
+        flex: () => Boolean(this.wizardData[flexKey]),
+        setText: (value) => { this.wizardData[field] = value; },
+        setIata: (value) => { this.wizardData[iataKey] = value; },
+        setFlex: (value) => { this.wizardData[flexKey] = value; }
+      };
+    }
+    const index = Number(match[1]);
+    const side = match[2];
+    const textKey = side;
+    const iataKey = side === 'destination' ? 'destinationIata' : 'originIata';
+    const flexKey = side === 'destination' ? 'destinationFlexible' : 'originFlexible';
+    const row = () => {
+      if (!Array.isArray(this.wizardData.legs)) this.wizardData.legs = [];
+      while (this.wizardData.legs.length <= index) this.wizardData.legs.push(this.blankLeg());
+      return this.wizardData.legs[index];
+    };
+    return {
+      text: () => row()[textKey] || '',
+      iata: () => row()[iataKey] || '',
+      flex: () => Boolean(row()[flexKey]),
+      setText: (value) => { row()[textKey] = value; },
+      setIata: (value) => { row()[iataKey] = value; },
+      setFlex: (value) => { row()[flexKey] = value; }
+    };
+  },
+
   airportFieldHtml(field, label, placeholder) {
-    const iataKey = this.airportIataKey(field);
-    const iata = this.wizardData[iataKey] || '';
-    const display = this.wizardData[field] || '';
+    const bag = this.airportBag(field);
+    const iata = bag.iata();
+    const display = bag.text();
     return `<div class="relative">
       <label class="cg-label" for="cg-${field}-search">${label}</label>
       <input type="hidden" id="cg-${field}-iata" name="${field}Iata" value="${this.escape(iata)}" data-airport-iata="${field}">
@@ -17091,17 +17554,16 @@ const CONCIERGE = {
         if (search && document.activeElement === search) this.filterAirport(field, search.value);
       });
     }
-    const iataKey = this.airportIataKey(field);
-    const flexKey = this.flexibleKey(field);
+    const bag = this.airportBag(field);
     const trimmed = String(query || '').trim();
-    const selected = String(this.wizardData[field] || '').trim();
-    this.wizardData[field] = query;
+    const selected = String(bag.text() || '').trim();
+    bag.setText(query);
     if (trimmed !== selected) {
-      this.wizardData[iataKey] = '';
-      this.wizardData[flexKey] = false;
+      bag.setIata('');
+      bag.setFlex(false);
       if (hidden) hidden.value = '';
     }
-    if (trimmed === selected && (this.wizardData[iataKey] || this.wizardData[flexKey])) {
+    if (trimmed === selected && (bag.iata() || bag.flex())) {
       list.classList.add('hidden');
       list.innerHTML = '';
       return;
@@ -17123,10 +17585,10 @@ const CONCIERGE = {
     const airport = this.airports.find((row) => row.iata === iata);
     if (!airport) return;
     const label = this.airportLabel(airport);
-    const iataKey = this.airportIataKey(field);
-    this.wizardData[field] = label;
-    this.wizardData[iataKey] = airport.iata;
-    this.wizardData[this.flexibleKey(field)] = false;
+    const bag = this.airportBag(field);
+    bag.setText(label);
+    bag.setIata(airport.iata);
+    bag.setFlex(false);
     const search = document.getElementById(`cg-${field}-search`);
     const hidden = document.getElementById(`cg-${field}-iata`);
     const list = document.getElementById(`cg-${field}-list`);
@@ -17145,10 +17607,10 @@ const CONCIERGE = {
     const query = String(search?.value || '').trim();
     if (query.length < 2) return;
     const label = this.flexibleLabel(query);
-    const iataKey = this.airportIataKey(field);
-    this.wizardData[field] = label;
-    this.wizardData[iataKey] = '';
-    this.wizardData[this.flexibleKey(field)] = true;
+    const bag = this.airportBag(field);
+    bag.setText(label);
+    bag.setIata('');
+    bag.setFlex(true);
     if (search) search.value = label;
     if (hidden) hidden.value = '';
     if (list) {
@@ -17161,10 +17623,10 @@ const CONCIERGE = {
     const search = document.getElementById(`cg-${field}-search`);
     const hidden = document.getElementById(`cg-${field}-iata`);
     const list = document.getElementById(`cg-${field}-list`);
-    const iataKey = this.airportIataKey(field);
-    const matched = this.findAirportMatch(search?.value || '') || this.airports.find((row) => row.iata === (hidden?.value || this.wizardData[iataKey]));
+    const bag = this.airportBag(field);
+    const matched = this.findAirportMatch(search?.value || '') || this.airports.find((row) => row.iata === (hidden?.value || bag.iata()));
     const typed = String(search?.value || '').trim();
-    if (this.wizardData[this.flexibleKey(field)] && typed === String(this.wizardData[field] || '').trim()) {
+    if (bag.flex() && typed === String(bag.text() || '').trim()) {
       if (list) {
         list.classList.add('hidden');
         list.innerHTML = '';
@@ -17177,9 +17639,9 @@ const CONCIERGE = {
     }
     if (search) search.value = '';
     if (hidden) hidden.value = '';
-    this.wizardData[field] = '';
-    this.wizardData[iataKey] = '';
-    this.wizardData[this.flexibleKey(field)] = false;
+    bag.setText('');
+    bag.setIata('');
+    bag.setFlex(false);
     if (list) {
       list.classList.add('hidden');
       list.innerHTML = '';
@@ -17629,6 +18091,8 @@ const CONCIERGE = {
       destination: '',
       destinationIata: '',
       destinationFlexible: false,
+      routeType: 'round',
+      legs: [],
       startDate: '',
       endDate: '',
       dateFlex: '',
@@ -17718,12 +18182,24 @@ const CONCIERGE = {
         alert('Confirm the passport is valid for at least 6 months after the trip.');
         return;
       }
-      if (!(w.originIata || w.originFlexible) || !(w.destinationIata || w.destinationFlexible)) {
+      if (w.routeType === 'multi') {
+        const legs = Array.isArray(w.legs) ? w.legs : [];
+        const incomplete = legs.length < 2 || legs.some((leg) => !(leg.originIata || leg.originFlexible) || !(leg.destinationIata || leg.destinationFlexible) || !leg.date);
+        if (incomplete) {
+          alert('Add a from, to, and date for each city.');
+          return;
+        }
+      } else if (!(w.originIata || w.originFlexible) || !(w.destinationIata || w.destinationFlexible)) {
         alert('Choose an origin and destination airport.');
         return;
       }
+      this.syncRouteFields();
       if (!w.startDate) {
-        alert('Add a start date. The end date can wait if this is one way.');
+        alert('Add a departure date.');
+        return;
+      }
+      if ((w.routeType || 'round') === 'round' && !w.endDate) {
+        alert('Add a return date, or choose one-way.');
         return;
       }
     }
@@ -17745,14 +18221,101 @@ const CONCIERGE = {
     this.render();
   },
 
-  setServiceMode(mode) {
-    const next = mode === 'booking' ? 'booking' : 'concierge';
-    this.wizardData.serviceMode = next;
-    this.wizardData.tripType = next === 'booking' ? 'Booking' : 'Concierge';
-    if (next === 'booking') {
-      if (this.wizardData.gates.flights == null) this.wizardData.gates.flights = true;
-      if (this.wizardData.gates.stay == null) this.wizardData.gates.stay = true;
+  setRoute(type) {
+    const next = type === 'oneway' || type === 'multi' ? type : 'round';
+    const w = this.wizardData;
+    if (w.routeType === 'multi' && next !== 'multi' && w.legs?.[0]) {
+      const leg = w.legs[0];
+      w.origin = leg.origin || '';
+      w.originIata = leg.originIata || '';
+      w.originFlexible = Boolean(leg.originFlexible);
+      w.destination = leg.destination || '';
+      w.destinationIata = leg.destinationIata || '';
+      w.destinationFlexible = Boolean(leg.destinationFlexible);
+      w.startDate = leg.date || '';
+      w.endDate = w.legs[1]?.date || '';
     }
+    w.routeType = next;
+    if (next === 'oneway') w.endDate = '';
+    if (next === 'multi' && (!Array.isArray(w.legs) || w.legs.length < 2)) {
+      const first = {
+        origin: w.origin || '',
+        originIata: w.originIata || '',
+        originFlexible: Boolean(w.originFlexible),
+        destination: w.destination || '',
+        destinationIata: w.destinationIata || '',
+        destinationFlexible: Boolean(w.destinationFlexible),
+        date: w.startDate || ''
+      };
+      const second = this.blankLeg();
+      second.origin = first.destination;
+      second.originIata = first.destinationIata;
+      second.originFlexible = first.destinationFlexible;
+      second.date = w.endDate || '';
+      w.legs = [first, second];
+    }
+    this.render();
+  },
+
+  setLegDate(index, value) {
+    const leg = this.wizardData.legs?.[index];
+    if (leg) leg.date = value;
+  },
+
+  addLeg() {
+    const legs = Array.isArray(this.wizardData.legs) ? this.wizardData.legs : [];
+    if (legs.length >= 6) return;
+    const last = legs[legs.length - 1];
+    const next = this.blankLeg();
+    if (last) {
+      next.origin = last.destination || '';
+      next.originIata = last.destinationIata || '';
+      next.originFlexible = Boolean(last.destinationFlexible);
+    }
+    legs.push(next);
+    this.wizardData.legs = legs;
+    this.render();
+  },
+
+  removeLeg(index) {
+    const legs = this.wizardData.legs || [];
+    if (legs.length <= 2 || index < 2) return;
+    legs.splice(index, 1);
+    this.render();
+  },
+
+  syncRouteFields() {
+    const w = this.wizardData;
+    if (w.routeType === 'oneway') w.endDate = '';
+    if (w.routeType !== 'multi') return;
+    const legs = Array.isArray(w.legs) ? w.legs : [];
+    const first = legs[0] || this.blankLeg();
+    const last = legs[legs.length - 1] || first;
+    w.origin = first.origin || '';
+    w.originIata = first.originIata || '';
+    w.originFlexible = Boolean(first.originFlexible);
+    w.destination = last.destination || '';
+    w.destinationIata = last.destinationIata || '';
+    w.destinationFlexible = Boolean(last.destinationFlexible);
+    w.startDate = first.date || '';
+    w.endDate = last.date && last.date !== first.date ? last.date : '';
+  },
+
+  routeDates() {
+    const w = this.wizardData;
+    if (w.routeType === 'oneway') return `One-way · ${w.startDate || 'date TBD'}`;
+    if (w.routeType === 'multi') {
+      const legs = (w.legs || []).map((leg) => `${leg.origin || 'From'} → ${leg.destination || 'To'}${leg.date ? ` ${leg.date}` : ''}`);
+      return `Multi-city · ${legs.join(' · ')}`;
+    }
+    return `Round trip · ${w.startDate || 'TBD'} – ${w.endDate || 'TBD'}`;
+  },
+
+  setIntakePath(mode) {
+    const names = { self: 'Self-Service', concierge: 'Concierge', roulette: 'Flight Roulette' };
+    if (!names[mode]) return;
+    this.wizardData.serviceMode = mode;
+    this.wizardData.tripType = names[mode];
     this.render();
   },
 
@@ -17903,7 +18466,7 @@ const CONCIERGE = {
     const who = w.serviceMode === 'booking' ? 'Booking Agent' : 'Concierge';
     const dimLine = w.useDimPoints ? 'Plans to apply DIM points at booking.' : '';
     const ages = this.partyAges();
-    return [w.requestDetails, `${who} request. ${w.travelers || 1} traveler(s)${ages ? `, ages ${ages}` : ''}. Budget ${this.budgetLabel()}.`, dimLine].filter(Boolean).join(' ');
+    return [w.requestDetails, `${who} request. ${this.routeDates()}. ${w.travelers || 1} traveler(s)${ages ? `, ages ${ages}` : ''}. Budget ${this.budgetLabel()}.`, dimLine].filter(Boolean).join(' ');
   },
 
   intakeSnapshot() {
@@ -17912,6 +18475,7 @@ const CONCIERGE = {
     Object.entries(w.gates || {}).forEach(([key, value]) => {
       if (value === true) gates[key] = true;
     });
+    this.syncRouteFields();
     w.budget = this.budgetLabel();
     w.ages = this.partyAges();
     w.contact = this.contactLine();
@@ -17932,6 +18496,16 @@ const CONCIERGE = {
       passportSixMonths: w.passportSixMonths === true,
       travelers: w.travelers || '1',
       ages: w.ages || '',
+      routeType: w.routeType === 'oneway' || w.routeType === 'multi' ? w.routeType : 'round',
+      legs: (w.legs || []).map((leg) => ({
+        origin: leg.origin || '',
+        originIata: leg.originIata || '',
+        originFlexible: leg.originFlexible === true,
+        destination: leg.destination || '',
+        destinationIata: leg.destinationIata || '',
+        destinationFlexible: leg.destinationFlexible === true,
+        date: leg.date || ''
+      })),
       dateFlex: w.dateFlex || '',
       budget: w.budget || '',
       budgetAmount: Number(w.budgetAmount) || 0,
@@ -17961,7 +18535,10 @@ const CONCIERGE = {
     add('Request', intake.serviceMode === 'booking' ? 'Booking Agent' : 'Concierge');
     add('Traveler', [intake.fullName, reach, intake.birthDate ? `born ${intake.birthDate}` : '', intake.nationality].filter(Boolean).join(' · '));
     if (others) add('Other travelers', others);
+    const routeName = intake.routeType === 'multi' ? 'Multi-city' : intake.routeType === 'oneway' ? 'One-way' : intake.routeType === 'round' ? 'Round trip' : '';
+    const legText = Array.isArray(intake.legs) ? intake.legs.map((leg) => [leg.origin, leg.destination, leg.date].filter(Boolean).join(' → ')).filter(Boolean).join(' · ') : '';
     add('Party', [`${intake.travelers || '1'}`, intake.ages ? `ages ${intake.ages}` : '', intake.passportSixMonths ? 'passport 6 months' : ''].filter(Boolean).join(' · '));
+    if (routeName) add('Route', legText ? `${routeName} · ${legText}` : routeName);
     add('Budget', `${intake.budget || ''}${intake.redeemCredits ? ' · using travel credits' : ''}${intake.dateFlex ? ` · ${intake.dateFlex}` : ''}`);
     if (intake.useDimPoints) add('DIM points', 'Apply at the booking stage');
     if (gates.flights) add('Flights', [optional.cabin, optional.layover, optional.seatNotes, optional.loyalty].filter(Boolean).join(' · '));
@@ -18035,7 +18612,7 @@ const CONCIERGE = {
       originIata: w.originIata || '',
       destination: w.destination,
       destinationIata: w.destinationIata || '',
-      dates: `${w.startDate || 'TBD'} - ${w.endDate || 'TBD'}`,
+      dates: this.routeDates(),
       startDate: w.startDate || '',
       endDate: w.endDate || '',
       type: w.tripType,
@@ -18049,7 +18626,7 @@ const CONCIERGE = {
       assignedAgent: 'Unassigned',
       costDIM: fee,
       tier: w.speedTier === 'standard' ? 'Standard (72h)' : w.speedTier === 'express' ? 'Express 2-Day' : '24h Emergency',
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: new Date().toISOString(),
       quoteAmountUSD: 0,
       quoteApproved: false,
       quoteLines: [],
@@ -18074,8 +18651,20 @@ const CONCIERGE = {
       alert('Say whether you plan to use DIM points for this booking.');
       return;
     }
-    if (!(w.originIata || w.originFlexible) || !(w.destinationIata || w.destinationFlexible)) {
+    this.syncRouteFields();
+    if (w.routeType === 'multi') {
+      const legs = Array.isArray(w.legs) ? w.legs : [];
+      const incomplete = legs.length < 2 || legs.some((leg) => !(leg.originIata || leg.originFlexible) || !(leg.destinationIata || leg.destinationFlexible) || !leg.date);
+      if (incomplete) {
+        alert('Add a from, to, and date for each city.');
+        return;
+      }
+    } else if (!(w.originIata || w.originFlexible) || !(w.destinationIata || w.destinationFlexible)) {
       alert('Choose an origin and destination airport.');
+      return;
+    }
+    if ((w.routeType || 'round') === 'round' && !w.endDate) {
+      alert('Add a return date, or choose one-way.');
       return;
     }
     const profile = this.loadProfile();
@@ -18088,7 +18677,7 @@ const CONCIERGE = {
       destinationIata: w.destinationIata,
       startDate: w.startDate,
       endDate: w.endDate,
-      dates: `${w.startDate || 'TBD'} - ${w.endDate || 'TBD'}`,
+      dates: this.routeDates(),
       tripType: w.tripType,
       travelers: w.travelers,
       budget: w.budget,
@@ -18385,211 +18974,74 @@ const CONCIERGE = {
   },
 
   renderIntakeStep() {
-    const w = this.wizardData;
-    const opt = w.optional || {};
-    const gates = w.gates || {};
-    const profile = this.loadProfile();
-    const picked = (key, multi) => multi ? String(opt[key] || '').split('|').filter(Boolean) : [opt[key]].filter(Boolean);
-    const chips = (key, options, multi) => `<div class="cg-chips">${options.map((label) => `<button type="button" onclick="CONCIERGE.toggleChip('${key}','${label}',${multi ? 'true' : 'false'})" class="cg-chip ${picked(key, multi).includes(label) ? 'is-on' : ''}">${this.escape(label)}</button>`).join('')}</div>`;
-    const yesNo = (id) => `<div class="cg-actions">
-      <button type="button" onclick="CONCIERGE.setGate('${id}', true)" class="${gates[id] === true ? 'cg-btn' : 'cg-btn-ghost'} cg-mini">Yes</button>
-      <button type="button" onclick="CONCIERGE.setGate('${id}', false)" class="${gates[id] === false ? 'cg-btn' : 'cg-btn-ghost'} cg-mini">No</button>
-    </div>`;
-    const gate = (id, question, fields) => `<div class="cg-well cg-gate">
-      <div class="cg-gate-head"><p class="cg-sub" style="color:var(--text-primary);font-weight:600">${question}</p>${yesNo(id)}</div>
-      ${gates[id] === true ? fields : ''}
-    </div>`;
-    const help = w.helpOpen ? `<div class="cg-help-pop">
-      <p class="cg-sub"><strong>Booking Agent.</strong> The destination is already decided. We execute: redeem travel rewards or credits, book the flight and the place to stay, or run a business trip. There is no day-by-day plan.</p>
-      <p class="cg-sub" style="margin-top:8px"><strong>Concierge.</strong> You want a full itinerary. We plan it with you: a custom day-by-day route, a celebration, several cities, or a relocation.</p>
-      <p class="cg-sub" style="margin-top:8px">Same DIM price either way. Both can redeem DIM points when the booking is ready.</p>
-    </div>` : '';
-    const flights = `<div class="cg-stack" style="gap:10px">
-      <div><label class="cg-label">Cabin</label>${chips('cabin', ['Economy', 'Premium Economy', 'Business', 'First', 'Mixed'], false)}</div>
-      <div><label class="cg-label">Layovers</label>${chips('layover', ['Nonstop', '1 stop max', 'Flexible'], false)}</div>
-      <div><label class="cg-label">Seat and bags</label>${chips('seatNotes', ['Window', 'Aisle', 'Carry-on only', 'Checked bag'], true)}</div>
-      <div><label class="cg-label">Loyalty numbers</label><input class="cg-input" value="${this.escape(opt.loyalty || '')}" oninput="CONCIERGE.setOptional('loyalty', this.value)" placeholder="Program and number"></div>
-    </div>`;
-    const ground = `<div class="cg-stack" style="gap:10px">
-      <div><label class="cg-label">Service</label>${chips('groundType', ['Airport transfer', 'Train or rail', 'Rental car', 'Local driver'], false)}</div>
-      ${opt.groundType === 'Rental car' ? `<div class="cg-field-grid"><div><label class="cg-label">Car</label>${chips('carShift', ['Automatic', 'Manual'], false)}</div><div><label class="cg-label">Size</label><input class="cg-input" value="${this.escape(opt.carSize || '')}" oninput="CONCIERGE.setOptional('carSize', this.value)" placeholder="Compact, SUV"></div></div><div><label class="cg-label">Pickup and drop-off</label><input class="cg-input" value="${this.escape(opt.carDetails || '')}" oninput="CONCIERGE.setOptional('carDetails', this.value)" placeholder="Airport, hotel, or neighborhood"></div>` : ''}
-    </div>`;
-    const stay = `<div class="cg-stack" style="gap:10px">
-      <div><label class="cg-label">Property</label>${chips('propertyType', ['Hotel', 'Apartment', 'Airbnb', 'Villa', 'Hostel'], false)}</div>
-      <div><label class="cg-label">Neighborhood</label>${chips('neighborhood', ['Central', 'Quiet', 'Beach', 'Transit'], false)}</div>
-      <div><label class="cg-label">Amenities</label>${chips('amenities', ['Fast Wi-Fi and desk', 'Kitchen', 'Gym', 'Pool'], true)}</div>
-      <div><label class="cg-label">Dealbreakers</label><input class="cg-input" value="${this.escape(opt.dealbreakers || '')}" oninput="CONCIERGE.setOptional('dealbreakers', this.value)" placeholder="High floor, king bed, away from the elevator"></div>
-    </div>`;
-    const dining = `<div class="cg-stack" style="gap:10px">
-      <div><label class="cg-label">Help</label>${chips('diningMode', ['Book reservations', 'Curated list'], false)}</div>
-      <div><label class="cg-label">Cuisine</label><input class="cg-input" value="${this.escape(opt.cuisine || '')}" oninput="CONCIERGE.setOptional('cuisine', this.value)" placeholder="Seafood, local, quiet rooms"></div>
-      <div><label class="cg-label">Diet or allergies</label><input class="cg-input" value="${this.escape(opt.dietary || '')}" oninput="CONCIERGE.setOptional('dietary', this.value)" placeholder="Optional"></div>
-    </div>`;
-    const activities = `<div class="cg-stack" style="gap:10px">
-      <div><label class="cg-label">Pacing</label>${chips('pacing', ['Slow', 'Balanced', 'Fast'], false)}</div>
-      <div><label class="cg-label">Interests</label>${chips('activityTags', ['Culture', 'Outdoors', 'Nightlife', 'Coworking'], true)}</div>
-      <div><label class="cg-label">One to three highlights</label><textarea class="cg-textarea cg-textarea-sm" oninput="CONCIERGE.setOptional('highlights', this.value)" placeholder="Optional">${this.escape(opt.highlights || '')}</textarea></div>
-    </div>`;
-    const relocation = `<div class="cg-stack" style="gap:10px">
-      <div class="cg-field-grid">
-        <div><label class="cg-label">Minimum internet</label><input class="cg-input" value="${this.escape(opt.internet || '')}" oninput="CONCIERGE.setOptional('internet', this.value)" placeholder="100 Mbps"></div>
-        <div><label class="cg-label">Workspace</label><input class="cg-input" value="${this.escape(opt.workspace || '')}" oninput="CONCIERGE.setOptional('workspace', this.value)" placeholder="Desk, coworking, calls"></div>
-      </div>
-      <div class="cg-chips">
-        <button type="button" onclick="CONCIERGE.toggleFlag('visa')" class="cg-chip ${opt.visa ? 'is-on' : ''}">Visa help</button>
-        <button type="button" onclick="CONCIERGE.toggleFlag('invoice')" class="cg-chip ${opt.invoice ? 'is-on' : ''}">Business invoice</button>
-        <button type="button" onclick="CONCIERGE.toggleFlag('insurance')" class="cg-chip ${opt.insurance ? 'is-on' : ''}">Insurance quote</button>
-      </div>
-    </div>`;
-    const rest = w.serviceMode ? `<div id="cg-intake-rest" class="cg-stack">
-      <div class="cg-note cg-note-ok">Prefilled from ${this.escape(profile.fullName || 'your profile')}${profile.ktnGlobalEntry ? ` · KTN ${this.escape(profile.ktnGlobalEntry)}` : ''}. Edit anything for this trip only.</div>
-      <div class="cg-field-grid">
-        <div><label class="cg-label">Full name</label><input class="cg-input" value="${this.escape(w.fullName || '')}" oninput="CONCIERGE.setCore('fullName', this.value)"></div>
-        <div><label class="cg-label">Birth date</label><input type="date" class="cg-input" value="${this.escape(w.birthDate || '')}" oninput="CONCIERGE.setCore('birthDate', this.value)"></div>
-        <div><label class="cg-label">Email</label><input type="email" autocomplete="email" class="cg-input" value="${this.escape(w.email || '')}" oninput="CONCIERGE.setCore('email', this.value)"></div>
-        <div><label class="cg-label">Passport nationality</label><input class="cg-input" value="${this.escape(w.nationality || '')}" oninput="CONCIERGE.setCore('nationality', this.value)" placeholder="United States"></div>
-      </div>
-      <div>
-        <label class="cg-label">Phone</label>
-        <div class="cg-phone">
-          <select class="cg-input" aria-label="Area code" onchange="CONCIERGE.setCore('dialCode', this.value)">${this.dialCodes.map((row) => `<option value="${row.id}" ${w.dialCode === row.id ? 'selected' : ''}>${this.escape(row.name)} ${row.code}</option>`).join('')}</select>
-          <span class="cg-phone-sep" aria-hidden="true"></span>
-          <input class="cg-input" type="tel" inputmode="tel" autocomplete="tel" value="${this.escape(w.phone || '')}" oninput="CONCIERGE.setCore('phone', this.value)" placeholder="Phone number" aria-label="Phone number">
-        </div>
-      </div>
-      <div class="cg-field-grid">
-        <div><label class="cg-label">Travelers</label><input id="cg-traveler-count" class="cg-input" type="number" min="1" max="8" step="1" value="${this.escape(w.travelers || '1')}" onchange="CONCIERGE.setTravelerCount(this.value)"></div>
-      </div>
-      ${(w.companions || []).length ? `<div class="cg-stack" style="gap:10px"><p class="cg-sub">Other travelers need a full name, birth date, and passport nationality.</p>${(w.companions || []).map((person, index) => `<div class="cg-well cg-gate"><div class="cg-kicker">Traveler ${index + 2}</div><div class="cg-field-grid"><div><label class="cg-label">Full name</label><input class="cg-input" value="${this.escape(person.fullName || '')}" oninput="CONCIERGE.setCompanion(${index}, 'fullName', this.value)"></div><div><label class="cg-label">Birth date</label><input type="date" class="cg-input" value="${this.escape(person.birthDate || '')}" oninput="CONCIERGE.setCompanion(${index}, 'birthDate', this.value)"></div><div><label class="cg-label">Passport nationality</label><input class="cg-input" value="${this.escape(person.nationality || '')}" oninput="CONCIERGE.setCompanion(${index}, 'nationality', this.value)" placeholder="United States"></div></div></div>`).join('')}</div>` : ''}
-      <button type="button" onclick="CONCIERGE.toggleFlag('passportSixMonths')" class="cg-chip ${w.passportSixMonths ? 'is-on' : ''}" style="align-self:flex-start">Passport is valid for at least 6 months after the trip</button>
-      <div class="cg-field-grid">
-        ${this.airportFieldHtml('origin', 'Origin', 'Search city or airport')}
-        ${this.airportFieldHtml('destination', 'Destination', 'Search city or airport')}
-        <div><label class="cg-label">Start</label><input type="date" value="${this.escape(w.startDate || '')}" oninput="CONCIERGE.setCore('startDate', this.value)" class="cg-input"></div>
-        <div><label class="cg-label">End</label><input type="date" value="${this.escape(w.endDate || '')}" oninput="CONCIERGE.setCore('endDate', this.value)" class="cg-input"></div>
-      </div>
-      <div>
-        <label class="cg-label">Budget</label>
-        <div class="cg-range">
-          <div id="cg-budget-read" class="cg-range-read">${this.escape(this.budgetLabel())}</div>
-          <input id="cg-budget" type="range" min="0" max="${this.budgetCap}" step="250" value="${Number(w.budgetAmount) || 0}" oninput="CONCIERGE.setBudget(this.value)" aria-label="Budget">
-          <div class="cg-range-scale"><span>$0</span><span>$25,000</span><span>$50,000+</span></div>
-        </div>
-      </div>
-      <div class="cg-field-grid">
-        <div><label class="cg-label">Date flexibility</label><input class="cg-input" value="${this.escape(w.dateFlex || '')}" oninput="CONCIERGE.setCore('dateFlex', this.value)" placeholder="Fixed, or plus or minus 2 days"></div>
-        <div style="display:flex;align-items:flex-end"><button type="button" onclick="CONCIERGE.toggleFlag('redeemCredits')" class="cg-chip ${w.redeemCredits ? 'is-on' : ''}">Use travel rewards or credits</button></div>
-      </div>
-      <p class="cg-sub">${w.serviceMode === 'booking' ? 'Flights and stays are open so a simple booking stays fast. Open anything else only if you need it.' : 'A concierge builds a full itinerary from what you share. Leave a section on No unless it matters. Every field inside Yes is optional.'}</p>
-      <div class="cg-stack" style="gap:10px">
-        ${gate('flights', 'Do you have specific flight or cabin preferences?', flights)}
-        ${gate('ground', 'Do you need ground transfers, trains, or a rental car?', ground)}
-        ${gate('stay', 'Do you want us to book or narrow down places to stay?', stay)}
-        ${gate('dining', 'Do you want dining picks or restaurant reservations?', dining)}
-        ${gate('activities', 'Do you want activity ideas, tours, or pacing guidance?', activities)}
-        ${gate('relocation', 'Is this a long stay, relocation, work trip, or insurance quote?', relocation)}
-      </div>
-      <div><label class="cg-label">Anything else</label><textarea class="cg-textarea cg-textarea-sm" oninput="CONCIERGE.setCore('requestDetails', this.value)" placeholder="Optional">${this.escape(w.requestDetails || '')}</textarea></div>
-      <button type="button" onclick="CONCIERGE.setWizardStep(2)" class="cg-btn w-full">Continue to consultation</button>
-    </div>` : '';
+    const selected = this.wizardData.serviceMode;
+    const block = (label, text) => `<div class="cg-offer-block"><div class="cg-meta">${label}</div><p>${text}</p></div>`;
+    const list = (label, items) => `<div class="cg-offer-block"><div class="cg-meta">${label}</div><ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul></div>`;
+    const card = (id, title, badge, lead, details) => `<button type="button" onclick="CONCIERGE.setIntakePath('${id}')" class="cg-choice cg-offer ${selected === id ? 'is-on' : ''}" aria-pressed="${selected === id ? 'true' : 'false'}">
+      <div class="cg-offer-title">${title}${badge ? `<span class="cg-offer-badge">${badge}</span>` : ''}</div>
+      <p class="cg-offer-lead">${lead}</p>
+      ${details}
+    </button>`;
+    const self = card(
+      'self',
+      'Self-Service',
+      '',
+      'Book flights, stays, and travel add-ons on your own with instant confirmation and standard $DIM rewards.',
+      [
+        block('Best for', 'Solo travelers and nomads who know exact dates, want instant self-checkout, or prefer booking straightforward point-to-point trips without waiting on an advisor.'),
+        block('Minimum eligibility', 'Open to all members. No minimum trip bundle required.'),
+        block('Hotel perks and loyalty points', 'Standard third-party stay rates. Most third-party hotel bookings do not earn hotel chain loyalty points or elite nights. Airline frequent flyer numbers can still be added on eligible flights.'),
+        block('Fees and processing', '$0 Dimad concierge fee. Standard Stripe card processing (typically 2.9% + $0.30 for domestic cards, plus applicable international card or currency conversion fees) applies to card payments charged through Dimad, along with any supplier or flight order fees passed through at checkout.')
+      ].join('')
+    );
+    const concierge = card(
+      'concierge',
+      'Concierge',
+      'Best Value',
+      'Work one-on-one with a human travel advisor to plan custom trips and stretch your $DIM points further, with $0 additional cost to use the concierge service.',
+      [
+        block('Best for', 'Multi-stop trips, brand-loyal hotel stays, or members who want to maximize $DIM point value and get hands-on human planning.'),
+        block('Minimum eligibility', 'Must include at least one accommodation stay, or a multi-part trip that includes lodging. Not available for standalone flight-only requests.'),
+        list('What\u2019s included', [
+          'A 30-minute consultation call to map out your trip preferences, budget, and timing.',
+          'Ongoing travel support before and during your trip.',
+          'Hotel perks and loyalty points: preferred hotel perks on participating properties, such as complimentary breakfast, room upgrades when available, or property credits, plus eligibility to earn full hotel chain points and elite nights where the property and rate support them.',
+          'Boosted $DIM value: your $DIM points go further on eligible Concierge bookings with promo point stretch and bonus earning.'
+        ]),
+        block('Fees and processing', 'Concierge fees are covered with subscription.')
+      ].join('')
+    );
+    const roulette = card(
+      'roulette',
+      'Flight Roulette',
+      '',
+      'Let our preferred travel agents plan and book a surprise trip to a domestic or visa-free international destination tailored to your preferences.',
+      [
+        block('Best for', 'Adventurous travelers who love spontaneity, hate decision fatigue, and want a curated surprise getaway without picking the destination themselves.'),
+        block('Minimum eligibility', 'Requires a flight and accommodation bundle. Both the flight and the stay are included in the surprise trip.'),
+        list('What\u2019s included', [
+          'Domestic or visa-free international options matched to your travel dates, budget, and passport eligibility.',
+          'No-go destination list: add places you never want to visit, or have already been, so they are excluded.',
+          '10-day pre-trip briefing: a suggested packing list, weather advisory, and airport arrival instructions 10 days before departure.',
+          '24-hour mystery reveal: a digital or mailed envelope 24 hours before your flight with your trip details. Open it when it arrives, or wait until you reach the airport.'
+        ]),
+        block('Fees and processing', 'Concierge fees are covered with subscription.')
+      ].join('')
+    );
     return `<div class="cg-stack">
       <div>
-        <h3 class="cg-h">Trip intake</h3>
-        <p class="cg-sub">${w.serviceMode ? 'Switch the choice above if this is the wrong kind of help. The rest of the form stays filled in.' : 'Choose one first. The rest of the form opens after you pick. Same price either way.'}</p>
+        <h3 class="cg-h">Choose Your Booking Path</h3>
       </div>
-      <div>
-        <div class="cg-gate-head" style="margin-bottom:8px">
-          <label class="cg-label" style="margin:0">Are you looking for a Booking Agent or a Concierge?</label>
-          <span class="cg-help"><button type="button" class="cg-icon-btn" onclick="CONCIERGE.toggleIntakeHelp(event)" aria-label="How these differ">?</button>${help}</span>
-        </div>
-        <div class="cg-choice-grid" style="grid-template-columns:1fr 1fr">
-          <button type="button" onclick="CONCIERGE.setServiceMode('booking')" class="cg-choice ${w.serviceMode === 'booking' ? 'is-on' : ''}"><div class="cg-choice-title">Booking Agent</div><p class="cg-sub" style="margin-top:6px">You already know the destination. We book the flight, the stay, rewards, or a business trip. No custom plan.</p></button>
-          <button type="button" onclick="CONCIERGE.setServiceMode('concierge')" class="cg-choice ${w.serviceMode === 'concierge' ? 'is-on' : ''}"><div class="cg-choice-title">Concierge</div><p class="cg-sub" style="margin-top:6px">You want a full itinerary. We plan a celebration, several cities, or a relocation with you.</p></button>
-        </div>
-      </div>
-      ${rest}
+      <div class="cg-offer-grid">${self}${concierge}${roulette}</div>
     </div>`;
   },
 
   renderWizard() {
-    const w = this.wizardData;
-    const step = this.wizardStep;
-    const fee = this.feeForTier(w.speedTier);
-    let body = '';
-    if (step === 1) {
-      body = this.renderIntakeStep();
-    } else if (step === 2) {
-      const slots = this.consultSlots().map((slot) => {
-        const on = w.consultationSlotId === slot.id && !w.skipConsultation;
-        return `<button type="button" onclick="CONCIERGE.setSlot(this.dataset.slot)" data-slot="${this.escape(slot.id)}" class="cg-choice ${on ? 'is-on' : ''}">${this.escape(slot.label)}</button>`;
-      }).join('');
-      body = `<div class="cg-stack">
-        <div>
-          <h3 class="cg-h">Consultation</h3>
-          <p class="cg-sub">Pick a video or phone call so the concierge can finish the details. Submitting puts this time on your Dimad Calendar. When a concierge accepts the trip, the time is confirmed and added to their calendar too.</p>
-        </div>
-        <div class="cg-actions">
-          <button type="button" onclick="CONCIERGE.setConsultMode('video')" class="${w.consultMode === 'video' ? 'cg-btn' : 'cg-btn-ghost'}">Video call</button>
-          <button type="button" onclick="CONCIERGE.setConsultMode('phone')" class="${w.consultMode === 'phone' ? 'cg-btn' : 'cg-btn-ghost'}">Phone call</button>
-        </div>
-        <div class="cg-slot-grid">${slots}</div>
-        <div class="cg-well" style="padding:14px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
-          <div>
-            <h4 class="cg-h" style="font-size:14px">Work from the intake only</h4>
-            <p class="cg-sub">Skip the call and keep the conversation on the trip.</p>
-          </div>
-          <button type="button" onclick="CONCIERGE.skipCall()" class="${w.skipConsultation ? 'cg-btn' : 'cg-btn-ghost'}">${w.skipConsultation ? 'Call skipped' : 'Skip call'}</button>
-        </div>
-        <div class="cg-footer-actions">
-          <button type="button" onclick="CONCIERGE.wizardStep=1;CONCIERGE.render()" class="cg-btn-ghost">Back</button>
-          <button type="button" onclick="CONCIERGE.setWizardStep(3)" class="cg-btn cg-grow">Review and submit</button>
-        </div>
-      </div>`;
-    } else if (step === 3) {
-      const consult = this.consultationPayload();
-      const tier = (id, label, extra) => `<button type="button" onclick="CONCIERGE.setSpeed('${id}')" class="cg-choice ${w.speedTier === id ? 'is-on' : ''}"><div class="cg-choice-title">${label}</div><div class="cg-gold" style="margin-top:6px;font-size:12px">${extra}</div></button>`;
-      body = `<div class="cg-stack">
-        <div>
-          <h3 class="cg-h">Review</h3>
-          <p class="cg-sub">${this.escape(w.origin)} → ${this.escape(w.destination)}. ${consult.skipped ? 'No call requested.' : `${consult.mode === 'phone' ? 'Phone' : 'Video'} consult ${this.escape(consult.label)}.`}</p>
-        </div>
-        <div class="cg-choice-grid">
-          ${tier('standard', 'Standard', '5,000 DIM')}
-          ${tier('express', 'Express', '35,000 DIM')}
-          ${tier('emergency', '24h', '85,000 DIM')}
-        </div>
-        <div class="cg-note cg-note-gold" style="display:flex;justify-content:space-between;gap:12px"><span>Service fee</span><strong>${fee.toLocaleString()} DIM</strong></div>
-        <div class="cg-well cg-pad cg-stack" style="gap:10px">
-          <div class="cg-kicker">Booking points</div>
-          <p class="cg-sub">Do you plan on using DIM points for this booking? This is separate from the service fee above.</p>
-          <div class="cg-actions">
-            <button type="button" onclick="CONCIERGE.setDimPlan(true)" class="${w.useDimPoints === true ? 'cg-btn' : 'cg-btn-ghost'}">Yes</button>
-            <button type="button" onclick="CONCIERGE.setDimPlan(false)" class="${w.useDimPoints === false ? 'cg-btn' : 'cg-btn-ghost'}">No</button>
-          </div>
-          ${w.useDimPoints === true ? '<div class="cg-note cg-note-ok">You will have the option to apply your DIM points during the booking stage.</div>' : ''}
-        </div>
-        <div class="cg-footer-actions">
-          <button type="button" onclick="CONCIERGE.wizardStep=2;CONCIERGE.render()" class="cg-btn-ghost">Back</button>
-          <button type="button" onclick="CONCIERGE.submitWizard()" class="cg-btn cg-grow">Submit trip</button>
-        </div>
-      </div>`;
-    } else {
-      const consult = this.consultationPayload();
-      body = `<div class="cg-stack" style="text-align:center;padding:12px 0">
-        <div style="width:56px;height:56px;margin:0 auto;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--status-ok-bg);color:var(--status-ok);font-size:22px">✓</div>
-        <div>
-          <h3 class="cg-h">Trip submitted</h3>
-          <p class="cg-sub">${consult.skipped ? 'A concierge will work from your intake.' : 'The consultation is on your Dimad Calendar. It is confirmed when a concierge accepts the trip.'}</p>
-        </div>
-        <div><button type="button" onclick="CONCIERGE.openTrip('${this.escape(this.selectedTicketId)}')" class="cg-btn">Open trip</button></div>
-      </div>`;
-    }
-    return `<div class="cg-narrow cg-stack">
+    return `<div class="cg-intake-wrap cg-stack">
       <div class="cg-wizard-top">
         <button type="button" onclick="CONCIERGE.setView('dashboard')" class="cg-btn-ghost">Back to My Trips</button>
-        <span class="cg-kicker">Step ${Math.min(step, 3)} of 3</span>
       </div>
-      <div class="cg-card cg-pad">${body}</div>
+      <div class="cg-card cg-pad">${this.renderIntakeStep()}</div>
     </div>`;
   },
 
@@ -18671,7 +19123,8 @@ const CONCIERGE = {
     const memberTrips = trips.filter((row) => row.memberUid === uid);
     const openCount = memberTrips.filter((row) => row.status !== 'Closed').length;
     const closedCount = memberTrips.filter((row) => row.status === 'Closed').length;
-    const mine = memberTrips.filter((row) => this.adminQueue === 'closed' ? row.status === 'Closed' : row.status !== 'Closed');
+    const viewingClosed = this.adminQueue === 'closed';
+    const mine = this.sortTicketQueue(memberTrips.filter((row) => viewingClosed ? row.status === 'Closed' : row.status !== 'Closed'));
     const ticket = mine.find((row) => row.id === this.selectedTicketId) || mine[0] || null;
     if (ticket && this.selectedTicketId !== ticket.id) {
       this.selectedTicketId = ticket.id;
@@ -18679,7 +19132,6 @@ const CONCIERGE = {
     }
     if (ticket && !this.deskLines) this.deskLines = JSON.parse(JSON.stringify(this.quoteLines(ticket)));
     const memberBtns = members.map((row) => `<button type="button" onclick="CONCIERGE.selectDeskMember('${this.escape(row.uid)}')" class="cg-nav ${row.uid === uid ? 'is-on' : ''}">${this.escape(row.name)}</button>`).join('') || '<p class="cg-hint">No members yet.</p>';
-    const queueBtn = (id, label, count) => `<button type="button" onclick="CONCIERGE.setAdminQueue('${id}')" class="cg-nav ${this.adminQueue === id ? 'is-on' : ''}">${label} <span class="cg-count">${count}</span></button>`;
     const conciergeOptions = (selected) => `<option value="">Select concierge</option>${this.concierges.map((name) => `<option value="${this.escape(name)}" ${selected === name ? 'selected' : ''}>${this.escape(name)}</option>`).join('')}`;
     const tripBtns = mine.map((row) => {
       const open = row.status !== 'Closed';
@@ -18691,10 +19143,10 @@ const CONCIERGE = {
           : `<button type="button" class="cg-assign-btn" onclick="CONCIERGE.openListClaim('${row.id}')">Unassigned</button>`;
       }
       return `<div class="cg-ticket-row ${ticket && row.id === ticket.id ? 'is-on' : ''}">
-        <button type="button" class="cg-ticket-main" onclick="CONCIERGE.selectDeskTrip('${row.id}')"><span class="cg-id">${this.escape(row.id)}</span><span class="cg-ticket-name">${this.escape(row.title)}</span></button>
+        <button type="button" class="cg-ticket-main" onclick="CONCIERGE.selectDeskTrip('${row.id}')"><span class="cg-id">${this.escape(row.id)}</span><span class="cg-ticket-copy"><span class="cg-ticket-name">${this.escape(row.title)}</span><span class="cg-ticket-time">${this.escape(this.formatTicketCreated(row))}</span></span></button>
         <div class="cg-assign">${assign}</div>
       </div>`;
-    }).join('') || '<p class="cg-hint">No tickets in this folder.</p>';
+    }).join('') || `<p class="cg-hint">${viewingClosed ? 'No closed tickets.' : 'No open tickets.'}</p>`;
     let editor = '<p class="cg-empty">Choose a ticket.</p>';
     if (ticket) {
       const lines = (this.deskLines || []).map((line) => `<div class="cg-quote-row cg-well"><div style="min-width:0"><strong>${this.escape(line.title)}</strong><p class="cg-sub">${this.escape(line.detail || '')} · ${line.bookBy === 'member' ? 'Member books' : 'Dimad books'}</p></div><button type="button" class="cg-btn-ghost" onclick="CONCIERGE.removeDeskLine('${line.id}')">Remove</button></div>`).join('');
@@ -18754,9 +19206,13 @@ const CONCIERGE = {
         <div class="cg-card cg-pad cg-stack" style="gap:8px">
           <div class="cg-kicker">Members</div>
           ${memberBtns}
-          <div class="cg-kicker" style="margin-top:8px">Tickets</div>
-          ${queueBtn('open', 'Open Tickets', openCount)}
-          ${queueBtn('closed', 'Closed', closedCount)}
+          <div class="cg-queue-head">
+            <div class="cg-kicker">${viewingClosed ? 'Closed tickets' : 'Open tickets'}</div>
+            <div class="cg-tabs" role="tablist" aria-label="Open or closed tickets">
+              <button type="button" role="tab" aria-selected="${viewingClosed ? 'false' : 'true'}" onclick="CONCIERGE.setAdminQueue('open')" class="cg-tab ${viewingClosed ? '' : 'is-on'}">Open <span class="cg-count">${openCount}</span></button>
+              <button type="button" role="tab" aria-selected="${viewingClosed ? 'true' : 'false'}" onclick="CONCIERGE.setAdminQueue('closed')" class="cg-tab ${viewingClosed ? 'is-on' : ''}">Closed <span class="cg-count">${closedCount}</span></button>
+            </div>
+          </div>
           ${tripBtns}
         </div>
         <div class="cg-card cg-pad">${editor}</div>

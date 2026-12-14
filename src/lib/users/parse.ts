@@ -1,4 +1,5 @@
 import { isPlanTier } from "@/config/plans";
+import { parseMembershipNumber } from "@/lib/users/membership-number";
 import type { AuthProviderId, SubscriptionStatus, UserOnboarding, UserProfile, UserRole, UserUsage } from "@/types/user";
 
 const STATUSES: readonly SubscriptionStatus[] = ["trialing", "active", "past_due", "canceled", "expired"];
@@ -47,7 +48,8 @@ function onboardingOf(value: unknown): UserOnboarding | null {
     industryOther: strOrNull(raw.industryOther),
     heardAbout: str(raw.heardAbout),
     authProvider: provider,
-    completedAt: typeof raw.completedAt === "number" ? raw.completedAt : null
+    completedAt: typeof raw.completedAt === "number" ? raw.completedAt : null,
+    welcomeCompletedAt: typeof raw.welcomeCompletedAt === "number" ? raw.welcomeCompletedAt : null
   };
 }
 
@@ -66,6 +68,7 @@ export function profileFromFirestore(uid: string, data: Record<string, unknown> 
     stripeCustomerId: strOrNull(source.stripeCustomerId),
     stripeSubscriptionId: strOrNull(source.stripeSubscriptionId),
     currentPeriodEnd: typeof source.currentPeriodEnd === "number" ? source.currentPeriodEnd : null,
+    membershipNumber: parseMembershipNumber(source.membershipNumber),
     createdAt: num(source.createdAt),
     updatedAt: num(source.updatedAt),
     onboarding: onboardingOf(source.onboarding),
@@ -78,4 +81,13 @@ export function needsOnboarding(profile: Pick<UserProfile, "planTier" | "onboard
   if (!profile) return true;
   if (profile.legacyUnmetered || !profile.planTier) return false;
   return !profile.onboarding?.completedAt;
+}
+
+/** First-login welcome tour after the create-account wizard. */
+export function needsWelcomeOnboarding(
+  profile: Pick<UserProfile, "planTier" | "onboarding" | "legacyUnmetered"> | null
+): boolean {
+  if (!profile || profile.legacyUnmetered || !profile.planTier) return false;
+  if (!profile.onboarding?.completedAt) return false;
+  return profile.onboarding.welcomeCompletedAt == null;
 }

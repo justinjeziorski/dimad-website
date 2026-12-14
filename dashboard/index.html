@@ -909,7 +909,7 @@
           <div class="w-5 h-5 rounded-full bg-brand-gold/15 border border-gold-soft flex items-center justify-center text-[10px] font-bold text-brand-gold">
             <i class="fa-solid fa-user"></i>
           </div>
-          <span id="header-account-label" class="font-mono text-[9px] tracking-wider uppercase text-slate-400 hidden md:inline">Founder</span>
+          <span id="header-account-label" class="font-mono text-[9px] tracking-wider uppercase text-slate-400 hidden md:inline"></span>
           <i class="fa-solid fa-chevron-down text-[8px] text-slate-500 hidden md:inline" aria-hidden="true"></i>
         </button>
         <div
@@ -1580,39 +1580,89 @@
       </button>
     </div>
 
-    <div id="vault-tab-admin" class="vault-tab-content hidden space-y-6 max-w-3xl">
+    <div id="vault-tab-admin" class="vault-tab-content hidden space-y-8 max-w-6xl">
       <div>
         <h2 class="page-title">Admin</h2>
-        <p class="page-subtitle">Look up users by email or uid with your dashboard session.</p>
+        <p class="page-subtitle">Member directory and DIM tools for staff sessions.</p>
         <p id="dim-admin-session-label" class="text-[12px] text-slate-500 mt-2"></p>
       </div>
 
-      <div class="flex flex-col sm:flex-row gap-2">
-        <input
-          id="dim-admin-query"
-          type="text"
-          placeholder="email or uid"
-          class="flex-1 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-amber-500/40"
-          onkeydown="if(event.key==='Enter') DIM_ADMIN.search()"
-        />
-        <button
-          type="button"
-          onclick="DIM_ADMIN.search()"
-          class="px-4 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition"
-        >
-          Search
-        </button>
-        <button
-          type="button"
-          onclick="DIM_ADMIN.runReconcile()"
-          class="px-4 py-2.5 rounded-full ring-1 ring-white/[0.08] text-slate-200 hover:bg-white/[0.04] text-xs font-semibold transition"
-        >
-          Run reconcile
-        </button>
-      </div>
+      <section class="space-y-4" aria-labelledby="dim-admin-users-title">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div>
+            <h3 id="dim-admin-users-title" class="text-sm font-bold text-white">Users</h3>
+            <p class="text-[12px] text-slate-500 mt-1">All members in alphabetical order by last name.</p>
+          </div>
+          <p id="dim-admin-users-count" class="text-[11px] text-slate-500"></p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="dim-admin-users-query"
+            type="search"
+            placeholder="Search user by name, email, profile #, country…"
+            class="flex-1 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-amber-500/40"
+            oninput="DIM_ADMIN.filterUsersDirectory()"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();DIM_ADMIN.filterUsersDirectory();}"
+          />
+          <button
+            type="button"
+            onclick="DIM_ADMIN.loadUsersDirectory()"
+            class="px-4 py-2.5 rounded-full ring-1 ring-white/[0.08] text-slate-200 hover:bg-white/[0.04] text-xs font-semibold transition"
+          >
+            Refresh
+          </button>
+        </div>
+        <p id="dim-admin-users-status" class="text-[11px] text-slate-500">Loading members…</p>
+        <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/60">
+          <table class="min-w-full text-left text-[12px]">
+            <thead class="bg-slate-900/90 text-[10px] uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Profile #</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">First name</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Last name</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Email</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Country</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Tier</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">DIM balance</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Member since</th>
+              </tr>
+            </thead>
+            <tbody id="dim-admin-users-body" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
 
-      <p id="dim-admin-error" class="hidden text-xs text-rose-400"></p>
-      <div id="dim-admin-result" class="space-y-4"></div>
+      <section class="space-y-4 max-w-3xl" aria-labelledby="dim-admin-dim-title">
+        <div>
+          <h3 id="dim-admin-dim-title" class="text-sm font-bold text-white">DIM adjustments</h3>
+          <p class="text-[12px] text-slate-500 mt-1">Look up a member by email or uid to add or remove DIM.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="dim-admin-query"
+            type="text"
+            placeholder="email or uid"
+            class="flex-1 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-amber-500/40"
+            onkeydown="if(event.key==='Enter') DIM_ADMIN.search()"
+          />
+          <button
+            type="button"
+            onclick="DIM_ADMIN.search()"
+            class="px-4 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition"
+          >
+            Search
+          </button>
+          <button
+            type="button"
+            onclick="DIM_ADMIN.runReconcile()"
+            class="px-4 py-2.5 rounded-full ring-1 ring-white/[0.08] text-slate-200 hover:bg-white/[0.04] text-xs font-semibold transition"
+          >
+            Run reconcile
+          </button>
+        </div>
+        <p id="dim-admin-error" class="hidden text-xs text-rose-400"></p>
+        <div id="dim-admin-result" class="space-y-4"></div>
+      </section>
     </div>
 
   </main>
@@ -1843,13 +1893,13 @@
     }
   };
 </script>
-<script type="module" src="../firebase.js"></script>
-<script type="module" src="../auth/membership.js?v=membership-1"></script>
+<script type="module" src="../firebase.js?v=auth-token-cache-1"></script>
+<script type="module" src="../auth/membership.js?v=membership-5"></script>
 <script type="module" src="../auth/dimdrive.js?v=dimdrive-overwrite-1"></script>
 <script type="module" src="../auth/sops.js?v=sops-lean-26"></script>
 <script type="module" src="../auth/aurinko-status.js?v=aurinko-connect-badge-2"></script>
 <script type="module" src="../auth/email.js?v=mail-glass-1"></script>
-<script src="../script.js?v=concierge-trips-17"></script>
+<script src="../script.js?v=settings-auth-2"></script>
 </body>
 </html>
 

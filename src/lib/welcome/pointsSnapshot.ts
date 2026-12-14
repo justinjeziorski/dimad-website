@@ -46,14 +46,26 @@ export function readCurrentPoints(): number {
     const eng = (window as Window & { DIM_ENGINE?: { user?: { totalDimBalance?: number } } })
       .DIM_ENGINE;
     const n = Number(eng?.user?.totalDimBalance);
-    if (Number.isFinite(n)) return n;
+    if (Number.isFinite(n) && n >= 0) return n;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const n = Number(localStorage.getItem("dimad_points_balance"));
+    if (Number.isFinite(n) && n >= 0) return n;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const n = Number(localStorage.getItem(LAST_LOGIN_POINTS_KEY));
+    if (Number.isFinite(n) && n >= 0) return n;
   } catch {
     /* ignore */
   }
   try {
     const raw = JSON.parse(localStorage.getItem("dimad_user") || "{}") || {};
     const n = Number(raw.lastLoginPoints);
-    if (Number.isFinite(n)) return n;
+    if (Number.isFinite(n) && n >= 0) return n;
   } catch {
     /* ignore */
   }

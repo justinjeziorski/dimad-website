@@ -42,6 +42,7 @@ service cloud.firestore {
           && request.resource.data.get("stripeCustomerId", null) == null
           && request.resource.data.get("stripeSubscriptionId", null) == null
           && request.resource.data.get("currentPeriodEnd", null) == null
+          && request.resource.data.get("membershipNumber", null) == null
           && freshUsage();
       }
       function ownerUpdateSafe() {
@@ -53,6 +54,7 @@ service cloud.firestore {
           && same("stripeCustomerId")
           && same("stripeSubscriptionId")
           && same("currentPeriodEnd")
+          && same("membershipNumber")
           && same("usage")
           && same("createdAt");
       }
