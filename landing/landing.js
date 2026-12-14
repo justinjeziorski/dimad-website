@@ -42,13 +42,27 @@
     if (modal) modal.classList.add("hidden");
   };
 
-  window.openTermsModal = function () {
+  window.openTermsModal = async function () {
     const modal = document.getElementById("terms-modal");
     const body = document.getElementById("terms-modal-body");
     if (!modal) return;
-    if (body) body.scrollTop = 0;
     modal.classList.remove("hidden");
     document.body.style.overflow = "hidden";
+    if (!body) return;
+    if (body.dataset.loaded === "1") {
+      body.scrollTop = 0;
+      return;
+    }
+    body.textContent = "Loading…";
+    try {
+      const res = await fetch("/landing/legal/terms.html", { cache: "no-cache" });
+      if (!res.ok) throw new Error("missing");
+      body.innerHTML = await res.text();
+      body.dataset.loaded = "1";
+      body.scrollTop = 0;
+    } catch (_) {
+      body.textContent = "These terms could not be loaded. Email admin@dimad.co.";
+    }
   };
 
   window.closeTermsModal = function () {

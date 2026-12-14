@@ -7,6 +7,10 @@ export function middleware(req: NextRequest) {
     url.pathname = "/index.html";
     return NextResponse.rewrite(url);
   }
+  if (url.pathname === "/signup") {
+    url.pathname = "/login.html";
+    return NextResponse.rewrite(url);
+  }
   if (url.pathname === "/dashboard" || url.pathname === "/dashboard/") {
     url.pathname = "/dashboard/index.html";
     return NextResponse.rewrite(url);
@@ -21,5 +25,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/dashboard", "/dashboard/", "/dashboard/finances", "/dashboard/finances/:path*", "/dashboard/revenue", "/dashboard/revenue/:path*"]
+  matcher: ["/", "/signup", "/dashboard", "/dashboard/", "/dashboard/finances", "/dashboard/finances/:path*", "/dashboard/revenue", "/dashboard/revenue/:path*"]
 };

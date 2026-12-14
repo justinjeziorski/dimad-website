@@ -1,3 +1,4 @@
+import { UserProvider } from "@/components/auth/UserProvider";
 import { PlatformSyncProvider } from "@/components/shared/PlatformSyncProvider";
 import { WorkspaceDataProvider } from "@/components/workspace/WorkspaceDataProvider";
 import ThemeSync from "@/components/theme/ThemeSync";
@@ -11,9 +12,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_FOUC_SCRIPT }} />
         <style dangerouslySetInnerHTML={{ __html: THEME_TOKENS_CSS }} />
         <ThemeSync />
-        <WorkspaceDataProvider>
-          <PlatformSyncProvider>{children}</PlatformSyncProvider>
-        </WorkspaceDataProvider>
+        <UserProvider>
+          <WorkspaceDataProvider>
+            <PlatformSyncProvider>{children}</PlatformSyncProvider>
+          </WorkspaceDataProvider>
+        </UserProvider>
       </body>
     </html>
   );

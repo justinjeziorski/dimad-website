@@ -8,7 +8,60 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function isStaff() {
+        return request.auth != null && (
+          request.auth.token.admin == true ||
+          request.auth.token.email == "admin@dimad.co"
+        );
+      }
+      function same(field) {
+        return request.resource.data.get(field, null) == resource.data.get(field, null);
+      }
+      // Trial end must be a millisecond timestamp within 7 days of the request, plus 2 minutes of clock skew.
+      function trialWindowOk() {
+        let ends = request.resource.data.get("trialEndsAt", null);
+        return ends == null || (
+          ends is int
+          && ends <= request.time.toMillis() + 604800000 + 120000
+          && ends >= request.time.toMillis() - 120000
+        );
+      }
+      function freshUsage() {
+        let used = request.resource.data.get("usage", {});
+        return used.get("aiRequests", 0) == 0 && used.get("storageBytes", 0) == 0;
+      }
+      function createIsSafe() {
+        return isOwner()
+          && request.resource.data.get("role", "user") == "user"
+          && request.resource.data.get("planTier", "trial") == "trial"
+          && request.resource.data.get("subscriptionStatus", "trialing") == "trialing"
+          && trialWindowOk()
+          && request.resource.data.get("stripeCustomerId", null) == null
+          && request.resource.data.get("stripeSubscriptionId", null) == null
+          && request.resource.data.get("currentPeriodEnd", null) == null
+          && freshUsage();
+      }
+      function ownerUpdateSafe() {
+        return isOwner()
+          && same("role")
+          && same("planTier")
+          && same("subscriptionStatus")
+          && same("trialEndsAt")
+          && same("stripeCustomerId")
+          && same("stripeSubscriptionId")
+          && same("currentPeriodEnd")
+          && same("usage")
+          && same("createdAt");
+      }
+
+      allow get: if isOwner() || isStaff();
+      allow list: if isStaff();
+      allow create: if createIsSafe();
+      allow update: if isStaff() || ownerUpdateSafe();
+      allow delete: if isStaff();
       match /files/{fileId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
@@ -35,6 +88,15 @@ service cloud.firestore {
       }
       match /dimad_calendar_events/{eventId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /chart_views/{viewId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /sops/{sopId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+        match /logs/{dateId} {
+          allow read, write: if request.auth != null && request.auth.uid == userId;
+        }
       }
       match /integrations/{integrationId} {
         allow read, write: if request.auth != null

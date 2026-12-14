@@ -22,6 +22,9 @@ export default function AdminDimPage() {
       <a href="/dashboard/index.html#settings-admin" style={{ color: "#fbbf24", display: "inline-block", marginTop: 16 }}>
         Continue to dashboard
       </a>
+      <a href="/admin/users" style={{ color: "#fbbf24", display: "inline-block", marginTop: 16, marginLeft: 16 }}>
+        Membership & users
+      </a>
     </main>
   );
 }
