@@ -73,7 +73,7 @@ body {
 
   .hero-photo::before {
     background:
-      linear-gradient(180deg, rgba(2, 4, 10, 0.72) 0%, rgba(2, 4, 10, 0.58) 62%, rgba(2, 4, 10, 0.88) 100%);
+      linear-gradient(180deg, rgba(2, 4, 10, 0.84) 0%, rgba(2, 4, 10, 0.76) 58%, rgba(2, 4, 10, 0.9) 100%);
   }
 }
 
@@ -515,6 +515,12 @@ button.identity-badge:hover {
 
 #join.join-photo .max-w-3xl > p {
   color: #e2e8f0;
+}
+
+@media (max-width: 767px) {
+  #join.join-photo {
+    background-position: right center;
+  }
 }
 
 #nomads.lifestyle-photo .grid > .landing-panel:nth-child(-n + 2) {
