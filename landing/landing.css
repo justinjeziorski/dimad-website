@@ -552,6 +552,9 @@ button.identity-badge:hover {
 .lifecycle-stage__shot {
   position: relative;
   width: 100%;
+  /* Zoom toward the bottom right so the laptop grows while the phone and cup stay in frame */
+  transform: scale(1.28);
+  transform-origin: 100% 100%;
 }
 
 .lifecycle-stage__shot img {
@@ -570,13 +573,32 @@ button.identity-badge:hover {
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: 0;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.82)) center / 1px 100% no-repeat,
-    linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.82)) center / 100% 1px no-repeat;
   z-index: 2;
 }
 
+.lifecycle-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+
+/* Clockwise loop: Build, Manage, Earn, Book */
+.lifecycle-node[data-stage="earn"] {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.lifecycle-node[data-stage="book"] {
+  grid-column: 1;
+  grid-row: 2;
+}
+
 .lifecycle-node {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;

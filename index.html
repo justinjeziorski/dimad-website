@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/landing/landing.css?v=mobile-read-3">
+  <link rel="stylesheet" href="/landing/landing.css?v=ring-3">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -76,7 +76,7 @@
               <li>Creators</li>
               <li>Nomads</li>
             </ul>
-            <p class="hero-promise">One workspace to build your ideas and manage your business.</p>
+            <p class="hero-promise">The workspace for people who measure progress by what they create and where it takes them.</p>
             <p class="hero-brief__for">Concierge Services</p>
             <p class="hero-note">Use our self-service flight and accommodation booking options or have our trusted travel agents plan and book your trip.</p>
             <p class="hero-brief__for">Loyalty Program</p>
@@ -294,6 +294,19 @@
               height="831"
             >
             <div class="lifecycle-screen" role="tablist" aria-label="Life cycle stages">
+              <svg class="lifecycle-ring" viewBox="0 0 311 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+                <defs>
+                  <marker id="lifecycle-arrowhead" viewBox="0 0 10 10" refX="7" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto">
+                    <path d="M1 1 L8 5 L1 9 z" fill="rgba(255,255,255,0.9)"></path>
+                  </marker>
+                </defs>
+                <g fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke" marker-end="url(#lifecycle-arrowhead)">
+                  <path d="M112 32 Q155.5 22 199 32"></path>
+                  <path d="M233 72 Q243 100 233 128"></path>
+                  <path d="M199 168 Q155.5 178 112 168"></path>
+                  <path d="M78 128 Q68 100 78 72"></path>
+                </g>
+              </svg>
               <button type="button" class="lifecycle-node is-active" data-stage="build" role="tab" aria-selected="true" aria-controls="lifecycle-reader">Build</button>
               <button type="button" class="lifecycle-node" data-stage="manage" role="tab" aria-selected="false" aria-controls="lifecycle-reader">Manage</button>
               <button type="button" class="lifecycle-node" data-stage="earn" role="tab" aria-selected="false" aria-controls="lifecycle-reader">Earn</button>
