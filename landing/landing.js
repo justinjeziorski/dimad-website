@@ -351,7 +351,7 @@
       index: "02",
       label: "Manage",
       step: "02 / Manage",
-      slogan: "Run the Numbers",
+      slogan: "Even Good Ideas Need Managing",
       desc: "Stop wasting time wondering what's working and what isn't. Our third-party integrations make it easy to understand the numbers behind your ideas.",
       bullets: [
         ["Sales and expenses.", "Sync from Stripe, your storefronts, and bank accounts into one feed."],
@@ -377,12 +377,12 @@
       index: "04",
       label: "Book",
       step: "04 / Book",
-      slogan: "Because You Can",
-      desc: "Real human connection is rare in a productivity platform these days. But we believe technology should make life easier, not less personal. That's why we chose to keep the human element alive. Whether you're traveling for work or leisure, our team is here to make your experience seamless.",
+      slogan: "Go Anywhere...It's On Us",
+      desc: "You choose how the trip gets booked. Reserve flights and stays yourself, or have one of our trusted travel agents plan and book it for you.",
       bullets: [
-        ["Curated experiences.", "Our professional team handles end-to-end travel services from inquiries to booking from flights, to accommodations, to dining."],
-        ["Research.", "Leave the research to us. Whether you're looking for the cheapest flights or the most luxurious hotels. You pick your preferences. We'll handle the rest."],
-        ["Services and Fees.", "What you see is what you pay. Dimad never charges extra for flights or hotels and operates on a commission structure which allows us to reinvest in our members through our loyalty point ecosystem."]
+        ["Self-service booking.", "Compare flights and stays, then reserve them on your own time."],
+        ["Human concierge.", "One of our trusted travel agents plans and books the trip for you, from flights and stays to dining."],
+        ["Either way.", "Points apply to the trip, and what you see is what you pay. Dimad never charges extra for flights or hotels."]
       ]
     }
   ];
@@ -441,6 +441,17 @@
     });
     if (prevBtn) prevBtn.addEventListener("click", () => stepBy(-1));
     if (nextBtn) nextBtn.addEventListener("click", () => stepBy(1));
+
+    const screen = root.querySelector(".lifecycle-screen");
+    if (screen) {
+      screen.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+        event.preventDefault();
+        stepBy(event.key === "ArrowRight" ? 1 : -1);
+        const active = root.querySelector(".lifecycle-node.is-active");
+        if (active) active.focus();
+      });
+    }
 
     window.goToLifecycleStage = function (id) {
       selectStage(id);

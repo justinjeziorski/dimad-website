@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/landing/landing.css?v=terms-1">
+  <link rel="stylesheet" href="/landing/landing.css?v=join-photo">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -32,14 +32,11 @@
 </head>
 <body class="bg-[#02040a] text-slate-100 font-sans antialiased min-h-screen relative selection:bg-amber-400/30 selection:text-amber-200">
 
-  <canvas id="nightSkyCanvas" aria-hidden="true"></canvas>
-
-  <!-- NAVIGATION -->
-  <header class="sticky top-0 z-30 glass-nav w-full">
+  <header class="site-nav">
     <div class="max-w-7xl mx-auto px-5 sm:px-8 h-16 sm:h-[72px] flex items-center justify-between">
       <a href="#" class="dimad-wordmark text-2xl text-[#f5b942] hover:opacity-90 transition-opacity">dimad</a>
 
-      <nav aria-label="Primary" class="hidden md:flex items-center gap-7 lg:gap-8 text-sm font-medium text-slate-300">
+      <nav aria-label="Primary" class="hidden md:flex items-center gap-7 lg:gap-8 text-sm font-medium text-slate-200">
         <button type="button" onclick="openModal('Dashboard')" class="hover:text-white transition-colors">Dashboard</button>
         <button type="button" onclick="openModal('Travel')" class="hover:text-white transition-colors">Travel</button>
         <button type="button" onclick="openModal('Concierge')" class="hover:text-white transition-colors">Concierge</button>
@@ -61,7 +58,7 @@
 
   <!-- ASYMMETRIC HERO -->
   <main class="relative z-20 flex-1 w-full">
-    <section class="section-open min-h-[88vh] flex items-center py-14 sm:py-20">
+    <section class="hero-photo">
       <div class="max-w-7xl mx-auto w-full px-5 sm:px-8">
         <div class="hero-lockup text-left">
           <!-- Stacked headline: gold line indented under the white line -->
@@ -72,13 +69,84 @@
             </span>
           </h1>
 
-          <p class="text-base sm:text-lg lg:text-[20px] font-normal text-slate-200 leading-relaxed mb-5 max-w-xl">
-            Designed for entrepreneurs, creators, and nomads. Our all-in-one workspace gives you the space to build your ideas and manage your business—backed by a loyalty points program and a human-led travel concierge, so you can live life on your own terms.
-          </p>
-
-          <p class="text-sm sm:text-base font-normal text-slate-400 tracking-wide mb-8">
-            Join the waitlist for exclusive perks at time of launch.
-          </p>
+          <div class="hero-brief">
+            <p class="hero-brief__for">Designed for</p>
+            <ul class="hero-brief__who">
+              <li>Entrepreneurs</li>
+              <li>Creators</li>
+              <li>Nomads</li>
+            </ul>
+            <p class="hero-promise">One workspace to build your ideas and manage your business.</p>
+            <p class="hero-brief__for">Concierge Services</p>
+            <p class="hero-note">Use our self-service flight and accommodation booking options or have our trusted travel agents plan and book your trip.</p>
+            <p class="hero-brief__for">Loyalty Program</p>
+            <p class="hero-note">Earn points by using the workspace. Redeem them on travel, in-platform features, and more.</p>
+            <div class="hero-apps">
+              <div class="hero-apps__col">
+                <p class="hero-apps__label">Works with the apps you already use</p>
+                <div class="hero-apps__grid hero-apps__grid--apps">
+                <div class="compat-logo" title="Gmail">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/gmail/EA4335" alt="Gmail" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="Outlook">
+                  <span class="compat-logo__orb"><img src="https://www.google.com/s2/favicons?domain=outlook.live.com&sz=64" alt="Outlook" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="Stripe">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/stripe/635BFF" alt="Stripe" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="Shopify">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/shopify/96BF48" alt="Shopify" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="Lemon Squeezy">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/lemonsqueezy/FFC233" alt="Lemon Squeezy" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="Plaid">
+                  <span class="compat-logo__orb"><img src="https://www.google.com/s2/favicons?domain=plaid.com&sz=64" alt="Plaid" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="Gumroad">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/gumroad/FF90E8" alt="Gumroad" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="Patreon">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/patreon/FF424D" alt="Patreon" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="YouTube">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/youtube/FF0000" alt="YouTube" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="X">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/x/FFFFFF" alt="X" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="MailerLite">
+                  <span class="compat-logo__orb"><img src="https://www.google.com/s2/favicons?domain=mailerlite.com&sz=64" alt="MailerLite" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="Beehiiv">
+                  <span class="compat-logo__orb"><img src="https://www.google.com/s2/favicons?domain=beehiiv.com&sz=64" alt="Beehiiv" loading="lazy" /></span>
+                </div>
+                </div>
+              </div>
+              <div class="hero-apps__col">
+                <p class="hero-apps__label">Powered by</p>
+                <div class="hero-apps__grid hero-apps__grid--ai">
+                <div class="compat-logo" title="ChatGPT">
+                  <span class="compat-logo__orb compat-logo__orb--chatgpt" aria-label="ChatGPT">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="#10A37F">
+                      <path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.368v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.814 3.354-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.229V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.163a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365L12 8.582l2.02-1.164a.08.08 0 0 1 .038-.052v2.332a.076.076 0 0 1-.033.062z"/>
+                    </svg>
+                  </span>
+                </div>
+                <div class="compat-logo" title="Google Gemini">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/googlegemini/8E75B2" alt="Google Gemini" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="Grok">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/x/FFFFFF" alt="Grok" loading="lazy" /></span>
+                </div>
+                <div class="compat-logo" title="Claude">
+                  <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/anthropic/D4A27F" alt="Claude" loading="lazy" /></span>
+                </div>
+                </div>
+              </div>
+            </div>
+            <p class="hero-brief__close">Start living life on your own terms. Join the waitlist today.</p>
+          </div>
 
           <!-- Two-step waitlist -->
           <div id="waitlistStage" class="max-w-lg">
@@ -151,10 +219,11 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
-          <article class="identity-card landing-panel rounded-2xl p-6 sm:p-7">
+          <article class="identity-card identity-card--creator landing-panel rounded-2xl p-6 sm:p-7">
+            <div class="identity-card__photo" style="background-image: url('/assets/landing-identity-creator.jpg')" aria-hidden="true"></div>
+            <div class="identity-card__body">
             <div class="flex items-center justify-between mb-5">
               <span class="text-[10px] uppercase tracking-[0.2em] text-amber-400/90 font-semibold">Identity 01</span>
-              <span class="text-amber-400 text-sm" aria-hidden="true">✦</span>
             </div>
             <h3 class="text-xl sm:text-2xl font-bold text-white mb-3">The Creator</h3>
             <p class="text-sm sm:text-base text-amber-400 italic leading-relaxed mb-4">
@@ -167,41 +236,46 @@
               <span class="identity-start">Start here</span>
               <button type="button" class="identity-badge" onclick="goToLifecycleStage('build')">Build Your Business</button>
             </div>
+            </div>
           </article>
 
-          <article class="identity-card landing-panel rounded-2xl p-6 sm:p-7">
+          <article class="identity-card identity-card--entrepreneur landing-panel rounded-2xl p-6 sm:p-7">
+            <div class="identity-card__photo" style="background-image: url('/assets/landing-identity-entrepreneur.jpg')" aria-hidden="true"></div>
+            <div class="identity-card__body">
             <div class="flex items-center justify-between mb-5">
               <span class="text-[10px] uppercase tracking-[0.2em] text-amber-400/90 font-semibold">Identity 02</span>
-              <span class="text-amber-400 text-sm" aria-hidden="true">✦</span>
             </div>
             <h3 class="text-xl sm:text-2xl font-bold text-white mb-3">The Entrepreneur</h3>
             <p class="text-sm sm:text-base text-amber-400 italic leading-relaxed mb-4">
-              “I didn't leave the 9-to-5 to build another one.”
+              “I didn't leave the 9-to-5 just to build another one.”
             </p>
             <p class="text-sm text-slate-400 leading-relaxed mb-6">
-              You don't want to inherit someone else's path. You want to create your own. Now every decision, client, and day is yours, but you wish you had a way to clearly see what's working and what isn't.
+              You don't want to inherit someone else's path. You want to create your own. The trade-off is that now you're also the CEO, the marketing manager, the accountant, the sales representative. You need a place where you can do it all.
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="identity-start">Start here</span>
               <button type="button" class="identity-badge" onclick="goToLifecycleStage('manage')">Manage Your Business</button>
             </div>
+            </div>
           </article>
 
-          <article class="identity-card landing-panel rounded-2xl p-6 sm:p-7">
+          <article class="identity-card identity-card--nomad landing-panel rounded-2xl p-6 sm:p-7">
+            <div class="identity-card__photo" style="background-image: url('/assets/landing-identity-nomad.jpg?v=2')" aria-hidden="true"></div>
+            <div class="identity-card__body">
             <div class="flex items-center justify-between mb-5">
               <span class="text-[10px] uppercase tracking-[0.2em] text-amber-400/90 font-semibold">Identity 03</span>
-              <span class="text-amber-400 text-sm" aria-hidden="true">✦</span>
             </div>
             <h3 class="text-xl sm:text-2xl font-bold text-white mb-3">The Nomad</h3>
             <p class="text-sm sm:text-base text-amber-400 italic leading-relaxed mb-4">
               “I want to travel, but I need reliable income at the same time.”
             </p>
             <p class="text-sm text-slate-400 leading-relaxed mb-6">
-              You design your life around where you want to be. A new city means a new set of apps, so arriving should be the easy part. Whether you have a home base or none, you want the work, the rewards, and the next trip sorted.
+              You want the freedom to wake up wherever you choose and do what you want with your time. Work is simply the fuel that funds the next flight. Keep just enough structure so you can plan your next trip sooner.
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="identity-start">Start here</span>
               <button type="button" class="identity-badge" onclick="goToLifecycleStage('earn')">Redeem for the Trip</button>
+            </div>
             </div>
           </article>
         </div>
@@ -209,63 +283,35 @@
     </section>
 
     <!-- LIFE CYCLE -->
-    <section id="lifecycle" class="section-open relative z-20 py-14 sm:py-16 px-5 sm:px-8 border-t border-white/10">
-      <div class="max-w-7xl mx-auto">
-        <div class="max-w-3xl mx-auto text-center mb-8 sm:mb-10">
+    <section id="lifecycle" class="lifecycle-stage-section relative z-20 border-t border-white/10">
+      <div class="lifecycle-stage" data-lifecycle>
+        <figure class="lifecycle-stage__frame">
+          <div class="lifecycle-stage__shot">
+            <img
+              src="/assets/landing-lifecycle-cafe.jpg"
+              alt="An open laptop on a cafe table, looking out onto a city street"
+              width="1248"
+              height="831"
+            >
+            <div class="lifecycle-screen" role="tablist" aria-label="Life cycle stages">
+              <button type="button" class="lifecycle-node is-active" data-stage="build" role="tab" aria-selected="true" aria-controls="lifecycle-reader">Build</button>
+              <button type="button" class="lifecycle-node" data-stage="manage" role="tab" aria-selected="false" aria-controls="lifecycle-reader">Manage</button>
+              <button type="button" class="lifecycle-node" data-stage="earn" role="tab" aria-selected="false" aria-controls="lifecycle-reader">Earn</button>
+              <button type="button" class="lifecycle-node" data-stage="book" role="tab" aria-selected="false" aria-controls="lifecycle-reader">Book</button>
+            </div>
+          </div>
+        </figure>
+
+        <div class="lifecycle-stage__copy">
           <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-3">
             02 / The Life Cycle
           </div>
           <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-[1.12] mb-3">
             From First Draft to Boarding Pass
           </h2>
-          <p class="text-sm sm:text-base text-slate-300 leading-relaxed font-light">
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed font-light mb-5">
             Whichever door you came through, the whole loop is here. The work you build, needs managing. The work you manage, earns points. The points are redeemed towards trips. Then it starts all over again.
           </p>
-        </div>
-
-        <div class="lifecycle-split" data-lifecycle>
-          <div class="lifecycle-diagram" role="tablist" aria-label="Life cycle stages">
-            <svg class="lifecycle-diagram__ring" viewBox="0 0 360 360" fill="none" aria-hidden="true">
-              <defs>
-                <marker id="lifecycle-arrowhead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-                  <path d="M0,0 L8,4 L0,8 Z" fill="#F59E0B"></path>
-                </marker>
-              </defs>
-              <circle cx="180" cy="180" r="112" stroke="rgba(245,158,11,0.18)" stroke-width="1.4" stroke-dasharray="4 7"></circle>
-              <path class="lifecycle-arc" data-arc="build" d="M180 68 A112 112 0 0 1 292 180" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#lifecycle-arrowhead)"></path>
-              <path class="lifecycle-arc" data-arc="manage" d="M292 180 A112 112 0 0 1 180 292" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#lifecycle-arrowhead)"></path>
-              <path class="lifecycle-arc" data-arc="earn" d="M180 292 A112 112 0 0 1 68 180" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#lifecycle-arrowhead)"></path>
-              <path class="lifecycle-arc" data-arc="book" d="M68 180 A112 112 0 0 1 180 68" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#lifecycle-arrowhead)"></path>
-            </svg>
-
-            <button type="button" class="lifecycle-node is-active" data-stage="build" role="tab" aria-selected="true" aria-controls="lifecycle-reader">
-              <span class="lifecycle-node__index">01</span>
-              <span class="lifecycle-node__label">Build</span>
-            </button>
-            <button type="button" class="lifecycle-node" data-stage="manage" role="tab" aria-selected="false" aria-controls="lifecycle-reader">
-              <span class="lifecycle-node__index">02</span>
-              <span class="lifecycle-node__label">Manage</span>
-            </button>
-            <button type="button" class="lifecycle-node" data-stage="earn" role="tab" aria-selected="false" aria-controls="lifecycle-reader">
-              <span class="lifecycle-node__index">03</span>
-              <span class="lifecycle-node__label">Earn</span>
-            </button>
-            <button type="button" class="lifecycle-node" data-stage="book" role="tab" aria-selected="false" aria-controls="lifecycle-reader">
-              <span class="lifecycle-node__index">04</span>
-              <span class="lifecycle-node__label">Book</span>
-            </button>
-
-            <div class="lifecycle-hub" aria-hidden="true">
-              <span class="lifecycle-hub__index" data-lifecycle-hub-index>01</span>
-              <span class="lifecycle-hub__name" data-lifecycle-hub-name>Build</span>
-            </div>
-
-            <div class="lifecycle-diagram__nav">
-              <button type="button" class="lifecycle-nav-btn" data-lifecycle-prev aria-label="Previous stage">‹</button>
-              <button type="button" class="lifecycle-nav-btn" data-lifecycle-next aria-label="Next stage">›</button>
-            </div>
-          </div>
-
           <article id="lifecycle-reader" class="lifecycle-reader landing-panel" role="tabpanel" aria-live="polite">
             <div class="lifecycle-reader__step" data-lifecycle-step>01 / Build</div>
             <h3 class="lifecycle-reader__slogan" data-lifecycle-slogan>It All Starts With an Idea</h3>
@@ -275,28 +321,30 @@
               <li><span>Creator pipeline.</span> Sponsorships, brand deals and outbound pitches, tracked to the follow-up.</li>
               <li><span>AI in your workspace.</span> Brainstorm, draft, write, and create content with your favorite AI tools, then use our Canva quick-link to finalize visuals.</li>
             </ul>
+            <button type="button" class="lifecycle-next" data-lifecycle-next>
+              Next <span aria-hidden="true">→</span>
+            </button>
           </article>
         </div>
       </div>
     </section>
 
     <!-- NOMADIC LIFESTYLE -->
-    <section id="nomads" class="section-panel relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
+    <section id="nomads" class="section-panel lifestyle-photo relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
       <div class="max-w-7xl mx-auto">
         <div class="text-center max-w-3xl mx-auto mb-16">
           <h3 class="text-3xl sm:text-4xl font-bold text-white mb-4">Engineered for a Global Lifestyle</h3>
-          <p class="text-slate-400">Essential tools and local integration designed to eliminate arrival friction wherever you land next.</p>
+          <p class="text-slate-400">Essential tools and features designed to help you integrate wherever you land next.</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div class="landing-panel rounded-2xl p-8">
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center mb-4">
               <div class="w-10 h-10 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 font-bold">✈️</div>
-              <span class="text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full">Preview</span>
             </div>
             <h4 class="text-2xl font-bold text-white mb-3">Human Concierge Service</h4>
             <p class="text-slate-400 text-sm mb-6 leading-relaxed">
-              Any AI travel planner can recommend your next destination but lacks the ability to book travel on your behalf. Dimad books the trip. Our premium travel planning service focuses on end-to-end planning for your business or personal travel. Put your loyalty points to use on your next trip.
+              Any AI travel planner can recommend your next destination but lacks the ability to book travel on your behalf. Dimad books the trip. Our premium travel planning service focuses on end-to-end planning for your business or personal travel or use our self-service booking options for a faster checkout.
             </p>
             <div class="grid grid-cols-3 gap-3 text-left">
               <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl space-y-2">
@@ -374,6 +422,33 @@
           </div>
 
           <div class="landing-panel rounded-2xl p-8">
+            <div class="w-10 h-10 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 font-bold mb-4">🗺️</div>
+            <h4 class="text-2xl font-bold text-white mb-3">Autonomous by Dimad</h4>
+            <p class="text-slate-400 text-sm mb-6 leading-relaxed">
+              Autonomous by Dimad is our premier travel and lifestyle guide covering topics from travel, business, and living an autonomous life.
+            </p>
+            <article class="bg-[#050812]/80 rounded-xl border border-white/10 overflow-hidden text-left flex flex-row items-stretch">
+              <div class="w-[38%] min-w-[7.5rem] max-w-[9.5rem] shrink-0 self-stretch">
+                <img
+                  src="/assets/tbilisi-metekhi.jpg"
+                  alt="Metekhi Church overlooking the river in Tbilisi"
+                  class="w-full h-full object-cover object-center"
+                  loading="lazy"
+                />
+              </div>
+              <div class="flex-1 p-4 space-y-2 min-w-0 flex flex-col justify-center">
+                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">City Guide · Featured</div>
+                <h5 class="text-sm sm:text-base font-bold text-white leading-snug">
+                  Why Tbilisi Is Becoming a Hub for Entrepreneurs
+                </h5>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                  See why entrepreneurs are choosing Tbilisi—from low taxes and straightforward business setup to cost of living, visas, and daily life on the road.
+                </p>
+              </div>
+            </article>
+          </div>
+
+          <div class="landing-panel rounded-2xl p-8">
             <div class="flex items-center justify-between mb-4">
               <div class="w-10 h-10 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 font-bold">☕</div>
               <span class="text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full">Active Location: Yerevan, Armenia</span>
@@ -418,33 +493,6 @@
               </div>
             </div>
           </div>
-
-          <div class="landing-panel rounded-2xl p-8">
-            <div class="w-10 h-10 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 font-bold mb-4">🗺️</div>
-            <h4 class="text-2xl font-bold text-white mb-3">Autonomous by Dimad</h4>
-            <p class="text-slate-400 text-sm mb-6 leading-relaxed">
-              Autonomous by Dimad is our premier travel and lifestyle guide covering topics from travel, business, and living an autonomous life.
-            </p>
-            <article class="bg-[#050812]/80 rounded-xl border border-white/10 overflow-hidden text-left flex flex-row items-stretch">
-              <div class="w-[38%] min-w-[7.5rem] max-w-[9.5rem] shrink-0 self-stretch">
-                <img
-                  src="/assets/tbilisi-metekhi.jpg"
-                  alt="Metekhi Church overlooking the river in Tbilisi"
-                  class="w-full h-full object-cover object-center"
-                  loading="lazy"
-                />
-              </div>
-              <div class="flex-1 p-4 space-y-2 min-w-0 flex flex-col justify-center">
-                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">City Guide · Featured</div>
-                <h5 class="text-sm sm:text-base font-bold text-white leading-snug">
-                  Why Tbilisi Is Becoming a Hub for Entrepreneurs
-                </h5>
-                <p class="text-[11px] text-slate-400 leading-relaxed">
-                  See why entrepreneurs are choosing Tbilisi—from low taxes and straightforward business setup to cost of living, visas, and daily life on the road.
-                </p>
-              </div>
-            </article>
-          </div>
         </div>
       </div>
     </section>
@@ -463,7 +511,7 @@
     </section>
 
     <!-- FINAL CTA -->
-    <section id="join" class="section-panel relative z-20 py-24 px-5 sm:px-8 border-t border-white/10 text-center">
+    <section id="join" class="section-panel join-photo relative z-20 py-24 px-5 sm:px-8 border-t border-white/10 text-center">
       <div class="max-w-3xl mx-auto">
         <h3 class="text-3xl sm:text-5xl font-extrabold text-white mb-6">Ready to Upgrade Your View?</h3>
         <p class="text-lg text-slate-400 mb-10">Join the community of people building life on their own terms</p>
@@ -481,78 +529,6 @@
       </div>
     </section>
 
-    <!-- COMPATIBILITY -->
-    <section id="compatibility" class="section-open relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
-      <div class="max-w-7xl mx-auto text-center">
-        <div class="inline-block bg-amber-500/10 text-amber-400 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-md mb-3 border border-amber-500/20">
-          Compatibility
-        </div>
-        <h2 class="text-3xl sm:text-4xl font-bold text-white mb-10">
-          Built to work with your favorite tools.
-        </h2>
-
-        <div class="compat-row max-w-5xl mx-auto mb-6">
-          <div class="compat-logo" title="Gmail">
-            <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/gmail/EA4335" alt="Gmail" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="Outlook">
-            <span class="compat-logo__orb"><img src="https://www.google.com/s2/favicons?domain=outlook.live.com&sz=64" alt="Outlook" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="Stripe">
-            <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/stripe/635BFF" alt="Stripe" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="Shopify">
-            <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/shopify/96BF48" alt="Shopify" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="Lemon Squeezy">
-            <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/lemonsqueezy/FFC233" alt="Lemon Squeezy" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="Plaid">
-            <span class="compat-logo__orb"><img src="https://www.google.com/s2/favicons?domain=plaid.com&sz=64" alt="Plaid" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="Gumroad">
-            <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/gumroad/FF90E8" alt="Gumroad" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="Patreon">
-            <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/patreon/FF424D" alt="Patreon" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="YouTube">
-            <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/youtube/FF0000" alt="YouTube" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="X">
-            <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/x/FFFFFF" alt="X" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="MailerLite">
-            <span class="compat-logo__orb"><img src="https://www.google.com/s2/favicons?domain=mailerlite.com&sz=64" alt="MailerLite" loading="lazy" /></span>
-          </div>
-          <div class="compat-logo" title="Beehiiv">
-            <span class="compat-logo__orb"><img src="https://www.google.com/s2/favicons?domain=beehiiv.com&sz=64" alt="Beehiiv" loading="lazy" /></span>
-          </div>
-        </div>
-
-        <div class="max-w-2xl mx-auto">
-          <p class="text-[10px] uppercase tracking-[0.22em] text-slate-500 font-semibold mb-2">Powered by</p>
-          <div class="compat-row justify-center">
-            <div class="compat-logo" title="ChatGPT">
-              <span class="compat-logo__orb compat-logo__orb--chatgpt" aria-label="ChatGPT">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="#10A37F">
-                  <path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.368v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.814 3.354-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.229V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.163a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365L12 8.582l2.02-1.164a.08.08 0 0 1 .038-.052v2.332a.076.076 0 0 1-.033.062z"/>
-                </svg>
-              </span>
-            </div>
-            <div class="compat-logo" title="Google Gemini">
-              <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/googlegemini/8E75B2" alt="Google Gemini" loading="lazy" /></span>
-            </div>
-            <div class="compat-logo" title="Grok">
-              <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/x/FFFFFF" alt="Grok" loading="lazy" /></span>
-            </div>
-            <div class="compat-logo" title="Claude">
-              <span class="compat-logo__orb"><img src="https://cdn.simpleicons.org/anthropic/D4A27F" alt="Claude" loading="lazy" /></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <!-- TOAST -->
@@ -668,8 +644,7 @@
     </div>
   </footer>
 
-  <script src="/landing/night-sky.js" defer></script>
-  <script src="/landing/landing.js?v=terms-2" defer></script>
+  <script src="/landing/landing.js?v=lifecycle-4" defer></script>
   <script type="importmap">
   {
     "imports": {
