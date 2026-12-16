@@ -10,7 +10,10 @@ import LiveClock from "@/components/dashboard/LiveClock";
 import { getLocalGreeting } from "@/lib/city/localGreeting";
 import {
   DEFAULT_LOCAL_LOCATION,
-  readLocalLocation,
+  greetingCityName,
+  isPlaceholderCity,
+  readHeaderCityLabel,
+  resolveDisplayLocation,
   type LocalLocation
 } from "@/lib/city/localLocation";
 import {
@@ -299,36 +302,80 @@ async function hydrateQuote(): Promise<QuoteView> {
   return readQuote();
 }
 
-function waitForSettledLocation(ms = 600): Promise<LocalLocation> {
+function withHeaderCity(loc: LocalLocation): LocalLocation {
+  const headerCity = readHeaderCityLabel();
+  if (!headerCity) return loc;
+  return {
+    ...loc,
+    greetingPlaceName: headerCity,
+    city: isPlaceholderCity(loc.city) ? headerCity : loc.city
+  };
+}
+
+/**
+ * Match the dashboard header: prefer live geo label, then last known / manual home,
+ * then timezone fallback. Never resolves to "Your City".
+ */
+function waitForSettledLocation(ms = 1800): Promise<LocalLocation> {
   return new Promise((resolve) => {
     let settled = false;
     let timer = 0;
+    let poll = 0;
     const finish = (loc: LocalLocation) => {
       if (settled) return;
       settled = true;
       if (timer) window.clearTimeout(timer);
+      if (poll) window.clearInterval(poll);
       window.removeEventListener("dimad:local-location", onEvent as EventListener);
       window.removeEventListener("dimad:location-updated", onEvent as EventListener);
-      resolve(loc);
+      resolve(withHeaderCity(loc));
     };
     const onEvent = (event: Event) => {
       const detail = (event as CustomEvent<LocalLocation>).detail;
-      finish(detail && detail.city ? detail : readLocalLocation());
+      const next = detail && detail.city ? detail : resolveDisplayLocation();
+      if (!isPlaceholderCity(greetingCityName(next))) {
+        finish(next);
+      }
     };
     window.addEventListener("dimad:local-location", onEvent as EventListener);
     window.addEventListener("dimad:location-updated", onEvent as EventListener);
     try {
-      const current = readLocalLocation();
-      if (current.pinned || current.source === "manual" || current.source === "geolocation") {
+      const current = resolveDisplayLocation();
+      const place = greetingCityName(current);
+      if (
+        !isPlaceholderCity(place) &&
+        (current.pinned ||
+          current.source === "manual" ||
+          current.source === "geolocation" ||
+          Boolean(readHeaderCityLabel()))
+      ) {
         finish(current);
         return;
       }
     } catch {
-      /* wait for timeout */
+      /* wait for timeout / poll */
     }
+    poll = window.setInterval(() => {
+      try {
+        const headerCity = readHeaderCityLabel();
+        if (headerCity) {
+          finish(resolveDisplayLocation());
+          return;
+        }
+        const current = resolveDisplayLocation();
+        if (
+          !isPlaceholderCity(greetingCityName(current)) &&
+          (current.source === "geolocation" || current.pinned || current.source === "manual")
+        ) {
+          finish(current);
+        }
+      } catch {
+        /* keep waiting */
+      }
+    }, 120);
     timer = window.setTimeout(() => {
       try {
-        finish(readLocalLocation());
+        finish(resolveDisplayLocation());
       } catch {
         finish(DEFAULT_LOCAL_LOCATION);
       }
@@ -350,7 +397,7 @@ export function DailyWelcomeModal({
   const [loc, setLoc] = useState<LocalLocation>(() => DEFAULT_LOCAL_LOCATION);
 
   const greeting = useMemo(() => {
-    const place = loc.greetingPlaceName || loc.city || "Your City";
+    const place = greetingCityName(loc);
     if (loc.helloOverride) {
       return { word: loc.helloOverride, city: place };
     }
@@ -406,7 +453,7 @@ export function DailyWelcomeModal({
         if (cancelled) return;
         try {
           setQuote(readQuote());
-          setLoc(readLocalLocation());
+          setLoc(withHeaderCity(resolveDisplayLocation()));
         } catch {
           setQuote(readQuote());
           setLoc(DEFAULT_LOCAL_LOCATION);
@@ -430,7 +477,8 @@ export function DailyWelcomeModal({
         setTodaySeconds(readTodayFocusSeconds());
         setClockedIn(isFocusTimerRunning());
         setStreak(readStreakDays());
-        setLoc(readLocalLocation());
+        // Keep greeting in sync with whatever the dashboard header is showing.
+        setLoc(withHeaderCity(resolveDisplayLocation()));
         snapshotWritten.current = false;
       } finally {
         if (!cancelled) setContentReady(true);

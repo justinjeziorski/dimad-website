@@ -132,7 +132,7 @@ function applyWeatherApiLocation(
   if (!loc) return null;
   const countryRaw = String(countryOverride || loc.country || "").trim();
   const refined = refineLocationDisplay({
-    city: String(loc.name || "Your City"),
+    city: String(loc.name || "").trim() || "New York",
     country: canonicalizeCountryName(countryRaw) || countryRaw,
     tz_id: String(loc.tz_id || "UTC"),
     lat: Number(loc.lat),

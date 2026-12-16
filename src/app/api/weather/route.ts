@@ -123,7 +123,7 @@ async function fetchOpenMeteoFallback(lat: number, lon: number) {
     }
   }
   const location: WeatherApiLocation = {
-    name: hubHit?.city || cityName || (wx.timezone === "Asia/Yerevan" ? "Yerevan" : "Your City"),
+    name: hubHit?.city || cityName || (wx.timezone === "Asia/Yerevan" ? "Yerevan" : "New York"),
     region: String(geo?.principalSubdivision || geo?.admin1 || "").trim(),
     country:
       hubHit?.country || countryName || (wx.timezone === "Asia/Yerevan" ? "Armenia" : ""),

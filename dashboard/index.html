@@ -25,7 +25,7 @@
   </script>
 
   <!-- Native React islands: preload before views so mount is not blocked -->
-  <link rel="preload" href="/embeds/yerevan-header.js?v=58" as="script" />
+  <link rel="preload" href="/embeds/yerevan-header.js?v=59" as="script" />
   <link rel="preload" href="/embeds/dashboard-snapshots.js?v=1" as="script" />
 
   <!-- TAILWIND & FONTS DEPENDENCIES -->
@@ -464,6 +464,17 @@
     body.welcome-cinematic .dimad-app-root {
       visibility: hidden;
       pointer-events: none;
+    }
+    /* Dimad AI dock lives outside .dimad-app-root — keep it off until briefing dismisses */
+    body.welcome-locked .cc-dimad-ai-dock,
+    body.welcome-locked .cc-dimad-ai-logo,
+    body.welcome-locked .cc-dimad-ai-float,
+    body.welcome-cinematic .cc-dimad-ai-dock,
+    body.welcome-cinematic .cc-dimad-ai-logo,
+    body.welcome-cinematic .cc-dimad-ai-float {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
     }
 
     /* COLLAPSED SIDEBAR STATES */

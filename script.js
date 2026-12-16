@@ -96,7 +96,7 @@ async function loadViews() {
 }
 
 /** Native React City Header island (replaces slow iframe). */
-const YEREVAN_HEADER_BUNDLE = '/embeds/yerevan-header.js?v=58';
+const YEREVAN_HEADER_BUNDLE = '/embeds/yerevan-header.js?v=59';
 let _yerevanHeaderScriptPromise = null;
 
 function ensureYerevanHeaderBundle() {
@@ -159,7 +159,7 @@ async function mountYerevanHeader() {
 }
 
 /** Daily Briefing welcome island + animated header points. */
-const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=18';
+const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=19';
 let _dailyWelcomeScriptPromise = null;
 
 function ensureDailyWelcomeBundle() {

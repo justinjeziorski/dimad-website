@@ -6,6 +6,8 @@ import { AnimatedPoints } from "@/components/welcome/AnimatedPoints";
 import { CURATED_CITIES, resolveGeolocationState, resolveManualCity } from "@/data/cities";
 import { fetchWeatherByCoords } from "@/lib/city/weather";
 import {
+  greetingCityName,
+  isPlaceholderCity,
   readLocalLocation,
   writeLocalLocation,
   writeLocationServicesEnabled,
@@ -81,7 +83,7 @@ export default function OnboardingWelcomeModal({
     []
   );
 
-  const placeLabel = loc.greetingPlaceName || loc.city || "Your City";
+  const placeLabel = greetingCityName(loc);
 
   const refreshLocation = useCallback(async () => {
     if (!navigator.geolocation) {
@@ -270,7 +272,7 @@ export default function OnboardingWelcomeModal({
                 <button
                   type="button"
                   className="ow-primary"
-                  disabled={!placeLabel || placeLabel === "Your City"}
+                  disabled={!placeLabel || isPlaceholderCity(placeLabel)}
                   onClick={() => void claimBonus()}
                 >
                   {bonusBusy ? "Adding welcome DIM…" : "Continue"}

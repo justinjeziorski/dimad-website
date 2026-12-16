@@ -120,7 +120,7 @@ export function readLastLoc(): CityCoords | null {
     return {
       lat: Number(raw.lat),
       lon: Number(raw.lon),
-      city: String(raw.city || "Your City")
+      city: String(raw.city || "").trim() || "New York"
     };
   } catch {
     return null;

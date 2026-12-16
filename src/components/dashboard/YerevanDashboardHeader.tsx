@@ -425,9 +425,10 @@ export default function YerevanDashboardHeader({
   const liveCountryLabel = String(coords.country || "").trim();
   const effectiveCountry = (IS_DEV && previewCountry != null ? previewCountry : liveCountryLabel).trim();
   const toolkit = resolveCountryToolkit(effectiveCountry);
-  const programmedCity = String(coords.city || "").trim() || "Your City";
+  const programmedCity = String(coords.city || "").trim() || "New York";
+  const greetingCityRaw = String(greetingPlaceName || "").trim() || programmedCity;
   const greetingCity =
-    String(greetingPlaceName || "").trim() || programmedCity;
+    !greetingCityRaw || /^your city$/i.test(greetingCityRaw) ? programmedCity : greetingCityRaw;
   const cityGreeting = getLocalGreeting(greetingCity, effectiveCountry || liveCountryLabel);
   const helloSource = helloOverride
     ? helloOverride
