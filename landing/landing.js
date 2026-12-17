@@ -17,7 +17,17 @@
     const banner = document.getElementById("toastBanner");
     const text = document.getElementById("toastMessage");
     if (!banner || !text) return;
-    text.textContent = msg;
+    text.textContent = "";
+    String(msg).split(/(dimad)/).forEach((part) => {
+      if (part === "dimad") {
+        const span = document.createElement("span");
+        span.className = "about-dimad";
+        span.textContent = part;
+        text.appendChild(span);
+      } else if (part) {
+        text.appendChild(document.createTextNode(part));
+      }
+    });
     banner.classList.remove("opacity-0", "-translate-y-2");
     banner.classList.add("opacity-100", "translate-y-0");
     clearTimeout(toastTimer);
@@ -301,7 +311,7 @@
       }
       form.reset();
       if (success) success.classList.remove("hidden");
-      showToast("Message sent to Dimad");
+      showToast("Message sent to dimad");
       setTimeout(() => window.closeContactModal(), 1400);
     } catch (err) {
       if (error) {
@@ -382,7 +392,7 @@
       bullets: [
         ["Self-service booking.", "Compare flights and stays, then reserve them on your own time."],
         ["Human concierge.", "One of our trusted travel agents plans and books the trip for you, from flights and stays to dining."],
-        ["Either way.", "Points apply to the trip, and what you see is what you pay. Dimad never charges extra for flights or hotels."]
+        ["Either way.", "Points apply to the trip, and what you see is what you pay. <span class=\"about-dimad\">dimad</span> never charges extra for flights or hotels."]
       ]
     }
   ];
