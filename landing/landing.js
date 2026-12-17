@@ -342,139 +342,37 @@
     }
   });
 
-  const LIFECYCLE_STAGES = [
-    {
-      id: "build",
-      index: "01",
-      label: "Build",
-      step: "01 / Build",
-      slogan: "It All Starts With an Idea",
-      desc: "Everything you make, and everyone you make it with, in one place.",
-      bullets: [
-        ["Content scheduler.", "One calendar from idea to scheduled release."],
-        ["Creator pipeline.", "Sponsorships, brand deals and outbound pitches, tracked to the follow-up."],
-        ["AI in your workspace.", "Brainstorm, draft, write, and create content with your favorite AI tools, then use our Canva quick-link to finalize visuals."]
-      ]
-    },
-    {
-      id: "manage",
-      index: "02",
-      label: "Manage",
-      step: "02 / Manage",
-      slogan: "Even Good Ideas Need Managing",
-      desc: "Stop wasting time wondering what's working and what isn't. Our third-party integrations make it easy to understand the numbers behind your ideas.",
-      bullets: [
-        ["Sales and expenses.", "Sync from Stripe, your storefronts, and bank accounts into one feed."],
-        ["Invoices and proposals.", "Create, send, and track with clear payment status."],
-        ["P&L Maintenance.", "Watch cash flow clearly and use our AI features to stay on top of your P&L without manual bookkeeping."]
-      ]
-    },
-    {
-      id: "earn",
-      index: "03",
-      label: "Earn",
-      step: "03 / Earn",
-      slogan: "A Thank You For Showing Up",
-      desc: "A first-of-its-kind workspace that rewards you for showing up. We know starting something alone is hard. Here's a little something to keep you going.",
-      bullets: [
-        ["Earn.", "Monthly point deposits for subscribing, time-based milestones, and hours spent building."],
-        ["Redeem.", "Use points as travel credits on your concierge bookings, in-platform services such as additional AI usage, onward travel tickets, and data storage."],
-        ["Loyalty.", "Every point is earned through an investment in yourself. We just thank you for being here."]
-      ]
-    },
-    {
-      id: "book",
-      index: "04",
-      label: "Book",
-      step: "04 / Book",
-      slogan: "Go Anywhere...It's On Us",
-      desc: "You choose how the trip gets booked. Reserve flights and stays yourself, or have one of our trusted travel agents plan and book it for you.",
-      bullets: [
-        ["Self-service booking.", "Compare flights and stays, then reserve them on your own time."],
-        ["Human concierge.", "One of our trusted travel agents plans and books the trip for you, from flights and stays to dining."],
-        ["Either way.", "Points apply to the trip, and what you see is what you pay. <span class=\"about-dimad\">dimad</span> never charges extra for flights or hotels."]
-      ]
-    }
-  ];
-
-  function initLifecycle() {
-    const root = document.querySelector("[data-lifecycle]");
-    if (!root) return;
-
-    const nodes = Array.from(root.querySelectorAll(".lifecycle-node[data-stage]"));
-    const arcs = Array.from(root.querySelectorAll(".lifecycle-arc[data-arc]"));
-    const stepEl = root.querySelector("[data-lifecycle-step]");
-    const sloganEl = root.querySelector("[data-lifecycle-slogan]");
-    const descEl = root.querySelector("[data-lifecycle-desc]");
-    const bulletsEl = root.querySelector("[data-lifecycle-bullets]");
-    const hubIndex = root.querySelector("[data-lifecycle-hub-index]");
-    const hubName = root.querySelector("[data-lifecycle-hub-name]");
-    const prevBtn = root.querySelector("[data-lifecycle-prev]");
-    const nextBtn = root.querySelector("[data-lifecycle-next]");
-    let activeId = "build";
-
-    function selectStage(id) {
-      const stage = LIFECYCLE_STAGES.find((item) => item.id === id);
-      if (!stage) return;
-      activeId = stage.id;
-
-      nodes.forEach((node) => {
-        const on = node.getAttribute("data-stage") === stage.id;
-        node.classList.toggle("is-active", on);
-        node.setAttribute("aria-selected", on ? "true" : "false");
+  /* Dashboard pillar cards: click an item to read its description (one open per card). */
+  function initPillarItems() {
+    document.querySelectorAll(".pillar-card__list").forEach((list) => {
+      const items = Array.from(list.querySelectorAll(".pillar-item"));
+      items.forEach((item) => {
+        const btn = item.querySelector(".pillar-item__btn");
+        if (!btn) return;
+        btn.addEventListener("click", () => {
+          const open = !item.classList.contains("is-open");
+          items.forEach((other) => {
+            other.classList.remove("is-open");
+            const ob = other.querySelector(".pillar-item__btn");
+            if (ob) ob.setAttribute("aria-expanded", "false");
+          });
+          if (open) {
+            item.classList.add("is-open");
+            btn.setAttribute("aria-expanded", "true");
+          }
+        });
       });
-
-      arcs.forEach((arc) => {
-        arc.classList.toggle("is-active", arc.getAttribute("data-arc") === stage.id);
-      });
-
-      if (hubIndex) hubIndex.textContent = stage.index;
-      if (hubName) hubName.textContent = stage.label;
-      if (stepEl) stepEl.textContent = stage.step;
-      if (sloganEl) sloganEl.textContent = stage.slogan;
-      if (descEl) descEl.textContent = stage.desc;
-      if (bulletsEl) {
-        bulletsEl.innerHTML = stage.bullets
-          .map(([lead, rest]) => `<li><span>${lead}</span> ${rest}</li>`)
-          .join("");
-      }
-    }
-
-    function stepBy(delta) {
-      const index = LIFECYCLE_STAGES.findIndex((item) => item.id === activeId);
-      const next = (index + delta + LIFECYCLE_STAGES.length) % LIFECYCLE_STAGES.length;
-      selectStage(LIFECYCLE_STAGES[next].id);
-    }
-
-    nodes.forEach((node) => {
-      node.addEventListener("click", () => selectStage(node.getAttribute("data-stage")));
     });
-    if (prevBtn) prevBtn.addEventListener("click", () => stepBy(-1));
-    if (nextBtn) nextBtn.addEventListener("click", () => stepBy(1));
-
-    const screen = root.querySelector(".lifecycle-screen");
-    if (screen) {
-      screen.addEventListener("keydown", (event) => {
-        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-        event.preventDefault();
-        stepBy(event.key === "ArrowRight" ? 1 : -1);
-        const active = root.querySelector(".lifecycle-node.is-active");
-        if (active) active.focus();
-      });
-    }
-
-    window.goToLifecycleStage = function (id) {
-      selectStage(id);
-      const section = document.getElementById("lifecycle");
-      if (section) {
-        section.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    };
-
-    selectStage(activeId);
   }
 
-  initLifecycle();
+  initPillarItems();
+
+  /* Scroll to the interactive demo, optionally opening one of its pieces. */
+  window.goToDemo = function (piece) {
+    if (piece && typeof window.demoOpen === "function") window.demoOpen(piece);
+    const section = document.getElementById("demo");
+    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   function initNomadChart() {
     const charts = document.querySelectorAll("[data-nomad-chart]");

@@ -1250,230 +1250,6 @@ button.identity-badge:hover {
 }
 
 
-/* 03 / Life Cycle — cafe photo, buttons live on the laptop screen */
-.lifecycle-stage-section {
-  padding: 3.5rem 1.25rem;
-}
-
-.lifecycle-stage {
-  display: grid;
-  gap: 1.35rem;
-  max-width: 76rem;
-  margin: 0 auto;
-  align-items: start;
-}
-
-.lifecycle-stage__frame {
-  margin: 0;
-  overflow: hidden;
-  border-radius: 1.25rem;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-}
-
-.lifecycle-stage__shot {
-  position: relative;
-  width: 100%;
-  /* Zoom toward the bottom right so the laptop grows while the phone and cup stay in frame */
-  transform: scale(1.28);
-  transform-origin: 100% 100%;
-}
-
-.lifecycle-stage__shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.lifecycle-screen {
-  position: absolute;
-  left: 58.97%;
-  top: 42.12%;
-  width: 24.92%;
-  height: 24.07%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 0;
-  z-index: 2;
-}
-
-.lifecycle-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
-}
-
-/* Clockwise loop: Build, Manage, Earn, Book */
-.lifecycle-node[data-stage="earn"] {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-.lifecycle-node[data-stage="book"] {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.lifecycle-node {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 0;
-  padding: 0.15rem;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #fff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.1;
-  cursor: pointer;
-  text-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.9),
-    0 0 6px rgba(0, 0, 0, 0.65);
-  transition: color 0.15s ease;
-}
-
-.lifecycle-node:hover {
-  color: #f5b942;
-}
-
-.lifecycle-node:focus-visible {
-  outline: 2px solid #f5b942;
-  outline-offset: -2px;
-}
-
-.lifecycle-node.is-active {
-  background: transparent;
-  color: #f5b942;
-}
-
-.lifecycle-reader {
-  border-radius: 1.25rem;
-  padding: 1.25rem 1.35rem 1.15rem;
-}
-
-.lifecycle-reader__step {
-  font-size: 0.6875rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: #fbbf24;
-  font-weight: 700;
-  margin-bottom: 0.55rem;
-}
-
-.lifecycle-reader__slogan {
-  font-size: 1.35rem;
-  line-height: 1.2;
-  font-weight: 800;
-  color: #fff;
-  margin: 0 0 0.55rem;
-  min-height: 2.4em;
-  letter-spacing: -0.01em;
-}
-
-.lifecycle-next {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 1.15rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #f5b942;
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-}
-
-.lifecycle-next:hover {
-  color: #fde68a;
-}
-
-.lifecycle-next:focus-visible {
-  outline: 2px solid #f5b942;
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-
-.lifecycle-reader__desc {
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: rgba(148, 163, 184, 0.98);
-  margin: 0 0 1rem;
-}
-
-.lifecycle-reader__bullets {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.65rem;
-}
-
-.lifecycle-reader__bullets li {
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: rgba(226, 232, 240, 0.95);
-}
-
-.lifecycle-reader__bullets li span {
-  color: #fbbf24;
-  font-weight: 600;
-}
-
-.lifecycle-reader__bullets li span.about-dimad {
-  color: #f5b942;
-  font-weight: 800;
-}
-
-@media (max-width: 899px) {
-  .lifecycle-stage__frame {
-    height: 26rem;
-  }
-
-  .lifecycle-stage__shot {
-    width: 188%;
-    margin-left: -58%;
-    margin-top: -8%;
-  }
-}
-
-@media (min-width: 900px) {
-  .lifecycle-stage-section {
-    padding: 4.5rem 2rem;
-  }
-
-  .lifecycle-stage {
-    grid-template-columns: minmax(18rem, 0.86fr) minmax(0, 1.14fr);
-    gap: 2rem 2.4rem;
-  }
-
-  .lifecycle-stage__frame {
-    order: 2;
-  }
-
-  .lifecycle-stage__copy {
-    order: 1;
-  }
-
-  .lifecycle-reader {
-    padding: 1.5rem 1.65rem 1.35rem;
-  }
-
-  .lifecycle-reader__slogan {
-    font-size: 1.55rem;
-  }
-}
-
 .terms-modal-panel {
   width: min(760px, 100%);
   max-height: min(88vh, 920px);
@@ -1526,4 +1302,101 @@ button.identity-badge:hover {
 
 .terms-doc a:hover {
   color: #fde68a;
+}
+
+/* Pillar cards: clickable items that expand to a one-line description */
+@media (min-width: 1100px) {
+  .hero-pillars__grid {
+    align-items: start;
+  }
+
+  .hero-pillars__grid .hero-orbit-wrap {
+    align-self: center;
+  }
+}
+
+.pillar-item__btn {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline dotted rgba(255, 255, 255, 0.35);
+  text-underline-offset: 0.22em;
+  transition: color 0.15s ease;
+}
+
+.pillar-item__btn:hover,
+.pillar-item.is-open .pillar-item__btn {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.pillar-item__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.pillar-item__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.28s ease, visibility 0s linear 0.28s;
+}
+
+.pillar-item.is-open .pillar-item__panel {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.28s ease, visibility 0s;
+}
+
+.pillar-item__panel > div {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.pillar-item__panel p {
+  margin: 0;
+  padding: 0.35rem 0 0.15rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: rgba(203, 213, 225, 0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pillar-item__panel,
+  .pillar-item.is-open .pillar-item__panel {
+    transition: none;
+  }
+}
+
+/* 01 / Start With Who You Are: cafe photo underlay, top half only, fading into the section background */
+#audience > * {
+  position: relative;
+  z-index: 1;
+}
+
+#audience::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 58%;
+  z-index: 0;
+  pointer-events: none;
+  background: url("/assets/landing-lifecycle-cafe.jpg") center 30% / cover no-repeat;
+  opacity: 0.32;
+  -webkit-mask-image:
+    linear-gradient(180deg, #000 0%, #000 28%, transparent 100%),
+    linear-gradient(to bottom right, #000 0%, #000 18%, transparent 68%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, #000 0%, #000 28%, transparent 100%),
+    linear-gradient(to bottom right, #000 0%, #000 18%, transparent 68%);
+  mask-composite: intersect;
 }

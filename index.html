@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/landing/landing.css?v=orbit-15">
+  <link rel="stylesheet" href="/landing/landing.css?v=hero-6">
+  <link rel="stylesheet" href="/landing/demo.css?v=demo-26">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -42,7 +43,7 @@
         <button type="button" onclick="openModal('Concierge')" class="hover:text-white transition-colors">Concierge</button>
         <button type="button" onclick="openModal('Rewards')" class="hover:text-white transition-colors">Rewards</button>
         <button type="button" onclick="openModal('Pricing')" class="hover:text-white transition-colors">Pricing</button>
-        <button type="button" onclick="openModal('Demo')" class="brand-gold font-semibold hover:opacity-90 transition-opacity">Demo</button>
+        <button type="button" onclick="goToDemo()" class="brand-gold font-semibold hover:opacity-90 transition-opacity">Demo</button>
       </nav>
 
       <div class="flex items-center gap-3">
@@ -137,9 +138,9 @@
               </header>
               <p class="pillar-card__tag">Plan and publish</p>
               <ul class="pillar-card__list">
-                <li>Smart scheduling and content calendar</li>
-                <li>Sponsorship and brand-deal pipeline</li>
-                <li>AI workspace with a Canva quick-link</li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-build-1">Content scheduler</button><div class="pillar-item__panel" id="pi-build-1"><div><p>One calendar from idea to scheduled release.</p></div></div></li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-build-2">Creator pipeline</button><div class="pillar-item__panel" id="pi-build-2"><div><p>Sponsorships, brand deals and outbound pitches, tracked to the follow-up.</p></div></div></li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-build-3">AI in your workspace</button><div class="pillar-item__panel" id="pi-build-3"><div><p>Brainstorm, draft, write, and create content with your favorite AI tools, then use our Canva quick-link to finalize visuals.</p></div></div></li>
               </ul>
             </article>
             <article class="pillar-card pillar-card--manage">
@@ -148,9 +149,9 @@
               </header>
               <p class="pillar-card__tag">Run the business</p>
               <ul class="pillar-card__list">
-                <li>Revenue and expenses synced from Stripe, storefronts, banks</li>
-                <li>Invoices and proposals with payment status</li>
-                <li>Live P&L and cash flow</li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-manage-1">Sales and expenses</button><div class="pillar-item__panel" id="pi-manage-1"><div><p>Sync from Stripe, your storefronts, and bank accounts into one feed.</p></div></div></li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-manage-2">Invoices and proposals</button><div class="pillar-item__panel" id="pi-manage-2"><div><p>Create, send, and track with clear payment status.</p></div></div></li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-manage-3">P&amp;L maintenance</button><div class="pillar-item__panel" id="pi-manage-3"><div><p>Watch cash flow clearly and use our AI features to stay on top of your P&amp;L without manual bookkeeping.</p></div></div></li>
               </ul>
             </article>
             <div class="hero-orbit-wrap">
@@ -208,9 +209,9 @@
               </header>
               <p class="pillar-card__tag">Get rewarded</p>
               <ul class="pillar-card__list">
-                <li>Monthly points for subscribing</li>
-                <li>Milestone and hours-built rewards</li>
-                <li>Redeem on travel, AI usage, and storage</li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-earn-1">Earn</button><div class="pillar-item__panel" id="pi-earn-1"><div><p>Monthly point deposits for subscribing, time-based milestones, and hours spent building.</p></div></div></li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-earn-2">Redeem</button><div class="pillar-item__panel" id="pi-earn-2"><div><p>Use points as travel credits on your concierge bookings, in-platform services such as additional AI usage, onward travel tickets, and data storage.</p></div></div></li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-earn-3">Loyalty</button><div class="pillar-item__panel" id="pi-earn-3"><div><p>Every point is earned through an investment in yourself. We just thank you for being here.</p></div></div></li>
               </ul>
             </article>
             <article class="pillar-card pillar-card--book">
@@ -219,13 +220,266 @@
               </header>
               <p class="pillar-card__tag">Go anywhere</p>
               <ul class="pillar-card__list">
-                <li>Self-service flights and stays</li>
-                <li>Human concierge plans and books it for you</li>
-                <li>City guides and local widgets wherever you land</li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-book-1">Self-service booking</button><div class="pillar-item__panel" id="pi-book-1"><div><p>Compare flights and stays, then reserve them on your own time.</p></div></div></li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-book-2">Human concierge</button><div class="pillar-item__panel" id="pi-book-2"><div><p>One of our trusted travel agents plans and books the trip for you, from flights and stays to dining.</p></div></div></li>
+                <li class="pillar-item"><button type="button" class="pillar-item__btn" aria-expanded="false" aria-controls="pi-book-3">Either way</button><div class="pillar-item__panel" id="pi-book-3"><div><p>Points apply to the trip, and what you see is what you pay. <span class="about-dimad">dimad</span> never charges extra for flights or hotels.</p></div></div></li>
               </ul>
             </article>
             </div>
           </div>
+      </div>
+    </section>
+
+    <!-- AUDIENCE / IDENTITY HOOK -->
+    <section id="audience" class="section-panel relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
+      <div class="max-w-7xl mx-auto">
+        <div class="max-w-3xl mb-14 sm:mb-16">
+          <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
+            01 / Start With Who You Are
+          </div>
+          <h2 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-[1.12] mb-6">
+            For those who choose their own direction.
+          </h2>
+          <div class="space-y-4 text-base sm:text-lg text-slate-300 leading-relaxed font-light">
+            <p>
+              You don’t measure success by where you sit, how many hours you work, or how busy your calendar looks.
+            </p>
+            <p>
+              You measure it by what you build, the opportunities you create, and the life you get to experience along the way. <span class="about-dimad">dimad</span> brings the essential parts of your independent lifestyle into one connected environment.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+          <article class="identity-card identity-card--creator landing-panel rounded-2xl p-6 sm:p-7">
+            <div class="identity-card__photo" style="background-image: url('/assets/landing-identity-creator.jpg')" aria-hidden="true"></div>
+            <div class="identity-card__body">
+            <div class="flex items-center justify-between mb-5">
+              <span class="text-[10px] uppercase tracking-[0.2em] text-amber-400/90 font-semibold">Identity 01</span>
+            </div>
+            <h3 class="text-xl sm:text-2xl font-bold text-white mb-3">The Creator</h3>
+            <p class="text-sm sm:text-base text-amber-400 italic leading-relaxed mb-4">
+              “I'm happiest making something that didn't exist yesterday.”
+            </p>
+            <p class="text-sm text-slate-400 leading-relaxed mb-6">
+              You build what you imagine. But the business side keeps pulling you out of it. Writing, video, products, software. You live in the work itself. You want ideas to move from rough draft to published without the disorganized mess.
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="identity-start">Start here</span>
+              <button type="button" class="identity-badge" onclick="goToDemo('pipeline')">Build Your Business</button>
+            </div>
+            </div>
+          </article>
+
+          <article class="identity-card identity-card--entrepreneur landing-panel rounded-2xl p-6 sm:p-7">
+            <div class="identity-card__photo" style="background-image: url('/assets/landing-identity-entrepreneur.jpg')" aria-hidden="true"></div>
+            <div class="identity-card__body">
+            <div class="flex items-center justify-between mb-5">
+              <span class="text-[10px] uppercase tracking-[0.2em] text-amber-400/90 font-semibold">Identity 02</span>
+            </div>
+            <h3 class="text-xl sm:text-2xl font-bold text-white mb-3">The Entrepreneur</h3>
+            <p class="text-sm sm:text-base text-amber-400 italic leading-relaxed mb-4">
+              “I didn't leave the 9-to-5 just to build another one.”
+            </p>
+            <p class="text-sm text-slate-400 leading-relaxed mb-6">
+              You don't want to inherit someone else's path. You want to create your own. The trade-off is that now you're also the CEO, the marketing manager, the accountant, the sales representative. You need a place where you can do it all.
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="identity-start">Start here</span>
+              <button type="button" class="identity-badge" onclick="goToDemo('inbox')">Manage Your Business</button>
+            </div>
+            </div>
+          </article>
+
+          <article class="identity-card identity-card--nomad landing-panel rounded-2xl p-6 sm:p-7">
+            <div class="identity-card__photo" style="background-image: url('/assets/landing-identity-nomad.jpg?v=2')" aria-hidden="true"></div>
+            <div class="identity-card__body">
+            <div class="flex items-center justify-between mb-5">
+              <span class="text-[10px] uppercase tracking-[0.2em] text-amber-400/90 font-semibold">Identity 03</span>
+            </div>
+            <h3 class="text-xl sm:text-2xl font-bold text-white mb-3">The Nomad</h3>
+            <p class="text-sm sm:text-base text-amber-400 italic leading-relaxed mb-4">
+              “I want to travel, but I need reliable income at the same time.”
+            </p>
+            <p class="text-sm text-slate-400 leading-relaxed mb-6">
+              You want the freedom to wake up wherever you choose and do what you want with your time. Work is simply the fuel that funds the next flight. Keep just enough structure so you can plan your next trip sooner.
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="identity-start">Start here</span>
+              <button type="button" class="identity-badge" onclick="goToDemo('concierge')">Redeem for the Trip</button>
+            </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEMO: the deconstructed dashboard -->
+    <section id="demo" class="demo section-panel relative z-20 py-20 px-5 sm:px-8 border-t border-white/10" aria-labelledby="demoTitle">
+      <div class="max-w-7xl mx-auto">
+        <div class="max-w-3xl mb-10 sm:mb-12">
+          <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
+            02 / Try It
+          </div>
+          <h2 id="demoTitle" class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-[1.12] mb-6">
+            The dashboard, taken apart.
+          </h2>
+          <p class="text-base sm:text-lg text-slate-300 leading-relaxed font-light">
+            Meet Alex: a creator, a founder, and a nomad. Pick a city, then pull any piece of <span class="about-dimad">dimad</span> off the counter and play with it. Everything here is demo data.
+          </p>
+        </div>
+
+        <div class="demo-stage" id="demoStage" data-city="new-york" data-view="spread">
+          <div class="demo-stage__bg" aria-hidden="true">
+            <img class="demo-bg is-active" data-bg="new-york" src="/assets/demo-cities/new-york.jpg" alt="" decoding="async" />
+            <img class="demo-bg" data-bg="barcelona" src="/assets/demo-cities/barcelona.jpg" alt="" loading="lazy" decoding="async" />
+            <img class="demo-bg" data-bg="medellin" src="/assets/demo-cities/medellin.jpg" alt="" loading="lazy" decoding="async" />
+            <img class="demo-bg" data-bg="da-nang" src="/assets/demo-cities/da-nang.jpg" alt="" loading="lazy" decoding="async" />
+            <span class="demo-stage__shade"></span>
+          </div>
+
+          <!-- HUD: shared state for every piece -->
+          <div class="demo-hud">
+            <div class="demo-hud__who">
+              <span class="demo-hud__avatar" aria-hidden="true">A</span>
+              <span class="demo-hud__name">Alex<small>demo workspace</small></span>
+            </div>
+            <div class="demo-hud__cities" role="group" aria-label="Choose a city">
+              <button type="button" class="demo-chip is-active" data-city-chip="new-york" aria-pressed="true">New York</button>
+              <button type="button" class="demo-chip" data-city-chip="barcelona" aria-pressed="false">Barcelona</button>
+              <button type="button" class="demo-chip" data-city-chip="medellin" aria-pressed="false">Medellín</button>
+              <button type="button" class="demo-chip" data-city-chip="da-nang" aria-pressed="false">Da Nang</button>
+            </div>
+            <div class="demo-hud__dim" title="Demo balance">
+              <span class="demo-hud__toast" id="demoToast" role="status" aria-live="polite"></span>
+              <span data-demo-dim>62,750</span> <small>DIM</small>
+            </div>
+          </div>
+
+          <!-- SPREAD: every ingredient on the counter -->
+          <div class="demo-spread" id="demoSpread">
+            <p class="demo-spread__hint">Pull any piece forward.</p>
+            <div class="demo-spread__grid">
+
+              <button type="button" class="demo-tile demo-tile--city" data-open="city">
+                <span class="demo-tile__kicker">01 · Your City</span>
+                <span class="demo-tile__title">Lands where you land</span>
+                <span class="demo-tile__body">
+                  <span class="demo-mini-city">
+                    <strong data-demo-city-name>New York</strong>
+                    <em data-demo-city-time>--:--</em>
+                  </span>
+                  <span class="demo-mini-pills" data-demo-city-pills></span>
+                </span>
+              </button>
+
+              <button type="button" class="demo-tile demo-tile--inbox" data-open="inbox">
+                <span class="demo-tile__kicker">02 · Inbox + Calendar</span>
+                <span class="demo-tile__title">Sync your Gmail or Outlook</span>
+                <span class="demo-tile__body">
+                  <span class="demo-mini-mail"><b>Delta</b> Your flight is confirmed</span>
+                  <span class="demo-mini-mail"><b>Stripe</b> Payout of $2,480 sent</span>
+                  <span class="demo-mini-mail"><b>Northline</b> Re: sponsorship</span>
+                  <span class="demo-mini-week"><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i></span>
+                </span>
+              </button>
+
+              <button type="button" class="demo-tile demo-tile--pipeline" data-open="pipeline">
+                <span class="demo-tile__kicker">03 · Creator Pipeline</span>
+                <span class="demo-tile__title">Track every pitch</span>
+                <span class="demo-tile__body">
+                  <span class="demo-mini-cols">
+                    <span><em>4</em>Reached out</span>
+                    <span><em>2</em>Active</span>
+                    <span><em>3</em>Closed</span>
+                  </span>
+                </span>
+              </button>
+
+              <button type="button" class="demo-tile demo-tile--concierge" data-open="concierge">
+                <span class="demo-tile__kicker">04 · Concierge</span>
+                <span class="demo-tile__title">We don't just plan the trip. We book it.</span>
+                <span class="demo-tile__body">
+                  <span class="demo-mini-route">Alex <i></i> <strong data-demo-city-name>New York</strong></span>
+                  <span class="demo-mini-toggle"><b>Self-service</b><b class="on">Human concierge</b></span>
+                </span>
+              </button>
+
+              <button type="button" class="demo-tile demo-tile--loyalty" data-open="loyalty">
+                <span class="demo-tile__kicker">05 · DIM Loyalty</span>
+                <span class="demo-tile__title">Clock in. Without the bad boss.</span>
+                <span class="demo-tile__body">
+                  <span class="demo-mini-cols demo-mini-cols--two">
+                    <span><em><i data-streak>12</i>/365</em>days</span>
+                    <span><em data-demo-dim>62,750</em>DIM ready to redeem</span>
+                  </span>
+                </span>
+              </button>
+
+              <button type="button" class="demo-tile demo-tile--ai" data-open="ai">
+                <span class="demo-tile__kicker">06 · dimad AI</span>
+                <span class="demo-tile__title">The AI that never rations you</span>
+                <span class="demo-tile__body">
+                  <span class="demo-mini-meter"><i data-ai-tile-fill></i></span>
+                  <span class="demo-mini-note"><b class="demo-mini-pct" data-ai-tile-pct>87%</b> used. Keep going.</span>
+                </span>
+              </button>
+
+            </div>
+          </div>
+
+          <!-- FOCUS: one piece forward -->
+          <div class="demo-focus" id="demoFocus" hidden>
+            <div class="demo-focus__top">
+              <button type="button" class="demo-back" id="demoBack">&larr; Back to the spread</button>
+            </div>
+            <div class="demo-focus__layout">
+              <nav class="demo-rail" aria-label="Demo pieces" role="tablist">
+                <button type="button" role="tab" data-rail="city"><span>01</span>Your City</button>
+                <button type="button" role="tab" data-rail="inbox"><span>02</span>Inbox + Calendar</button>
+                <button type="button" role="tab" data-rail="pipeline"><span>03</span>Creator Pipeline</button>
+                <button type="button" role="tab" data-rail="concierge"><span>04</span>Concierge</button>
+                <button type="button" role="tab" data-rail="loyalty"><span>05</span>DIM Loyalty</button>
+                <button type="button" role="tab" data-rail="ai"><span>06</span>dimad AI</button>
+              </nav>
+
+              <div class="demo-panel" id="demoPanel" role="tabpanel" aria-live="polite">
+
+                <!-- YOUR CITY -->
+                <div class="demo-module" data-module="city">
+                  <div class="demo-city-head">
+                    <div>
+                      <p class="demo-city-hello"><span data-city-hello>Hello</span>, Alex.</p>
+                      <h3 class="demo-city-name" data-city-name>New York</h3>
+                      <p class="demo-city-sub"><span data-city-region>NY, United States</span> &middot; <span data-city-time>--:--</span> local</p>
+                    </div>
+                    <div class="demo-city-facts">
+                      <div><small>Language</small><span data-city-lang>English</span></div>
+                      <div><small>Currency</small><span data-city-currency>US Dollar (USD)</span></div>
+                      <div><small>Plugs</small><span data-city-plugs>A, B</span></div>
+                      <div><small>Emergency</small><span data-city-emergency>911</span></div>
+                    </div>
+                  </div>
+                  <p class="demo-city-label">On your dashboard in <span data-city-name-inline>New York</span></p>
+                  <div class="demo-widgets" data-city-widgets></div>
+                  <p class="demo-credit">Photo by <a data-city-credit-link href="https://unsplash.com/@diane_soko" target="_blank" rel="noopener noreferrer"><span data-city-credit>Diane Picchiottino</span></a> on Unsplash</p>
+                </div>
+
+                <!-- Pieces still on the counter -->
+                <div class="demo-module" data-module="inbox" hidden></div>
+                <div class="demo-module" data-module="pipeline" hidden></div>
+                <div class="demo-module" data-module="concierge" hidden></div>
+                <div class="demo-module" data-module="loyalty" hidden></div>
+                <div class="demo-module" data-module="ai" hidden></div>
+              </div>
+
+              <aside class="demo-caption" id="demoCaption">
+                <small>Why it matters</small>
+                <p data-caption></p>
+              </aside>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -234,7 +488,7 @@
       <div class="max-w-7xl mx-auto">
         <div class="max-w-3xl mb-12 sm:mb-14">
           <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
-            01 / The Story
+            03 / The Story
           </div>
           <h2 class="about-title">
             <span class="about-title__lead">Why I built</span>
@@ -417,155 +671,14 @@
       </div>
     </section>
 
-    <!-- AUDIENCE / IDENTITY HOOK -->
-    <section id="audience" class="section-panel relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
-      <div class="max-w-7xl mx-auto">
-        <div class="max-w-3xl mb-14 sm:mb-16">
-          <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
-            02 / Start With Who You Are
-          </div>
-          <h2 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-[1.12] mb-6">
-            For those who choose their own direction.
-          </h2>
-          <div class="space-y-4 text-base sm:text-lg text-slate-300 leading-relaxed font-light">
-            <p>
-              You don’t measure success by where you sit, how many hours you work, or how busy your calendar looks.
-            </p>
-            <p>
-              You measure it by what you build, the opportunities you create, and the life you get to experience along the way. <span class="about-dimad">dimad</span> brings the essential parts of your independent lifestyle into one connected environment.
-            </p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
-          <article class="identity-card identity-card--creator landing-panel rounded-2xl p-6 sm:p-7">
-            <div class="identity-card__photo" style="background-image: url('/assets/landing-identity-creator.jpg')" aria-hidden="true"></div>
-            <div class="identity-card__body">
-            <div class="flex items-center justify-between mb-5">
-              <span class="text-[10px] uppercase tracking-[0.2em] text-amber-400/90 font-semibold">Identity 01</span>
-            </div>
-            <h3 class="text-xl sm:text-2xl font-bold text-white mb-3">The Creator</h3>
-            <p class="text-sm sm:text-base text-amber-400 italic leading-relaxed mb-4">
-              “I'm happiest making something that didn't exist yesterday.”
-            </p>
-            <p class="text-sm text-slate-400 leading-relaxed mb-6">
-              You build what you imagine. But the business side keeps pulling you out of it. Writing, video, products, software. You live in the work itself. You want ideas to move from rough draft to published without the disorganized mess.
-            </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="identity-start">Start here</span>
-              <button type="button" class="identity-badge" onclick="goToLifecycleStage('build')">Build Your Business</button>
-            </div>
-            </div>
-          </article>
-
-          <article class="identity-card identity-card--entrepreneur landing-panel rounded-2xl p-6 sm:p-7">
-            <div class="identity-card__photo" style="background-image: url('/assets/landing-identity-entrepreneur.jpg')" aria-hidden="true"></div>
-            <div class="identity-card__body">
-            <div class="flex items-center justify-between mb-5">
-              <span class="text-[10px] uppercase tracking-[0.2em] text-amber-400/90 font-semibold">Identity 02</span>
-            </div>
-            <h3 class="text-xl sm:text-2xl font-bold text-white mb-3">The Entrepreneur</h3>
-            <p class="text-sm sm:text-base text-amber-400 italic leading-relaxed mb-4">
-              “I didn't leave the 9-to-5 just to build another one.”
-            </p>
-            <p class="text-sm text-slate-400 leading-relaxed mb-6">
-              You don't want to inherit someone else's path. You want to create your own. The trade-off is that now you're also the CEO, the marketing manager, the accountant, the sales representative. You need a place where you can do it all.
-            </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="identity-start">Start here</span>
-              <button type="button" class="identity-badge" onclick="goToLifecycleStage('manage')">Manage Your Business</button>
-            </div>
-            </div>
-          </article>
-
-          <article class="identity-card identity-card--nomad landing-panel rounded-2xl p-6 sm:p-7">
-            <div class="identity-card__photo" style="background-image: url('/assets/landing-identity-nomad.jpg?v=2')" aria-hidden="true"></div>
-            <div class="identity-card__body">
-            <div class="flex items-center justify-between mb-5">
-              <span class="text-[10px] uppercase tracking-[0.2em] text-amber-400/90 font-semibold">Identity 03</span>
-            </div>
-            <h3 class="text-xl sm:text-2xl font-bold text-white mb-3">The Nomad</h3>
-            <p class="text-sm sm:text-base text-amber-400 italic leading-relaxed mb-4">
-              “I want to travel, but I need reliable income at the same time.”
-            </p>
-            <p class="text-sm text-slate-400 leading-relaxed mb-6">
-              You want the freedom to wake up wherever you choose and do what you want with your time. Work is simply the fuel that funds the next flight. Keep just enough structure so you can plan your next trip sooner.
-            </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="identity-start">Start here</span>
-              <button type="button" class="identity-badge" onclick="goToLifecycleStage('earn')">Redeem for the Trip</button>
-            </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- LIFE CYCLE -->
-    <section id="lifecycle" class="lifecycle-stage-section relative z-20 border-t border-white/10">
-      <div class="lifecycle-stage" data-lifecycle>
-        <figure class="lifecycle-stage__frame">
-          <div class="lifecycle-stage__shot">
-            <img
-              src="/assets/landing-lifecycle-cafe.jpg"
-              alt="An open laptop on a cafe table, looking out onto a city street"
-              width="1248"
-              height="831"
-            >
-            <div class="lifecycle-screen" role="tablist" aria-label="Life cycle stages">
-              <svg class="lifecycle-ring" viewBox="0 0 311 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-                <defs>
-                  <marker id="lifecycle-arrowhead" viewBox="0 0 10 10" refX="7" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto">
-                    <path d="M1 1 L8 5 L1 9 z" fill="rgba(255,255,255,0.9)"></path>
-                  </marker>
-                </defs>
-                <g fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke" marker-end="url(#lifecycle-arrowhead)">
-                  <path d="M112 32 Q155.5 22 199 32"></path>
-                  <path d="M233 72 Q243 100 233 128"></path>
-                  <path d="M199 168 Q155.5 178 112 168"></path>
-                  <path d="M78 128 Q68 100 78 72"></path>
-                </g>
-              </svg>
-              <button type="button" class="lifecycle-node is-active" data-stage="build" role="tab" aria-selected="true" aria-controls="lifecycle-reader">Build</button>
-              <button type="button" class="lifecycle-node" data-stage="manage" role="tab" aria-selected="false" aria-controls="lifecycle-reader">Manage</button>
-              <button type="button" class="lifecycle-node" data-stage="earn" role="tab" aria-selected="false" aria-controls="lifecycle-reader">Earn</button>
-              <button type="button" class="lifecycle-node" data-stage="book" role="tab" aria-selected="false" aria-controls="lifecycle-reader">Book</button>
-            </div>
-          </div>
-        </figure>
-
-        <div class="lifecycle-stage__copy">
-          <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-3">
-            03 / The Life Cycle
-          </div>
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-[1.12] mb-3">
-            From First Draft to Boarding Pass
-          </h2>
-          <p class="text-sm sm:text-base text-slate-300 leading-relaxed font-light mb-5">
-            Whichever door you came through, the whole loop is here. The work you build, needs managing. The work you manage, earns points. The points are redeemed towards trips. Then it starts all over again.
-          </p>
-          <article id="lifecycle-reader" class="lifecycle-reader landing-panel" role="tabpanel" aria-live="polite">
-            <div class="lifecycle-reader__step" data-lifecycle-step>01 / Build</div>
-            <h3 class="lifecycle-reader__slogan" data-lifecycle-slogan>It All Starts With an Idea</h3>
-            <p class="lifecycle-reader__desc" data-lifecycle-desc>Everything you make, and everyone you make it with, in one place.</p>
-            <ul class="lifecycle-reader__bullets" data-lifecycle-bullets>
-              <li><span>Content scheduler.</span> One calendar from idea to scheduled release.</li>
-              <li><span>Creator pipeline.</span> Sponsorships, brand deals and outbound pitches, tracked to the follow-up.</li>
-              <li><span>AI in your workspace.</span> Brainstorm, draft, write, and create content with your favorite AI tools, then use our Canva quick-link to finalize visuals.</li>
-            </ul>
-            <button type="button" class="lifecycle-next" data-lifecycle-next>
-              Next <span aria-hidden="true">→</span>
-            </button>
-          </article>
-        </div>
-      </div>
-    </section>
-
     <!-- NOMADIC LIFESTYLE -->
     <section id="nomads" class="section-panel lifestyle-photo relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
       <div class="max-w-7xl mx-auto">
         <div class="text-center max-w-3xl mx-auto mb-16">
-          <h3 class="text-3xl sm:text-4xl font-bold text-white mb-4">Engineered for a Global Lifestyle</h3>
+          <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
+            04 / Global Lifestyle
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white mb-4">Engineered for a Global Lifestyle</h2>
           <p class="text-slate-400">Essential tools and features designed to help you integrate wherever you land next.</p>
         </div>
 
@@ -726,10 +839,10 @@
     <!-- dimad Points REWARDS -->
     <section id="dim-perks" class="section-open relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
       <div class="max-w-4xl mx-auto text-center">
-        <div class="inline-block bg-amber-500/10 text-amber-400 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-md mb-3 border border-amber-500/20">
-          <span class="about-dimad normal-case">dimad</span> Points Ecosystem
+        <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
+          05 / <span class="about-dimad normal-case">dimad</span> Points Ecosystem
         </div>
-        <h3 class="text-3xl sm:text-4xl font-bold text-white mb-4">Earn Points For Using Your Subscription</h3>
+        <h2 class="text-3xl sm:text-4xl font-bold text-white mb-4">Earn Points For Using Your Subscription</h2>
         <p class="text-slate-400 text-base leading-relaxed max-w-3xl mx-auto">
           <span class="about-dimad">dimad</span> Points reward you for simply building inside your workspace without the micromanagement of a bad boss. Put your points earned toward discounts on flights and hotels through our concierge services, additional in-platform purchases, or a break on your monthly subscription.
         </p>
@@ -739,7 +852,7 @@
     <!-- FINAL CTA -->
     <section id="join" class="section-panel join-photo relative z-20 py-24 px-5 sm:px-8 border-t border-white/10 text-center">
       <div class="max-w-3xl mx-auto">
-        <h3 class="text-3xl sm:text-5xl font-extrabold text-white mb-6">Ready to Upgrade Your View?</h3>
+        <h2 class="text-3xl sm:text-5xl font-extrabold text-white mb-6">Ready to Upgrade Your View?</h2>
         <p class="text-lg text-slate-400 mb-10">Join the community of people building life on their own terms</p>
         <form onsubmit="handleWaitlistSubmit(event); return false;" class="waitlist-form flex flex-col sm:flex-row justify-center items-center gap-3 max-w-md mx-auto">
           <input type="email" name="fields[email]" required autocomplete="email" placeholder="Enter email" class="w-full glass-input rounded-xl px-4 py-3.5 text-white placeholder-slate-500 focus:outline-none text-sm">
@@ -870,7 +983,8 @@
     </div>
   </footer>
 
-  <script src="/landing/landing.js?v=audit-1" defer></script>
+  <script src="/landing/landing.js?v=audit-2" defer></script>
+  <script src="/landing/demo.js?v=demo-34" defer></script>
   <script type="importmap">
   {
     "imports": {
