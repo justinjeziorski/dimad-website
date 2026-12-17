@@ -466,5 +466,27 @@
 
   initLifecycle();
 
+  function initNomadChart() {
+    const charts = document.querySelectorAll("[data-nomad-chart]");
+    if (!charts.length) return;
+    if (!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.3 }
+    );
+    charts.forEach((chart) => {
+      chart.classList.add("is-armed");
+      observer.observe(chart);
+    });
+  }
+
+  initNomadChart();
+
   fetch(MAILERLITE_TRACK).catch(function () {});
 })();
