@@ -1768,3 +1768,119 @@ button.identity-badge:hover {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
+
+.exec-pin {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 1.25rem;
+  pointer-events: none;
+}
+
+.exec-pin:not(.hidden) {
+  pointer-events: auto;
+}
+
+.exec-pin.hidden {
+  display: none;
+}
+
+.exec-pin__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.exec-pin__form {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.35rem 0.5rem 0.35rem 0.4rem;
+  background: rgba(2, 4, 10, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1;
+  color: rgba(148, 163, 184, 0.85);
+}
+
+.exec-pin__line {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.exec-pin__prompt {
+  color: rgba(100, 116, 139, 0.9);
+  user-select: none;
+}
+
+.exec-pin__input {
+  width: 7.5rem;
+  max-width: 40vw;
+  border: 0;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.75);
+  font: inherit;
+  letter-spacing: 0.08em;
+}
+
+.exec-pin__input::placeholder {
+  color: transparent;
+}
+
+.exec-pin__dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #dc2626;
+  cursor: pointer;
+  opacity: 0.88;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.exec-pin__dot span {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.exec-pin__dot:hover {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.exec-pin__dot:focus-visible {
+  outline: 1px solid rgba(248, 113, 113, 0.65);
+  outline-offset: 3px;
+}
+
+.exec-pin__err {
+  margin: 0;
+  padding: 0;
+  font-size: 10px;
+  color: #f87171;
+  letter-spacing: 0.12em;
+  user-select: none;
+}
+
+.exec-pin__form:has(.exec-pin__err:not(.hidden)) .exec-pin__input {
+  color: #fca5a5;
+}

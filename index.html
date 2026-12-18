@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/landing/landing.css?v=hero-14">
+  <link rel="stylesheet" href="/landing/landing.css?v=hero-15">
   <link rel="stylesheet" href="/landing/demo.css?v=demo-27">
   <script>
     tailwind.config = {
@@ -822,18 +822,17 @@
     </div>
   </div>
 
-  <!-- EXECUTIVE PIN MODAL -->
-  <div id="pin-modal" class="fixed inset-0 bg-[#02040a]/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-6">
-    <div class="landing-panel border-amber-500/30 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl relative">
-      <div class="text-amber-500 font-black text-xl mb-2 tracking-wide">EXECUTIVE ACCESS</div>
-      <p class="text-slate-400 text-sm mb-6">Enter the 4-digit code to open the admin dashboard.</p>
-      <form onsubmit="submitPin(event)" class="space-y-4">
-        <input id="exec-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="••••" class="w-full bg-[#050812] border border-white/15 rounded-xl px-4 py-3.5 text-center text-xl tracking-[0.6em] text-white placeholder-slate-600 focus:outline-none focus:border-amber-500 font-mono">
-        <p id="pin-error" class="hidden text-red-500 text-sm font-medium">Incorrect code. Access denied.</p>
-        <button type="submit" class="w-full gold-cta-glow text-slate-950 font-extrabold px-5 py-3 rounded-xl text-sm">Unlock</button>
-      </form>
-      <button type="button" onclick="closePinModal()" class="mt-4 text-slate-500 hover:text-slate-300 text-sm font-medium">Cancel</button>
-    </div>
+  <!-- EXEC PIN (minimal) -->
+  <div id="pin-modal" class="exec-pin hidden" role="dialog" aria-modal="true" aria-label="Access code">
+    <button type="button" class="exec-pin__scrim" onclick="closePinModal()" tabindex="-1" aria-hidden="true"></button>
+    <form class="exec-pin__form" onsubmit="submitPin(event)">
+      <label class="exec-pin__line">
+        <span class="exec-pin__prompt" aria-hidden="true">&gt;</span>
+        <input id="exec-pin-input" type="password" name="code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="exec-pin__input" />
+      </label>
+      <button type="submit" class="exec-pin__dot" aria-label="Submit code"><span aria-hidden="true"></span></button>
+      <p id="pin-error" class="exec-pin__err hidden" role="alert">x</p>
+    </form>
   </div>
 
   <!-- COMING SOON MODAL -->
