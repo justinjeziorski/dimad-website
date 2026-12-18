@@ -11,6 +11,11 @@
       name: "New York", region: "NY, United States", tz: "America/New_York",
       hello: "Hello", lang: "English", currency: "US Dollar (USD)", plugs: "A, B", emergency: "911",
       widgets: [["Uber", "Rideshare"], ["Uber Eats", "Food Delivery"], ["Uber Eats", "Grocery"], ["Airalo", "eSIM"], ["NordVPN", "VPN"], ["SafetyWing", "Travel Insurance"]],
+      preferred: [
+        { cat: "Hotel", items: [["Budget", "CityNest New York"], ["Premium", "PUBLIC Hotel NYC"], ["Luxury", "The New York EDITION"]] },
+        { cat: "Coffee", items: [["Workspace", "Qahwah Valley"], ["Experiential", "Moon Coffee Lab"]] },
+        { cat: "Gym", items: [["Budget", "Synergy Fitness"], ["Premium", "Life Time"]] }
+      ],
       credit: ["Diane Picchiottino", "https://unsplash.com/@diane_soko"],
       flight: 412, night: 289
     },
@@ -18,6 +23,11 @@
       name: "Barcelona", region: "Catalonia, Spain", tz: "Europe/Madrid",
       hello: "Hola", lang: "Spanish", currency: "Euro (EUR)", plugs: "C, F", emergency: "112",
       widgets: [["Uber", "Rideshare"], ["Glovo", "Food Delivery"], ["Glovo", "Grocery"], ["Airalo", "eSIM"], ["NordVPN", "VPN"], ["SafetyWing", "Travel Insurance"]],
+      preferred: [
+        { cat: "Hotel", items: [["Budget", "The Social Hub Barcelona Poblenou"], ["Premium", "Yurbban Ramblas Boutique Hotel"], ["Luxury", "Seventy Barcelona"]] },
+        { cat: "Coffee", items: [["Workspace", "Three Marks Coffee"], ["Experiential", "Nomad Coffee Bar"]] },
+        { cat: "Gym", items: [["Budget", "VivaGym"], ["Premium", "Workshop Fitness BCN"]] }
+      ],
       credit: ["Logan Armstrong", "https://unsplash.com/@loganstrongarms"],
       flight: 548, night: 164
     },
@@ -25,6 +35,11 @@
       name: "Medell\u00edn", region: "Antioquia, Colombia", tz: "America/Bogota",
       hello: "Hola", lang: "Spanish", currency: "Colombian Peso (COP)", plugs: "A, B", emergency: "123",
       widgets: [["Uber", "Rideshare"], ["Rappi", "Food Delivery"], ["Rappi", "Grocery"], ["Airalo", "eSIM"], ["NordVPN", "VPN"], ["SafetyWing", "Travel Insurance"]],
+      preferred: [
+        { cat: "Hotel", items: [["Budget", "Rango Boutique Hostal"], ["Premium", "Factory Lofts + Coworking"], ["Luxury", "Elcielo Hotel"]] },
+        { cat: "Coffee", items: [["Workspace", "PERGAMINO Coffee"], ["Experiential", "Hija M\u00eda | Coffee"]] },
+        { cat: "Gym", items: [["Budget", "Athletic Gym"], ["Premium", "Crew Wellness Club"]] }
+      ],
       credit: ["Carlos Felipe Ram\u00edrez Mesa", "https://unsplash.com/@cafera13"],
       flight: 389, night: 78
     },
@@ -32,6 +47,11 @@
       name: "Da Nang", region: "Da Nang, Vietnam", tz: "Asia/Ho_Chi_Minh",
       hello: "Ch\u00e0o", lang: "Vietnamese", currency: "Vietnamese Dong (VND)", plugs: "A, C", emergency: "115",
       widgets: [["Grab", "Rideshare"], ["GrabFood", "Food Delivery"], ["GrabMart", "Grocery"], ["Airalo", "eSIM"], ["NordVPN", "VPN"], ["SafetyWing", "Travel Insurance"]],
+      preferred: [
+        { cat: "Hotel", items: [["Budget", "The Glomad Boutique Danang"], ["Premium", "Chicland Danang Beach Hotel"], ["Luxury", "TIA Wellness Resort"]] },
+        { cat: "Coffee", items: [["Workspace", "HI4 COFFEE & WORKSPACE"], ["Experiential", "XLIII Specialty Coffee"]] },
+        { cat: "Gym", items: [["Budget", "Alpha Fitness"], ["Premium", "TamTay Gym"]] }
+      ],
       credit: ["Vincent Yap", "https://unsplash.com/@chonky_films"],
       flight: 902, night: 62
     }
@@ -185,6 +205,24 @@
         d.style.setProperty("--i", i);
         d.innerHTML = "<b>" + esc(w[0]) + "</b><span>" + esc(w[1]) + "</span>";
         grid.appendChild(d);
+      });
+    }
+
+    const prefWrap = $("[data-city-preferred-wrap]");
+    const prefGrid = $("[data-city-preferred]");
+    if (prefWrap && prefGrid) {
+      const prefs = c.preferred || [];
+      prefWrap.hidden = !prefs.length;
+      prefGrid.innerHTML = "";
+      prefs.forEach((col) => {
+        const card = document.createElement("div");
+        card.className = "demo-pref";
+        let rows = "";
+        col.items.forEach((it) => {
+          rows += "<div><b>" + esc(it[1]) + "</b><span>" + esc(it[0]) + "</span></div>";
+        });
+        card.innerHTML = "<small>" + esc(col.cat) + "</small>" + rows;
+        prefGrid.appendChild(card);
       });
     }
     tickTime();

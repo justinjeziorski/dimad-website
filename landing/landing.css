@@ -1,6 +1,11 @@
 /* Dimad landing — night sky glass surface */
 
-html,
+html {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #f59e0b #060a12;
+}
+
 body {
   margin: 0;
   padding: 0;
@@ -12,17 +17,20 @@ body {
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #02040a;
+  background: #060a12;
+  border-left: 1px solid rgba(245, 158, 11, 0.12);
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 4px;
+  background: linear-gradient(180deg, #fbbf24, #f59e0b);
+  border-radius: 999px;
+  border: 2px solid #060a12;
+  min-height: 48px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #f59e0b;
+  background: linear-gradient(180deg, #fde68a, #fbbf24);
 }
 
 /* Hero photograph. Copy stays in a left column; the fade keeps it readable on the bright sky. */
@@ -808,11 +816,7 @@ button.identity-badge:hover {
   }
 }
 
-#nomads.lifestyle-photo .grid > .landing-panel:nth-child(-n + 2) {
-  background: rgba(7, 11, 20, 0.74);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-}
+
 
 /* 01 / Why I built dimad */
 .about-title {
@@ -1399,4 +1403,368 @@ button.identity-badge:hover {
     linear-gradient(180deg, #000 0%, #000 28%, transparent 100%),
     linear-gradient(to bottom right, #000 0%, #000 18%, transparent 68%);
   mask-composite: intersect;
+}
+
+/* 04 / Global Lifestyle — one cohesive Autonomous shell */
+.auto-brand .about-dimad {
+  font-size: inherit;
+}
+
+.auto-shell {
+  border-radius: 1.25rem;
+  overflow: hidden;
+  padding: 0;
+}
+
+.auto-pane {
+  padding: 0.8rem 0.9rem 0.85rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.auto-pane--last {
+  border-bottom: 0;
+}
+
+.auto-pane__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.auto-kicker {
+  margin: 0 0 0.45rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f5b942;
+}
+
+.auto-tag {
+  display: inline-block;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f5b942;
+}
+
+.auto-blog {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.auto-feature {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(5, 8, 18, 0.55);
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.auto-feature:hover {
+  border-color: rgba(245, 185, 66, 0.4);
+}
+
+.auto-feature__media {
+  align-self: stretch;
+  min-height: 4.5rem;
+  background: #050812;
+}
+
+.auto-feature__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.auto-feature__body {
+  padding: 0.55rem 0.7rem 0.55rem 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.auto-feature__title {
+  margin: 0.2rem 0 0.2rem;
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+  font-size: 0.98rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.auto-feature__dek {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: rgba(148, 163, 184, 0.95);
+  max-width: 42rem;
+}
+
+.auto-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.45rem;
+}
+
+.auto-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(5, 8, 18, 0.4);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease;
+  height: 100%;
+}
+
+.auto-card:hover {
+  border-color: rgba(245, 185, 66, 0.4);
+}
+
+.auto-card__title {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: #fff;
+  min-height: calc(1.3em * 2);
+}
+
+.auto-card__dek {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: rgba(148, 163, 184, 0.95);
+}
+
+.forum-post__body {
+  margin: 0.25rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: rgba(148, 163, 184, 0.95);
+}
+
+.auto-map {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #070b14;
+}
+
+.auto-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 14rem;
+  object-fit: cover;
+  object-position: left center;
+}
+
+.auto-forum {
+  display: grid;
+  gap: 0;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(5, 8, 18, 0.4);
+  overflow: hidden;
+}
+
+.forum-post {
+  display: grid;
+  grid-template-columns: 1.85rem minmax(0, 1fr);
+  gap: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.forum-post:last-child {
+  border-bottom: 0;
+}
+
+.forum-vote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding-top: 0.1rem;
+  user-select: none;
+}
+
+.forum-vote__arrow {
+  font-size: 0.55rem;
+  line-height: 1;
+  color: rgba(148, 163, 184, 0.7);
+}
+
+.forum-vote__count {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #f5b942;
+}
+
+.forum-post__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+  margin-bottom: 0.15rem;
+}
+
+.forum-flair {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.35rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 185, 66, 0.35);
+  background: rgba(245, 185, 66, 0.12);
+  color: #f5b942;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.forum-flair--tech {
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+
+.forum-flair--life {
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(52, 211, 153, 0.12);
+  color: #6ee7b7;
+}
+
+.forum-meta {
+  font-size: 0.65rem;
+  color: rgba(148, 163, 184, 0.9);
+}
+
+.forum-post__title {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: #fff;
+}
+
+@media (min-width: 720px) {
+  .auto-pane {
+    padding: 0.9rem 1.05rem 0.95rem;
+  }
+
+  .auto-feature {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+  }
+
+  .auto-feature__media {
+    min-height: 5rem;
+  }
+
+  .auto-feature__title {
+    font-size: 1.1rem;
+  }
+
+  .auto-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .auto-map img {
+    max-height: 15rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .auto-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+    grid-template-rows: auto auto;
+  }
+
+  .auto-pane:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .auto-pane {
+    border-bottom: 0;
+  }
+
+  .auto-pane:nth-child(2) {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .auto-pane:nth-child(2),
+  .auto-pane--last {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* Featured on top, three titles in a row — no stretched empty column */
+  .auto-blog {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .auto-feature {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    height: auto;
+  }
+
+  .auto-feature__body {
+    padding-right: 0.85rem;
+  }
+
+  .auto-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .auto-map {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .auto-map img {
+    height: 100%;
+    max-height: none;
+    min-height: 11rem;
+  }
+
+  .auto-pane:nth-child(2),
+  .auto-pane--last {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .auto-pane:nth-child(2) .auto-map,
+  .auto-pane--last .auto-forum {
+    flex: 1;
+  }
+}
+
+#nomads.lifestyle-photo .auto-shell {
+  background: rgba(7, 11, 20, 0.84);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }

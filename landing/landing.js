@@ -39,17 +39,44 @@
 
   window.showToast = showToast;
 
-  window.openModal = function (pageName) {
-    const title = document.getElementById("modal-page-title");
-    const modal = document.getElementById("coming-soon-modal");
-    if (!title || !modal) return;
-    title.innerText = `${pageName} is coming soon. Stay tuned for early access.`;
-    modal.classList.remove("hidden");
-  };
-
   window.closeModal = function () {
     const modal = document.getElementById("coming-soon-modal");
     if (modal) modal.classList.add("hidden");
+  };
+
+  window.joinWaitlistFromModal = function () {
+    window.closeModal();
+    const section = document.getElementById("join");
+    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+    const input = document.querySelector("#join input[type=\"email\"]");
+    if (input) {
+      window.setTimeout(() => input.focus(), 450);
+    }
+  };
+
+  window.openModal = function (pageName) {
+    const title = document.getElementById("modal-page-title");
+    const modal = document.getElementById("coming-soon-modal");
+    const primary = document.getElementById("coming-soon-primary");
+    if (!title || !modal) return;
+    const isPricing = pageName === "Pricing";
+    if (isPricing) {
+      title.classList.add("hidden");
+      title.textContent = "";
+    } else {
+      title.classList.remove("hidden");
+      title.innerText = `${pageName} is coming soon. Stay tuned for early access.`;
+    }
+    if (primary) {
+      if (isPricing) {
+        primary.textContent = "Join the Waitlist";
+        primary.onclick = window.joinWaitlistFromModal;
+      } else {
+        primary.textContent = "Close";
+        primary.onclick = window.closeModal;
+      }
+    }
+    modal.classList.remove("hidden");
   };
 
   window.openTermsModal = async function () {
@@ -366,6 +393,11 @@
   }
 
   initPillarItems();
+
+  window.scrollToSection = function (id) {
+    const section = document.getElementById(id);
+    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   /* Scroll to the interactive demo, optionally opening one of its pieces. */
   window.goToDemo = function (piece) {

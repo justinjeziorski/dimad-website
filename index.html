@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/landing/landing.css?v=hero-6">
-  <link rel="stylesheet" href="/landing/demo.css?v=demo-26">
+  <link rel="stylesheet" href="/landing/landing.css?v=hero-14">
+  <link rel="stylesheet" href="/landing/demo.css?v=demo-27">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -37,21 +37,19 @@
     <div class="max-w-7xl mx-auto px-5 sm:px-8 h-16 sm:h-[72px] flex items-center justify-between">
       <a href="#" class="dimad-wordmark text-2xl text-[#f5b942] hover:opacity-90 transition-opacity">dimad</a>
 
-      <nav aria-label="Primary" class="hidden md:flex items-center gap-7 lg:gap-8 text-sm font-medium text-slate-200">
-        <button type="button" onclick="openModal('Dashboard')" class="hover:text-white transition-colors">Dashboard</button>
-        <button type="button" onclick="openModal('Travel')" class="hover:text-white transition-colors">Travel</button>
-        <button type="button" onclick="openModal('Concierge')" class="hover:text-white transition-colors">Concierge</button>
-        <button type="button" onclick="openModal('Rewards')" class="hover:text-white transition-colors">Rewards</button>
+      <nav aria-label="Primary" class="hidden md:flex items-center gap-5 lg:gap-7 text-sm font-medium text-slate-200">
+        <button type="button" onclick="scrollToSection('dashboard')" class="hover:text-white transition-colors">Dashboard</button>
+        <button type="button" onclick="scrollToSection('audience')" class="hover:text-white transition-colors">Who It's For</button>
+        <button type="button" onclick="goToDemo()" class="hover:text-white transition-colors">Demo</button>
+        <button type="button" onclick="scrollToSection('story')" class="hover:text-white transition-colors">Why I Built It</button>
+        <button type="button" onclick="scrollToSection('nomads')" class="hover:text-white transition-colors">Lifestyle</button>
+        <button type="button" onclick="scrollToSection('dim-perks')" class="hover:text-white transition-colors">Loyalty</button>
         <button type="button" onclick="openModal('Pricing')" class="hover:text-white transition-colors">Pricing</button>
-        <button type="button" onclick="goToDemo()" class="brand-gold font-semibold hover:opacity-90 transition-opacity">Demo</button>
       </nav>
 
       <div class="flex items-center gap-3">
         <button type="button" onclick="focusWaitlist()" class="md:hidden px-3.5 py-1.5 rounded-full text-xs font-semibold text-amber-300 bg-amber-500/15 border border-amber-400/40">
           Join Waitlist
-        </button>
-        <button type="button" onclick="openPinModal(event)" class="hidden sm:inline-flex gold-cta-glow text-slate-950 font-extrabold px-5 py-2.5 rounded-xl text-sm">
-          Log In / Sign Up
         </button>
       </div>
     </div>
@@ -127,7 +125,7 @@
     </section>
 
     <!-- PILLARS: what the dashboard does -->
-    <section class="pillars-strip relative z-20 px-5 sm:px-8">
+    <section id="dashboard" class="pillars-strip relative z-20 px-5 sm:px-8 scroll-mt-20">
       <div class="max-w-7xl mx-auto w-full">
           <div class="hero-pillars">
             <p class="hero-brief__for hero-pillars__label">Your business dashboard, with travel built in</p>
@@ -231,7 +229,7 @@
     </section>
 
     <!-- AUDIENCE / IDENTITY HOOK -->
-    <section id="audience" class="section-panel relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
+    <section id="audience" class="section-panel relative z-20 py-20 px-5 sm:px-8 border-t border-white/10 scroll-mt-20">
       <div class="max-w-7xl mx-auto">
         <div class="max-w-3xl mb-14 sm:mb-16">
           <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
@@ -262,7 +260,7 @@
               “I'm happiest making something that didn't exist yesterday.”
             </p>
             <p class="text-sm text-slate-400 leading-relaxed mb-6">
-              You build what you imagine. But the business side keeps pulling you out of it. Writing, video, products, software. You live in the work itself. You want ideas to move from rough draft to published without the disorganized mess.
+              The work is the easy part. You live inside it. You bring your ideas to life. It’s everything around it that slows you down — half-finished posts, content collecting dust, and brain fog that comes from constantly switching tabs between work, life, and creativity. <span class="about-dimad">dimad</span> keeps the work and the admin in one place so you can stay inside the ideas.
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="identity-start">Start here</span>
@@ -282,7 +280,7 @@
               “I didn't leave the 9-to-5 just to build another one.”
             </p>
             <p class="text-sm text-slate-400 leading-relaxed mb-6">
-              You don't want to inherit someone else's path. You want to create your own. The trade-off is that now you're also the CEO, the marketing manager, the accountant, the sales representative. You need a place where you can do it all.
+              You don't want to inherit someone else’s path. You want to create your own. The trade-off is that now everything lands on you — customer acquisition, marketing, financials, management. You’re figuring it out as you go and uncertainty is part of the game. <span class="about-dimad">dimad</span> won’t erase it, but it can help by relieving some of the pain points.
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="identity-start">Start here</span>
@@ -302,7 +300,7 @@
               “I want to travel, but I need reliable income at the same time.”
             </p>
             <p class="text-sm text-slate-400 leading-relaxed mb-6">
-              You want the freedom to wake up wherever you choose and do what you want with your time. Work is simply the fuel that funds the next flight. Keep just enough structure so you can plan your next trip sooner.
+              You don’t want to wake up one day and realize you never stood in front of the Eiffel Tower, got lost in a city you couldn’t pronounce, or went anywhere that wasn’t a desk. You don’t fully know what you’re doing yet, but you know you’re not doing that. <span class="about-dimad">dimad</span> doesn’t tell you where you need to be. It just stays with you wherever you are, and keeps just enough structure so the next flight gets booked sooner.
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="identity-start">Start here</span>
@@ -315,7 +313,7 @@
     </section>
 
     <!-- DEMO: the deconstructed dashboard -->
-    <section id="demo" class="demo section-panel relative z-20 py-20 px-5 sm:px-8 border-t border-white/10" aria-labelledby="demoTitle">
+    <section id="demo" class="demo section-panel relative z-20 py-20 px-5 sm:px-8 border-t border-white/10 scroll-mt-20" aria-labelledby="demoTitle">
       <div class="max-w-7xl mx-auto">
         <div class="max-w-3xl mb-10 sm:mb-12">
           <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
@@ -462,6 +460,10 @@
                   </div>
                   <p class="demo-city-label">On your dashboard in <span data-city-name-inline>New York</span></p>
                   <div class="demo-widgets" data-city-widgets></div>
+                  <div class="demo-pref-wrap" data-city-preferred-wrap hidden>
+                    <p class="demo-city-label">Your City Preferred</p>
+                    <div class="demo-prefs" data-city-preferred></div>
+                  </div>
                   <p class="demo-credit">Photo by <a data-city-credit-link href="https://unsplash.com/@diane_soko" target="_blank" rel="noopener noreferrer"><span data-city-credit>Diane Picchiottino</span></a> on Unsplash</p>
                 </div>
 
@@ -484,7 +486,7 @@
     </section>
 
     <!-- WHY I BUILT DIMAD -->
-    <section id="story" class="section-panel relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
+    <section id="story" class="section-panel relative z-20 py-20 px-5 sm:px-8 border-t border-white/10 scroll-mt-20">
       <div class="max-w-7xl mx-auto">
         <div class="max-w-3xl mb-12 sm:mb-14">
           <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
@@ -613,7 +615,7 @@
               The days of wondering how anyone is actually affording this life are over.
             </p>
             <p>
-              Hi, I’m Justin. Corporate dropout, still paying student loans, living nomadically for the past two years. I freelance, I wrote a book, and now I’m building <span class="about-dimad">dimad</span>. There’s no single path that fits everyone. Some of us are testing e-commerce, some are creating content, some are building products or services, some are just trying to keep income flowing while they move. <span class="about-dimad">dimad</span> is for anyone making it on their own.
+              Hi, I’m Justin. Corporate dropout, still paying student loans, and I've been living nomadically for the past two years. I freelance, I wrote a book, and now I’m building <span class="about-dimad">dimad</span>. There’s no single path that fits everyone. Some of us are testing e-commerce, some are creating content, some are building products or services, some are just trying to keep income flowing while they move. <span class="about-dimad">dimad</span> is for anyone making it on their own.
             </p>
             <p>
               Unlike most productivity platforms, I won’t tell you that investing in yourself is guaranteed to pay off, or that <span class="about-dimad">dimad</span> will triple your profit. The only guarantees in life are still death and taxes. But building something that fits the way you actually live — and learning from other people who are doing the same thing — has never hurt anyone either.
@@ -672,179 +674,122 @@
     </section>
 
     <!-- NOMADIC LIFESTYLE -->
-    <section id="nomads" class="section-panel lifestyle-photo relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
+    <section id="nomads" class="section-panel lifestyle-photo relative z-20 py-20 px-5 sm:px-8 border-t border-white/10 scroll-mt-20">
       <div class="max-w-7xl mx-auto">
-        <div class="text-center max-w-3xl mx-auto mb-16">
+        <div class="max-w-3xl mb-10 sm:mb-12">
           <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
             04 / Global Lifestyle
           </div>
-          <h2 class="text-3xl sm:text-4xl font-bold text-white mb-4">Engineered for a Global Lifestyle</h2>
-          <p class="text-slate-400">Essential tools and features designed to help you integrate wherever you land next.</p>
+          <h2 class="auto-brand text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-[1.12] mb-4">
+            AUTONOMOUS by <span class="about-dimad">dimad</span>
+          </h2>
+          <p class="text-base sm:text-lg text-slate-300 leading-relaxed font-light">
+            Travel writing, city maps, and a members forum — the parts of the lifestyle that live outside the dashboard.
+          </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div class="landing-panel rounded-2xl p-8">
-            <h4 class="text-2xl font-bold text-white mb-3">Human Concierge Service</h4>
-            <p class="text-slate-400 text-sm mb-6 leading-relaxed">
-              Any AI travel planner can recommend your next destination but lacks the ability to book travel on your behalf. <span class="about-dimad">dimad</span> books the trip. Our premium travel planning service focuses on end-to-end planning for your business or personal travel or use our self-service booking options for a faster checkout.
-            </p>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-left">
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl space-y-2">
-                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">Chat</div>
-                <button type="button" tabindex="-1" class="w-full rounded-lg bg-amber-500 text-slate-950 text-[10px] font-bold py-1.5 px-2 cursor-default">
-                  Open Travel Request Form
-                </button>
-                <div class="rounded-lg bg-amber-500/10 border border-amber-500/20 px-2 py-1.5 text-[10px] text-amber-200 leading-snug">
-                  Hi Blake, my name is Justin, I've received your travel requests, and will get back to you shortly.
+        <div class="auto-shell landing-panel">
+          <div class="auto-pane">
+            <p class="auto-kicker">From the guide</p>
+            <div class="auto-blog">
+              <a href="#join" class="auto-feature">
+                <div class="auto-feature__media">
+                  <img src="/assets/tbilisi-metekhi.jpg" alt="Metekhi Church overlooking the river in Tbilisi" loading="lazy" />
                 </div>
-              </div>
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl space-y-1.5">
-                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">Itinerary</div>
-                <div class="text-[11px] text-white font-semibold">Da Nang → Bangkok</div>
-                <div class="text-[10px] text-slate-400 leading-snug">2 nights · Apr 12–14</div>
-                <div class="text-[10px] text-slate-300 leading-snug">Flight DAD → BKK <span class="text-amber-300 font-semibold">$188.00</span></div>
-                <div class="text-[10px] text-slate-300 leading-snug">Marriott Marquis Bangkok <span class="text-amber-300 font-semibold">$444.00</span></div>
-              </div>
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl space-y-1.5">
-                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">Confirm</div>
-                <div class="text-[10px] text-slate-500 line-through leading-snug">$632.00</div>
-                <div class="text-[11px] text-white font-semibold">Total $600.75</div>
-                <div class="text-[10px] text-slate-300 leading-snug">DIM points applied</div>
-                <div class="text-[10px] text-emerald-400 font-medium">$31.25 off this trip</div>
-                <button type="button" tabindex="-1" class="w-full mt-1 rounded-lg bg-amber-500 text-slate-950 text-[10px] font-bold py-1.5 cursor-default">
-                  Confirm
-                </button>
+                <div class="auto-feature__body">
+                  <span class="auto-tag">City Guide · Featured</span>
+                  <h3 class="auto-feature__title">Why Tbilisi Is Becoming a Hub for Entrepreneurs</h3>
+                  <p class="auto-feature__dek">See why entrepreneurs are choosing Tbilisi—from low taxes and straightforward business setup to cost of living, visas, and daily life in the city.</p>
+                </div>
+              </a>
+              <div class="auto-grid">
+                <a href="#join" class="auto-card">
+                  <span class="auto-tag">Entrepreneurship</span>
+                  <h3 class="auto-card__title">Behind the Laptop: How the F**** Are Nomads Actually Making Money?</h3>
+                  <p class="auto-card__dek">Ever wonder how digital nomads actually make money? We break down real remote income trends, who’s genuinely profitable, and who’s just faking the laptop lifestyle.</p>
+                </a>
+                <a href="#join" class="auto-card">
+                  <span class="auto-tag">Travel</span>
+                  <h3 class="auto-card__title">Trading Places: Why the World Wants In and the West Wants Out</h3>
+                  <p class="auto-card__dek">Why are Westerners leaving for developing countries while millions move West? Explore the great global trade-off between economic opportunity and peace of mind.</p>
+                </a>
+                <a href="#join" class="auto-card">
+                  <span class="auto-tag">Tech</span>
+                  <h3 class="auto-card__title">The World Just Got Smaller: How AI Is Making Global Travel the New Normal</h3>
+                  <p class="auto-card__dek">Tech and AI make remote work possible at scale, open market segments that didn’t exist a decade ago, and keep rewriting the job market for the next ten years and beyond.</p>
+                </a>
               </div>
             </div>
           </div>
 
-          <div class="landing-panel rounded-2xl p-8">
-            <div class="flex items-center justify-between mb-4">
-              <span class="text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full">Active Location: Da Nang, Vietnam</span>
+          <div class="auto-pane">
+            <div class="auto-pane__row">
+              <p class="auto-kicker">City map · Da Nang</p>
             </div>
-            <h4 class="text-2xl font-bold text-white mb-3">Smart Geolocation Widgets</h4>
-            <p class="text-slate-400 text-sm mb-6 leading-relaxed">
-              Your dashboard automatically updates with the exact local services for your current city so you never have to wonder what app to download next. From rideshares to eSIM's, we have you covered.
-            </p>
-            <div class="grid grid-cols-3 gap-3 text-center">
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl flex flex-col items-center gap-1.5">
-                <img src="https://cdn.simpleicons.org/grab/00B14F" alt="" class="w-5 h-5" width="20" height="20" loading="lazy" />
-                <div class="text-amber-400 font-bold text-sm leading-none">Grab</div>
-                <div class="text-xs text-slate-400">Rideshare</div>
-              </div>
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl flex flex-col items-center gap-1.5">
-                <img src="https://cdn.simpleicons.org/grab/00B14F" alt="" class="w-5 h-5" width="20" height="20" loading="lazy" />
-                <div class="text-amber-400 font-bold text-sm leading-none">GrabFood</div>
-                <div class="text-xs text-slate-400">Food Delivery</div>
-              </div>
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl flex flex-col items-center gap-1.5">
-                <img src="https://cdn.simpleicons.org/grab/00B14F" alt="" class="w-5 h-5" width="20" height="20" loading="lazy" />
-                <div class="text-amber-400 font-bold text-sm leading-none">GrabMart</div>
-                <div class="text-xs text-slate-400">Grocery</div>
-              </div>
-            </div>
-            <div class="grid grid-cols-3 gap-3 text-center mt-3">
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl flex flex-col items-center gap-1.5">
-                <span class="w-5 h-5 rounded-md bg-teal-500/20 border border-teal-400/40 text-teal-300 text-[10px] font-black flex items-center justify-center" aria-hidden="true">eSIM</span>
-                <div class="text-amber-400 font-bold text-sm leading-none">Airalo</div>
-                <div class="text-xs text-slate-400">eSIM</div>
-              </div>
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl flex flex-col items-center gap-1.5">
-                <img src="https://cdn.simpleicons.org/nordvpn/4687FF" alt="" class="w-5 h-5" width="20" height="20" loading="lazy" />
-                <div class="text-amber-400 font-bold text-sm leading-none">NordVPN</div>
-                <div class="text-xs text-slate-400">VPN</div>
-              </div>
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl flex flex-col items-center gap-1.5">
-                <span class="w-5 h-5 rounded-md bg-orange-500/20 border border-orange-400/40 text-orange-300 text-[10px] font-black flex items-center justify-center" aria-hidden="true">Vx</span>
-                <div class="text-amber-400 font-bold text-sm leading-none">Vexere</div>
-                <div class="text-xs text-slate-400">Ground Transport</div>
-              </div>
-            </div>
+            <figure class="auto-map">
+              <img src="/assets/landing-danang-map.png" alt="dimad City Explorer map of Da Nang, Vietnam" loading="lazy" />
+            </figure>
           </div>
 
-          <div class="landing-panel rounded-2xl p-8">
-            <h4 class="text-2xl font-bold text-white mb-3">Autonomous by <span class="about-dimad">dimad</span></h4>
-            <p class="text-slate-400 text-sm mb-6 leading-relaxed">
-              Autonomous by <span class="about-dimad">dimad</span> is our premier travel and lifestyle guide covering topics from travel, business, and living an autonomous life.
-            </p>
-            <article class="bg-[#050812]/80 rounded-xl border border-white/10 overflow-hidden text-left flex flex-row items-stretch">
-              <div class="w-[38%] min-w-[7.5rem] max-w-[9.5rem] shrink-0 self-stretch">
-                <img
-                  src="/assets/tbilisi-metekhi.jpg"
-                  alt="Metekhi Church overlooking the river in Tbilisi"
-                  class="w-full h-full object-cover object-center"
-                  loading="lazy"
-                />
-              </div>
-              <div class="flex-1 p-4 space-y-2 min-w-0 flex flex-col justify-center">
-                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">City Guide · Featured</div>
-                <h5 class="text-sm sm:text-base font-bold text-white leading-snug">
-                  Why Tbilisi Is Becoming a Hub for Entrepreneurs
-                </h5>
-                <p class="text-[11px] text-slate-400 leading-relaxed">
-                  See why entrepreneurs are choosing Tbilisi—from low taxes and straightforward business setup to cost of living, visas, and daily life on the road.
-                </p>
-              </div>
-            </article>
-          </div>
-
-          <div class="landing-panel rounded-2xl p-8">
-            <div class="flex items-center justify-between mb-4">
-              <span class="text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full">Active Location: Yerevan, Armenia</span>
-            </div>
-            <h4 class="text-2xl font-bold text-white mb-3">Your City Preferred</h4>
-            <p class="text-slate-400 text-sm mb-6 leading-relaxed">
-              Leave navigating new cities to us. We partner directly with local businesses to ensure you instantly have a trusted coffee shop, quiet coworking space, reliable grocery store, and gym ready upon arrival.
-            </p>
-            <div class="grid grid-cols-3 gap-3 text-left">
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl space-y-2">
-                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">Cafe</div>
-                <div>
-                  <div class="text-[11px] text-white font-semibold leading-snug">Surf Coffee</div>
-                  <div class="text-[10px] text-slate-400">Workspace</div>
+          <div class="auto-pane auto-pane--last">
+            <p class="auto-kicker"><span class="about-dimad">dimad</span> Members Forum</p>
+            <div class="auto-forum">
+              <article class="forum-post">
+                <div class="forum-vote" aria-hidden="true">
+                  <span class="forum-vote__arrow">▲</span>
+                  <span class="forum-vote__count">48</span>
                 </div>
-                <div>
-                  <div class="text-[11px] text-white font-semibold leading-snug">Sweet Coast</div>
-                  <div class="text-[10px] text-slate-400">Experiential</div>
+                <div class="forum-post__main">
+                  <div class="forum-post__row">
+                    <span class="forum-flair">Hiring</span>
+                    <span class="forum-meta">u/alex · 2h · Da Nang · 23 comments</span>
+                  </div>
+                  <h3 class="forum-post__title">Looking for a freelance videographer, 2 week contract.</h3>
+                  <p class="forum-post__body">Need someone on the ground in Da Nang for brand b-roll and two creator interviews. Gear provided. Reply with day rate and a link to recent work.</p>
                 </div>
-              </div>
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl space-y-2">
-                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">Gym</div>
-                <div>
-                  <div class="text-[11px] text-white font-semibold leading-snug">Fitness Eleven 11</div>
-                  <div class="text-[10px] text-slate-400">Budget</div>
+              </article>
+              <article class="forum-post">
+                <div class="forum-vote" aria-hidden="true">
+                  <span class="forum-vote__arrow">▲</span>
+                  <span class="forum-vote__count">31</span>
                 </div>
-                <div>
-                  <div class="text-[11px] text-white font-semibold leading-snug">Reebok Sports Club</div>
-                  <div class="text-[10px] text-slate-400">Premium</div>
+                <div class="forum-post__main">
+                  <div class="forum-post__row">
+                    <span class="forum-flair forum-flair--tech">Tech</span>
+                    <span class="forum-meta">u/maya · 5h · Remote · 17 comments</span>
+                  </div>
+                  <h3 class="forum-post__title">Having Issues Integrating Stripe data, API broken or user error?</h3>
+                  <p class="forum-post__body">Payouts show in Stripe but the workspace feed is empty after reconnect. Anyone else hitting this on the latest sync, or am I missing a scope?</p>
                 </div>
-              </div>
-              <div class="bg-[#050812]/80 border border-white/10 p-3 rounded-xl space-y-2">
-                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">Grocery</div>
-                <div>
-                  <div class="text-[11px] text-white font-semibold leading-snug">Yerevan City</div>
-                  <div class="text-[10px] text-slate-400">Budget</div>
+              </article>
+              <article class="forum-post">
+                <div class="forum-vote" aria-hidden="true">
+                  <span class="forum-vote__arrow">▲</span>
+                  <span class="forum-vote__count">19</span>
                 </div>
-                <div>
-                  <div class="text-[11px] text-white font-semibold leading-snug">SAS Supermarket</div>
-                  <div class="text-[10px] text-slate-400">Premium</div>
+                <div class="forum-post__main">
+                  <div class="forum-post__row">
+                    <span class="forum-flair forum-flair--life">Lifestyle</span>
+                    <span class="forum-meta">u/jordan · Yesterday · Barcelona · 41 comments</span>
+                  </div>
+                  <h3 class="forum-post__title">Best cowork with reliable AC and outlets near Poblenou?</h3>
+                  <p class="forum-post__body">Day passes preferred. Quiet enough for calls. Drop your go-tos below.</p>
                 </div>
-              </div>
+              </article>
             </div>
           </div>
         </div>
       </div>
     </section>
-
     <!-- dimad Points REWARDS -->
-    <section id="dim-perks" class="section-open relative z-20 py-20 px-5 sm:px-8 border-t border-white/10">
+    <section id="dim-perks" class="section-open relative z-20 py-20 px-5 sm:px-8 border-t border-white/10 scroll-mt-20">
       <div class="max-w-4xl mx-auto text-center">
         <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-amber-400 mb-4">
-          05 / <span class="about-dimad normal-case">dimad</span> Points Ecosystem
+          05 / Loyalty Program
         </div>
         <h2 class="text-3xl sm:text-4xl font-bold text-white mb-4">Earn Points For Using Your Subscription</h2>
         <p class="text-slate-400 text-base leading-relaxed max-w-3xl mx-auto">
-          <span class="about-dimad">dimad</span> Points reward you for simply building inside your workspace without the micromanagement of a bad boss. Put your points earned toward discounts on flights and hotels through our concierge services, additional in-platform purchases, or a break on your monthly subscription.
+          <span class="about-dimad">dimad</span> Points (DIM) reward you for simply building inside your workspace without the micromanagement of a bad boss. Put your points earned toward discounts on flights and hotels through our concierge services, additional in-platform purchases, or a break on your monthly subscription.
         </p>
       </div>
     </section>
@@ -881,7 +826,7 @@
   <div id="pin-modal" class="fixed inset-0 bg-[#02040a]/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-6">
     <div class="landing-panel border-amber-500/30 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl relative">
       <div class="text-amber-500 font-black text-xl mb-2 tracking-wide">EXECUTIVE ACCESS</div>
-      <p class="text-slate-400 text-sm mb-6">Enter the 4-digit code to continue to Log In / Sign Up.</p>
+      <p class="text-slate-400 text-sm mb-6">Enter the 4-digit code to open the admin dashboard.</p>
       <form onsubmit="submitPin(event)" class="space-y-4">
         <input id="exec-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="••••" class="w-full bg-[#050812] border border-white/15 rounded-xl px-4 py-3.5 text-center text-xl tracking-[0.6em] text-white placeholder-slate-600 focus:outline-none focus:border-amber-500 font-mono">
         <p id="pin-error" class="hidden text-red-500 text-sm font-medium">Incorrect code. Access denied.</p>
@@ -894,9 +839,10 @@
   <!-- COMING SOON MODAL -->
   <div id="coming-soon-modal" class="fixed inset-0 bg-[#02040a]/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-6">
     <div class="landing-panel rounded-2xl p-8 max-w-md w-full text-center shadow-2xl relative">
+      <button type="button" onclick="closeModal()" class="absolute top-4 right-4 text-slate-500 hover:text-white text-sm" aria-label="Close">✕</button>
       <div class="text-amber-500 font-black text-2xl mb-2">COMING SOON</div>
       <p id="modal-page-title" class="text-slate-300 text-sm mb-6">This section is currently in development for early access members.</p>
-      <button type="button" onclick="closeModal()" class="bg-white/10 hover:bg-white/15 text-white font-semibold px-6 py-2.5 rounded-xl transition text-sm">Close</button>
+      <button id="coming-soon-primary" type="button" class="bg-white/10 hover:bg-white/15 text-white font-semibold px-6 py-2.5 rounded-xl transition text-sm">Close</button>
     </div>
   </div>
 
@@ -979,12 +925,13 @@
         <button type="button" onclick="openModal('Partnerships')" class="hover:text-slate-300 transition-colors">Partnerships</button>
         <button type="button" onclick="openModal('About')" class="hover:text-slate-300 transition-colors">About</button>
         <button type="button" onclick="openContactModal()" class="hover:text-slate-300 transition-colors">Contact</button>
+        <button type="button" onclick="openPinModal(event)" class="hover:text-slate-300 transition-colors">Admin</button>
       </div>
     </div>
   </footer>
 
-  <script src="/landing/landing.js?v=audit-2" defer></script>
-  <script src="/landing/demo.js?v=demo-34" defer></script>
+  <script src="/landing/landing.js?v=audit-4" defer></script>
+  <script src="/landing/demo.js?v=demo-38" defer></script>
   <script type="importmap">
   {
     "imports": {

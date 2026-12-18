@@ -277,6 +277,28 @@
 .demo-widget:hover { border-color: rgba(245, 185, 66, 0.55); transform: translateY(-2px); }
 .demo-widget b { color: var(--gold); font-size: 0.95rem; font-weight: 800; line-height: 1; }
 .demo-widget span { font-size: 0.75rem; color: #94a3b8; }
+.demo-prefs { display: grid; grid-template-columns: 1fr; gap: 0.7rem; }
+@media (min-width: 640px) { .demo-prefs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.demo-pref {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--line);
+  background: rgba(5, 8, 18, 0.8);
+  text-align: left;
+}
+.demo-pref > small {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.demo-pref > div { display: flex; flex-direction: column; gap: 0.1rem; }
+.demo-pref b { color: #fff; font-size: 0.82rem; font-weight: 700; line-height: 1.25; }
+.demo-pref span { font-size: 0.68rem; color: #94a3b8; }
 .demo-credit { margin: 1.1rem 0 0; font-size: 0.7rem; color: rgba(148, 163, 184, 0.85); }
 .demo-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
