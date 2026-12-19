@@ -1,5 +1,5 @@
 /**
- * Dimad landing interactions: waitlist (MailerLite + priority tags),
+ * Dimad landing interactions: waitlist (MailerLite),
  * coming-soon modal, executive PIN gate, and mode toggle.
  */
 (function () {
@@ -197,33 +197,16 @@
     if (form && !form.classList.contains("hidden") && input) input.focus();
   };
 
-  window.selectIdentityTag = function (buttonEl, label) {
-    document.querySelectorAll(".identity-pill").forEach((pill) => {
-      pill.classList.remove("bg-amber-400/25", "border-amber-400", "text-amber-200");
-      pill.classList.add("bg-white/[0.05]", "border-white/15", "text-slate-200");
-    });
-    buttonEl.classList.remove("bg-white/[0.05]", "border-white/15", "text-slate-200");
-    buttonEl.classList.add("bg-amber-400/25", "border-amber-400", "text-amber-200");
-
-    const status = document.getElementById("tagStatusText");
-    if (status) {
-      status.innerHTML = `<span class="text-amber-300 font-medium">Saved:</span> Tagged for ${label} priority access.`;
-    }
-  };
-
-  window.resetWaitlist = function () {
-    const emailInput = document.getElementById("emailInput");
+  window.closeWaitlistConfirmation = function () {
     const confirmation = document.getElementById("confirmationStep");
     const form = document.getElementById("waitlistForm");
-    const status = document.getElementById("tagStatusText");
-    if (emailInput) emailInput.value = "";
+    const emailInput = document.getElementById("emailInput");
     if (confirmation) confirmation.classList.add("hidden");
     if (form) form.classList.remove("hidden");
-    if (status) status.textContent = "Optional — helps tailor your onboarding";
-    document.querySelectorAll(".identity-pill").forEach((pill) => {
-      pill.classList.remove("bg-amber-400/25", "border-amber-400", "text-amber-200");
-      pill.classList.add("bg-white/[0.05]", "border-white/15", "text-slate-200");
-    });
+    if (emailInput) {
+      emailInput.value = "";
+      emailInput.focus();
+    }
   };
 
   async function subscribeMailerLite(form) {
