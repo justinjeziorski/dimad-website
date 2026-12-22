@@ -44,6 +44,22 @@ function budgetBound(value: unknown) {
   return Math.max(0, Math.min(50000, amount));
 }
 
+function legsOf(raw: unknown) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 6).map((item) => {
+    const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+    return {
+      origin: clip(row.origin, 180),
+      originIata: clip(row.originIata, 8),
+      originFlexible: row.originFlexible === true,
+      destination: clip(row.destination, 180),
+      destinationIata: clip(row.destinationIata, 8),
+      destinationFlexible: row.destinationFlexible === true,
+      date: clip(row.date, 20)
+    };
+  }).filter((leg) => leg.origin || leg.destination || leg.date);
+}
+
 function companionsOf(raw: unknown) {
   if (!Array.isArray(raw)) return [];
   return raw.slice(0, 8).map((item) => {
@@ -227,6 +243,8 @@ function intakeOf(raw: unknown) {
     passportSixMonths: row.passportSixMonths === true,
     travelers: clip(row.travelers, 20) || "1",
     ages: clip(row.ages, 80),
+    routeType: row.routeType === "oneway" || row.routeType === "multi" || row.routeType === "round" ? row.routeType : "",
+    legs: legsOf(row.legs),
     dateFlex: clip(row.dateFlex, 160),
     budget: clip(row.budget, 80),
     budgetAmount: budgetBound(row.budgetAmount),
@@ -305,7 +323,7 @@ export async function createTrip(memberUid: string, body: Record<string, unknown
     destination,
     originIata: clip(body.originIata, 8),
     destinationIata: clip(body.destinationIata, 8),
-    dates: clip(body.dates, 80) || `${clip(body.startDate, 20) || "TBD"} - ${clip(body.endDate, 20) || "TBD"}`,
+    dates: clip(body.dates, 400) || `${clip(body.startDate, 20) || "TBD"} - ${clip(body.endDate, 20) || "TBD"}`,
     startDate: clip(body.startDate, 20),
     endDate: clip(body.endDate, 20),
     type: tripType,
@@ -320,7 +338,7 @@ export async function createTrip(memberUid: string, body: Record<string, unknown
     agentUid: "",
     costDIM: Math.max(0, Math.round(Number(body.costDIM) || 5000)),
     tier: clip(body.tier, 48) || "Standard (72h)",
-    createdAt: now.slice(0, 10),
+    createdAt: now,
     updatedAt: now,
     quoteAmountUSD: 0,
     quoteApproved: false,
