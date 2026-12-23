@@ -3043,9 +3043,38 @@ function openSettingsVaultNav(defaultTab) {
   void DIM_ADMIN?.refreshAccess?.();
   let tab = defaultTab || 'dim-wallet';
   try {
-    if (!defaultTab && String(location.hash || '') === '#settings-admin') tab = 'admin';
+    const hash = String(location.hash || '');
+    if (!defaultTab && hash.indexOf('#settings-admin') === 0) {
+      tab = hash === '#settings-admin-users' ? 'admin-users'
+        : hash === '#settings-admin-dim' ? 'admin-dim'
+        : 'admin-blog';
+    }
   } catch (err) { /* ignore */ }
   switchVaultTab(tab);
+}
+
+function setAdminVaultNavOpen(open) {
+  const sub = document.getElementById('vault-admin-subnav');
+  const btn = document.getElementById('vault-admin-nav-btn');
+  const chevron = document.getElementById('vault-admin-chevron');
+  if (sub) sub.classList.toggle('hidden', !open);
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (chevron) {
+    chevron.classList.toggle('fa-chevron-right', !open);
+    chevron.classList.toggle('fa-chevron-down', !!open);
+  }
+}
+
+function toggleAdminVaultNav() {
+  const sub = document.getElementById('vault-admin-subnav');
+  const currentlyOpen = !!(sub && !sub.classList.contains('hidden'));
+  if (currentlyOpen) {
+    setAdminVaultNavOpen(false);
+    return;
+  }
+  setAdminVaultNavOpen(true);
+  const activeAdmin = document.querySelector('.vault-admin-sub-btn.font-semibold');
+  switchVaultTab((activeAdmin && activeAdmin.getAttribute('data-tab')) || 'admin-blog');
 }
 
 function headerFirstNameFromProfile(profile) {
@@ -3169,12 +3198,21 @@ function closeSettingsVaultNav() {
 }
 
 function switchVaultTab(tabName) {
+  if (tabName === 'admin') tabName = 'admin-blog';
+  const isAdminTab = String(tabName || '').indexOf('admin-') === 0;
+
   document.querySelectorAll('.vault-tab-content').forEach((el) => el.classList.add('hidden'));
 
   document.querySelectorAll('.vault-tab-btn').forEach((btn) => {
     btn.classList.remove('text-amber-400', 'text-amber-300', 'bg-amber-500/10', 'bg-amber-500/15', 'border', 'border-amber-500/20', 'ring-1', 'ring-amber-500/35', 'font-bold', 'font-semibold');
     btn.classList.add('text-slate-400');
   });
+
+  const adminBtn = document.getElementById('vault-admin-nav-btn');
+  if (adminBtn) {
+    adminBtn.classList.remove('text-amber-300', 'bg-amber-500/15', 'ring-amber-500/35', 'font-semibold');
+    adminBtn.classList.add('text-slate-300', 'ring-amber-500/25');
+  }
 
   const targetContent = document.getElementById(`vault-tab-${tabName}`);
   const targetBtn = document.querySelector(`.vault-tab-btn[data-tab="${tabName}"]`);
@@ -3184,9 +3222,17 @@ function switchVaultTab(tabName) {
     targetBtn.classList.remove('text-slate-400');
     targetBtn.classList.add('text-amber-300', 'bg-amber-500/15', 'ring-1', 'ring-amber-500/35', 'font-semibold');
   }
+  if (!isAdminTab) setAdminVaultNavOpen(false);
+  if (isAdminTab) {
+    setAdminVaultNavOpen(true);
+    if (adminBtn) {
+      adminBtn.classList.remove('text-slate-300');
+      adminBtn.classList.add('text-amber-300', 'bg-amber-500/15', 'ring-amber-500/35', 'font-semibold');
+    }
+  }
   if (tabName === 'subscription' && typeof DIMAD_AI_USAGE !== 'undefined') DIMAD_AI_USAGE.paint();
   if (tabName === 'appearance' && window.DIMAD_THEME) DIMAD_THEME.syncAppearanceUI();
-  if (tabName === 'admin' && window.DIM_ADMIN) void DIM_ADMIN.onShow();
+  if (isAdminTab && window.DIM_ADMIN) void DIM_ADMIN.onShow(tabName);
   if (tabName === 'dim-wallet' && window.DIM_POINT_HISTORY) void DIM_POINT_HISTORY.refresh();
 }
 
@@ -3223,9 +3269,11 @@ const DIM_ADMIN = {
   },
 
   setNavVisible(on) {
+    const group = document.getElementById('vault-admin-nav');
     const btn = document.getElementById('vault-admin-nav-btn');
-    if (!btn) return;
-    btn.classList.toggle('hidden', !on);
+    if (group) group.classList.toggle('hidden', !on);
+    else if (btn) btn.classList.toggle('hidden', !on);
+    if (!on) setAdminVaultNavOpen(false);
   },
 
   isStaffEmail(email) {
@@ -3304,9 +3352,11 @@ const DIM_ADMIN = {
       this.sessionEmail = email;
       this.sessionUid = uid;
       this.setNavVisible(this.isAdmin);
-      const label = document.getElementById('dim-admin-session-label');
-      if (label && this.isAdmin) {
-        label.textContent = `Session · ${this.sessionEmail || this.sessionUid || 'admin'}`;
+      if (this.isAdmin) {
+        const sessionText = `Session · ${this.sessionEmail || this.sessionUid || 'admin'}`;
+        document.querySelectorAll('.dim-admin-session-label').forEach((label) => {
+          label.textContent = sessionText;
+        });
       }
       return this.isAdmin;
     } catch (err) {
@@ -3328,7 +3378,7 @@ const DIM_ADMIN = {
     }
   },
 
-  async onShow() {
+  async onShow(screen) {
     this.setError('');
     const ok = await this.refreshAccess();
     if (!ok) {
@@ -3337,7 +3387,8 @@ const DIM_ADMIN = {
       switchVaultTab('settings');
       return;
     }
-    void this.loadUsersDirectory();
+    if (screen === 'admin-users') void this.loadUsersDirectory();
+    if (screen === 'admin-blog' && window.BLOG_ADMIN) void BLOG_ADMIN.load();
   },
 
   formatMemberSince(ms) {
@@ -3694,6 +3745,226 @@ const DIM_ADMIN = {
 };
 window.DIM_ADMIN = DIM_ADMIN;
 
+const BLOG_ADMIN = {
+  tab: 'drafts',
+  posts: [],
+  currentSlug: '',
+
+  escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  },
+
+  setStatus(msg) {
+    const el = document.getElementById('blog-admin-status');
+    if (el) el.textContent = msg || '';
+  },
+
+  setTab(tab) {
+    this.tab = tab === 'published' ? 'published' : 'drafts';
+    const draftsBtn = document.getElementById('blog-admin-tab-drafts');
+    const publishedBtn = document.getElementById('blog-admin-tab-published');
+    const active = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35';
+    const idle = 'px-3 py-1.5 rounded-full text-xs font-semibold text-slate-400 ring-1 ring-white/[0.08]';
+    if (draftsBtn) draftsBtn.className = this.tab === 'drafts' ? active : idle;
+    if (publishedBtn) publishedBtn.className = this.tab === 'published' ? active : idle;
+    this.renderList();
+  },
+
+  writespaceDrafts() {
+    if (typeof DIMDRIVE === 'undefined' || !DIMDRIVE.load) return [];
+    const linked = new Set(this.posts.map((post) => String(post.writingId || '')).filter(Boolean));
+    return DIMDRIVE.load().filter((file) => file && !file.trashed && file.type === 'writespace' && !linked.has(String(file.id)));
+  },
+
+  async authHeaders() {
+    if (window.DIM_ADMIN && typeof DIM_ADMIN.authHeaders === 'function') {
+      return DIM_ADMIN.authHeaders();
+    }
+    throw new Error('Sign in required');
+  },
+
+  async load() {
+    this.setStatus('Loading posts…');
+    try {
+      const headers = await this.authHeaders();
+      const res = await fetch('/api/admin/blog', { headers, cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Could not load blog posts');
+      this.posts = Array.isArray(data.posts) ? data.posts : [];
+      this.setStatus(this.posts.length ? `${this.posts.length} post${this.posts.length === 1 ? '' : 's'} in the catalog` : 'No catalog posts yet');
+      this.renderList();
+      if (this.currentSlug) this.edit(this.currentSlug);
+    } catch (err) {
+      this.posts = [];
+      this.setStatus(err?.message || 'Sign in with a staff account to manage the blog.');
+      this.renderList();
+    }
+  },
+
+  renderList() {
+    const root = document.getElementById('blog-admin-list');
+    if (!root) return;
+    if (this.tab === 'published') {
+      const published = this.posts.filter((post) => post.status === 'published');
+      root.innerHTML = published.length
+        ? published.map((post) => this.rowHtml(post)).join('')
+        : '<p class="px-4 py-6 text-[12px] text-slate-500">No published posts yet.</p>';
+      return;
+    }
+    const drafts = this.posts.filter((post) => post.status !== 'published');
+    const writes = this.writespaceDrafts();
+    const draftHtml = drafts.map((post) => this.rowHtml(post)).join('');
+    const writeHtml = writes.map((file) => {
+      const title = (file.payload && file.payload.title) || file.name || 'Untitled draft';
+      return `<button type="button" class="w-full text-left px-4 py-3 hover:bg-white/[0.03]" onclick="BLOG_ADMIN.importWriteSpace('${this.escapeHtml(file.id)}')">
+        <p class="text-[12px] text-white font-semibold truncate">${this.escapeHtml(title)}</p>
+        <p class="text-[10px] text-slate-500 mt-1">WriteSpace · not in blog drafts yet</p>
+      </button>`;
+    }).join('');
+    root.innerHTML = (draftHtml || writeHtml)
+      ? draftHtml + writeHtml
+      : '<p class="px-4 py-6 text-[12px] text-slate-500">No drafts yet. Write in WriteSpace, then use File → Send to blog drafts.</p>';
+  },
+
+  rowHtml(post) {
+    const active = post.slug === this.currentSlug ? ' bg-white/[0.04]' : '';
+    return `<button type="button" class="w-full text-left px-4 py-3 hover:bg-white/[0.03]${active}" onclick="BLOG_ADMIN.edit('${this.escapeHtml(post.slug)}')">
+      <p class="text-[12px] text-white font-semibold truncate">${this.escapeHtml(post.title)}</p>
+      <p class="text-[10px] text-slate-500 mt-1">${this.escapeHtml(post.status)} · ${this.escapeHtml(post.date || '')}</p>
+    </button>`;
+  },
+
+  edit(slug) {
+    const post = this.posts.find((item) => item.slug === slug);
+    const editor = document.getElementById('blog-admin-editor');
+    if (!post || !editor) return;
+    this.currentSlug = post.slug;
+    this.renderList();
+    editor.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block space-y-1 sm:col-span-2"><span class="text-[10px] uppercase tracking-wider text-slate-500">Title</span>
+          <input id="blog-admin-title-input" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(post.title)}"></label>
+        <label class="block space-y-1 sm:col-span-2"><span class="text-[10px] uppercase tracking-wider text-slate-500">Subtitle</span>
+          <input id="blog-admin-dek" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(post.dek)}"></label>
+        <label class="block space-y-1"><span class="text-[10px] uppercase tracking-wider text-slate-500">Tag</span>
+          <input id="blog-admin-tag" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(post.tag)}"></label>
+        <label class="block space-y-1"><span class="text-[10px] uppercase tracking-wider text-slate-500">Date</span>
+          <input id="blog-admin-date" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(post.date)}"></label>
+        <label class="block space-y-1"><span class="text-[10px] uppercase tracking-wider text-slate-500">Slug</span>
+          <input id="blog-admin-slug" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(post.slug)}"></label>
+        <label class="block space-y-1"><span class="text-[10px] uppercase tracking-wider text-slate-500">Cover image</span>
+          <input id="blog-admin-image" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(post.image)}"></label>
+      </div>
+      <label class="block space-y-1"><span class="text-[10px] uppercase tracking-wider text-slate-500">Body</span>
+        <div id="blog-admin-body" contenteditable="true" class="min-h-[16rem] max-h-[28rem] overflow-y-auto rounded-xl bg-white/[0.03] ring-1 ring-white/[0.08] px-4 py-3 text-sm text-slate-100 leading-7">${post.bodyHtml || ''}</div>
+      </label>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button type="button" onclick="BLOG_ADMIN.saveCurrent('save')" class="px-4 py-2 rounded-full ring-1 ring-white/[0.08] text-slate-200 hover:bg-white/[0.04] text-xs font-semibold">Save</button>
+        <button type="button" onclick="BLOG_ADMIN.saveCurrent('publish')" class="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold">Publish</button>
+        ${post.status === 'published' ? '<button type="button" onclick="BLOG_ADMIN.saveCurrent(\'unpublish\')" class="px-4 py-2 rounded-full ring-1 ring-white/[0.08] text-slate-200 hover:bg-white/[0.04] text-xs font-semibold">Unpublish</button>' : ''}
+        <button type="button" onclick="BLOG_ADMIN.openWriteSpacePost()" class="px-4 py-2 rounded-full ring-1 ring-white/[0.08] text-slate-200 hover:bg-white/[0.04] text-xs font-semibold">Open in WriteSpace</button>
+        ${post.status === 'published' ? `<a href="/blog/${this.escapeHtml(post.slug)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-full ring-1 ring-white/[0.08] text-slate-200 hover:bg-white/[0.04] text-xs font-semibold">View post</a>` : ''}
+      </div>`;
+  },
+
+  readEditor() {
+    const current = this.posts.find((item) => item.slug === this.currentSlug) || {};
+    return {
+      currentSlug: this.currentSlug,
+      title: document.getElementById('blog-admin-title-input')?.value || current.title || '',
+      dek: document.getElementById('blog-admin-dek')?.value || '',
+      tag: document.getElementById('blog-admin-tag')?.value || 'Travel',
+      date: document.getElementById('blog-admin-date')?.value || current.date || '',
+      slug: document.getElementById('blog-admin-slug')?.value || this.currentSlug,
+      image: document.getElementById('blog-admin-image')?.value || current.image || '',
+      imageAlt: document.getElementById('blog-admin-title-input')?.value || current.title || '',
+      bodyHtml: document.getElementById('blog-admin-body')?.innerHTML || current.bodyHtml || '',
+      writingId: current.writingId || '',
+      featured: !!current.featured,
+      status: current.status || 'draft'
+    };
+  },
+
+  async savePost(post, action) {
+    const headers = await this.authHeaders();
+    const res = await fetch('/api/admin/blog', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: action || 'save', slug: post.currentSlug || post.slug, post })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || data.error || 'Save failed');
+    return data.post;
+  },
+
+  async saveCurrent(action) {
+    try {
+      const post = await this.savePost(this.readEditor(), action);
+      this.currentSlug = post.slug;
+      this.setStatus(action === 'publish' ? `Published “${post.title}”` : action === 'unpublish' ? `Moved “${post.title}” back to drafts` : `Saved “${post.title}”`);
+      await this.load();
+      this.edit(post.slug);
+    } catch (err) {
+      this.setStatus(err?.message || 'Could not save this post');
+    }
+  },
+
+  async importWriteSpace(fileId) {
+    if (typeof DIMDRIVE === 'undefined') return;
+    const file = DIMDRIVE.get(fileId);
+    if (!file || !file.payload) return;
+    try {
+      const post = await this.savePost({
+        title: file.payload.title || file.name,
+        dek: file.payload.subtitle || '',
+        bodyHtml: file.payload.bodyHtml || '',
+        bodyText: file.payload.bodyText || '',
+        slug: file.payload.slug || '',
+        image: file.payload.coverImage || '',
+        writingId: file.id,
+        tag: 'Travel'
+      }, 'save');
+      this.currentSlug = post.slug;
+      this.setTab('drafts');
+      await this.load();
+      this.edit(post.slug);
+    } catch (err) {
+      this.setStatus(err?.message || 'Could not import that WriteSpace draft');
+    }
+  },
+
+  openWriteSpace() {
+    if (typeof closeSettingsVaultNav === 'function') closeSettingsVaultNav();
+    if (typeof openCreatorWriteSpace === 'function') openCreatorWriteSpace();
+  },
+
+  openWriteSpacePost() {
+    const post = this.posts.find((item) => item.slug === this.currentSlug);
+    if (!post || typeof DIMDRIVE === 'undefined' || typeof WRITESPACE === 'undefined') {
+      this.openWriteSpace();
+      return;
+    }
+    const file = DIMDRIVE.upsertWriteSpace({
+      id: post.writingId || `drv_blog_${post.slug}`,
+      name: post.title,
+      title: post.title,
+      subtitle: post.dek,
+      bodyHtml: post.bodyHtml,
+      bodyText: String(post.bodyHtml || '').replace(/<[^>]+>/g, ' '),
+      coverImage: post.image,
+      slug: post.slug,
+      layoutStyle: 'substack'
+    });
+    if (typeof closeSettingsVaultNav === 'function') closeSettingsVaultNav();
+    DIMDRIVE.openInWriteSpace(file.id);
+  }
+};
+window.BLOG_ADMIN = BLOG_ADMIN;
+
 // Reveal Admin tab when a staff session is present
 if (typeof window !== 'undefined') {
   window.addEventListener('dimad:auth-ready', () => {
@@ -3702,8 +3973,8 @@ if (typeof window !== 'undefined') {
   setTimeout(() => void DIM_ADMIN.refreshAccess(), 1800);
   window.addEventListener('DOMContentLoaded', () => {
     try {
-      if (String(location.hash || '') === '#settings-admin') {
-        setTimeout(() => openSettingsVaultNav('admin'), 600);
+      if (String(location.hash || '').indexOf('#settings-admin') === 0) {
+        setTimeout(() => openSettingsVaultNav(), 600);
       }
     } catch (err) { /* ignore */ }
   });
@@ -13358,6 +13629,7 @@ const WRITESPACE = {
     this.syncFormats();
     this.syncGrammar();
     this.syncMetrics();
+    this.syncBlogAdminAction();
     if (!this.bound) {
       document.addEventListener('click', (e) => {
         if (!e.target.closest || !e.target.closest('#view-creator-writespace .ws-menu')) this.closeAllMenus();
@@ -14979,6 +15251,63 @@ const WRITESPACE = {
     return node && node.closest ? node.closest('td,th') : null;
   },
 
+  isBlogStaff() {
+    if (window.DIM_ADMIN && DIM_ADMIN.isAdmin) return true;
+    try {
+      const local = JSON.parse(localStorage.getItem('dimad_user') || '{}') || {};
+      const email = String(local.email || '').toLowerCase();
+      return local.role === 'admin' || email === 'admin@dimad.co' || email === 'dimad.admin@gmail.com';
+    } catch (err) {
+      return false;
+    }
+  },
+
+  syncBlogAdminAction() {
+    const btn = document.getElementById('ws-send-blog');
+    if (btn) btn.classList.toggle('hidden', !this.isBlogStaff());
+  },
+
+  async sendToBlogDrafts() {
+    if (!this.isBlogStaff()) {
+      this.flashBanner('Staff access is required to send posts to the blog.');
+      return;
+    }
+    this.saveFromDom();
+    const s = this.state();
+    if (!s.currentFileId) s.currentFileId = `drv_ws_${Date.now()}`;
+    this.persist(s);
+    try { this.saveNow(); } catch (err) { /* keep going with the current draft */ }
+    const latest = this.state();
+    if (!window.BLOG_ADMIN) {
+      this.flashBanner('Blog tools are unavailable.');
+      return;
+    }
+    try {
+      const post = await BLOG_ADMIN.savePost({
+        title: latest.title,
+        dek: latest.subtitle,
+        subtitle: latest.subtitle,
+        bodyHtml: latest.bodyHtml || '',
+        bodyText: latest.bodyText || '',
+        slug: latest.slug,
+        image: latest.coverImage,
+        coverImage: latest.coverImage,
+        imageAlt: latest.title,
+        writingId: latest.currentFileId || '',
+        tag: 'Travel'
+      }, 'save');
+      this.flashBanner(`Sent “${post.title}” to blog drafts.`);
+      if (typeof openSettingsVaultNav === 'function') openSettingsVaultNav('admin-blog');
+      if (window.BLOG_ADMIN) {
+        BLOG_ADMIN.setTab('drafts');
+        await BLOG_ADMIN.load();
+        BLOG_ADMIN.edit(post.slug);
+      }
+    } catch (err) {
+      this.flashBanner(err?.message || 'Could not send this draft to the blog.');
+    }
+  },
+
   menuAction(action) {
     this.closeAllMenus();
     const map = {
@@ -14987,6 +15316,7 @@ const WRITESPACE = {
       save: () => this.requestSave(),
       'copy-doc': () => this.makeCopy(),
       email: () => this.emailDocument(),
+      'send-blog': () => this.sendToBlogDrafts(),
       'dl-doc': () => this.downloadAs('doc'),
       'dl-pdf': () => this.downloadAs('pdf'),
       'dl-txt': () => this.downloadAs('txt'),
@@ -20831,462 +21161,60 @@ const MEDIA_VAULT = {
 window.MEDIA_VAULT = MEDIA_VAULT;
 
 const TRAVEL_GUIDES = {
-  storageKey: 'dimad_wander_saved',
-  category: 'All Articles',
-  search: '',
-  sortBy: 'Latest',
-  activeId: '',
-  toast: '',
-  toastTimer: null,
-  categories: ['All Articles', 'City Guides', 'Nomad Visas', 'Digital Nomad Hubs', 'Hidden Gems', 'Travel Tech & Hacks'],
-  articles: [
-    {
-      id: 'guide-lisbon-2026',
-      isHero: true,
-      title: 'The Ultimate 2026 Guide to Living & Working in Lisbon: Neighborhoods, Visas & Tech Hubs',
-      category: 'City Guides',
-      readTime: '8 min read',
-      author: 'Alexander Wright',
-      authorRole: 'Founder & Remote Strategist',
-      authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-      date: 'Oct 28, 2026',
-      views: '14.2K',
-      likes: 890,
-      coverImage: 'https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=1200&q=80',
-      excerpt: 'Portugal has evolved from a quiet coastal getaway into Europe’s primary tech ecosystem for founders and creators. Here is the definitive operational playbook for housing, NHR tax transitions, and daily workflow.',
-      tags: ['#Lisbon', '#Portugal', '#NomadVisa', '#EuropeHub'],
-      takeaways: [
-        'Santos & Chiado remain the top hubs for high-speed fiber coworking spaces.',
-        'D8 Digital Nomad Visa requires minimum €3,280/mo income substantiation.',
-        'Local tax residency rules shifted in late 2025; ensure proper legal setup prior to month 6.'
-      ],
-      contentSections: [
-        { heading: 'Why Lisbon Retains the Nomad Crown in 2026', body: 'Lisbon offers an unbeatable combination of 300 days of sunshine, high-density international founder networks, and reliable infrastructure. While accommodation costs have normalized upward, the density of tech talent and investor events continues to make it the European launchpad of choice.' },
-        { heading: 'Neighborhood Breakdown: Where to Base Yourself', body: 'For entrepreneurs needing quiet deep-work hours alongside active nightlife, Santos and Estrela provide lush green squares and high-speed fiber coffee bars. Principe Real offers boutique living, while Cais do Sodré puts you right on the Tagus River waterfront.' },
-        { heading: 'Operational Essentials: Connectivity & Visas', body: 'Fiber internet is ubiquitous, averaging 500Mbps symmetrical across most midterm apartments. The D8 Digital Nomad Visa is streamlined for remote tech workers, with initial residency grants covering 2 years.' }
-      ]
-    },
-    {
-      id: 'guide-tokyo-hacks',
-      title: 'Tokyo Uncovered: Strategic Work Cafes & Nightlife Strategy for Remote Founders',
-      category: 'Digital Nomad Hubs',
-      readTime: '6 min read',
-      author: 'Elena Rostova',
-      authorRole: 'Asia-Pacific Bureau Lead',
-      authorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80',
-      date: 'Nov 02, 2026',
-      views: '9.8K',
-      likes: 654,
-      coverImage: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=800&q=80',
-      excerpt: 'Navigating Japan’s six-month digital nomad visa. Where to find silent 24/7 work pods in Shibuya, pocket Wi-Fi hacks, and late-night founder gatherings.',
-      tags: ['#Tokyo', '#Japan', '#AsiaNomad', '#WorkCafes'],
-      takeaways: [
-        'Japan’s 6-month Nomad Visa is non-renewable within the same year—plan entry dates carefully.',
-        'Use pocket eSIMs (e.g. Ubigi/Airalo) for seamless high-speed 5G subway coverage.',
-        'Shibuya & Roppongi offer high-density 24/7 tech coworking spaces with English support.'
-      ],
-      contentSections: [
-        { heading: 'The Tokyo Remote Work Landscape', body: 'Tokyo offers world-class infrastructure and unrivaled safety. Finding laptop-friendly cafes requires local knowledge, as traditional kissaten discourage prolonged computer usage. Opt for dedicated coworking chains like WeWork Shibuya or Tsutaya Book Cafe floors.' }
-      ]
-    },
-    {
-      id: 'guide-nomad-visas-2026',
-      title: 'Digital Nomad Visas in 2026: Spain vs. Bali vs. Dubai Tax & Income Rules',
-      category: 'Nomad Visas',
-      readTime: '10 min read',
-      author: 'Marcus Vance',
-      authorRole: 'Global Tax Strategist',
-      authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
-      date: 'Oct 15, 2026',
-      views: '22.4K',
-      likes: 1420,
-      coverImage: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80',
-      excerpt: 'Comparing minimum income barriers, local tax exemptions, path to permanent residency, and banking compliance across top nomad destinations.',
-      tags: ['#NomadVisa', '#TaxHacks', '#Spain', '#Dubai'],
-      takeaways: [
-        'Spain Beckham Law permits a flat 24% tax rate for qualified remote founders.',
-        'Dubai offers 0% personal income tax with 1-year virtual working residency cards.',
-        'Always verify 183-day fiscal presence thresholds to avoid double taxation traps.'
-      ],
-      contentSections: [
-        { heading: 'Navigating Legal Tax Residency', body: 'Choosing the right nomad visa is more than just choosing a beach—it dictates your worldwide tax liability. Spain’s Telework Visa gives access to the EU Schengen zone, while Dubai offers 0% local income tax.' }
-      ]
-    },
-    {
-      id: 'guide-bansko-bulgaria',
-      title: 'Bansko & Beyond: Why Bulgaria is Europe’s Secret 10% Flat-Tax Capital',
-      category: 'Hidden Gems',
-      readTime: '5 min read',
-      author: 'Sarah Jenkins',
-      authorRole: 'European Travel Desk',
-      authorAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=300&q=80',
-      date: 'Sep 29, 2026',
-      views: '7.1K',
-      likes: 412,
-      coverImage: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=80',
-      excerpt: 'Nestled in the Pirin Mountains, Bansko hosts Europe’s largest mountain nomad festival alongside extremely affordable mountain living and flat 10% taxes.',
-      tags: ['#Bansko', '#Bulgaria', '#BudgetTravel', '#MountainLife'],
-      takeaways: [
-        '10% Flat Personal & Corporate Income Tax in Bulgaria.',
-        'Monthly living expenses range from €900 to €1,400 for luxury stays.',
-        'Thriving community driven by Coworking Bansko and seasonal mountain festivals.'
-      ],
-      contentSections: [
-        { heading: 'Low Burn-Rate, High Quality of Life', body: 'Bansko provides a rare sanctuary for bootstrapped founders looking to stretch runway without sacrificing community. Fast fiber internet, crisp mountain air, and cheap ski passes make it an ideal summer or winter base.' }
-      ]
-    },
-    {
-      id: 'guide-capetown-playbook',
-      title: 'Cape Town Playbook: Safety, Power Backup Solutions & Oceanfront Workspaces',
-      category: 'City Guides',
-      readTime: '7 min read',
-      author: 'Alexander Wright',
-      authorRole: 'Founder & Remote Strategist',
-      authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-      date: 'Oct 04, 2026',
-      views: '11.5K',
-      likes: 780,
-      coverImage: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80',
-      excerpt: 'How to thrive in Camps Bay and Sea Point during the South African summer season. Inverter setup tips, surf morning routines, and networking spots.',
-      tags: ['#CapeTown', '#SouthAfrica', '#SurfNomad', '#CityGuide'],
-      takeaways: [
-        'Ensure your accommodation explicitly advertises Inverter / Solar power for zero work interruption.',
-        'Sea Point and Camps Bay offer walkable, secure coastal living with beachside cafes.',
-        'Overberg day trips and Stellenbosch wine runs make weekend getaways effortless.'
-      ],
-      contentSections: [
-        { heading: 'The Magic of Cape Town Summer', body: 'Between November and March, Cape Town becomes the premier hub for European time-zone remote workers. The combination of ocean views, world-class dining, and zero time difference with Europe is unmatched.' }
-      ]
-    },
-    {
-      id: 'guide-tech-packing-2026',
-      title: 'The 2026 Carry-On Only Packing List: 15 Essential Tech & Ops Tools for Remote Travelers',
-      category: 'Travel Tech & Hacks',
-      readTime: '4 min read',
-      author: 'Elena Rostova',
-      authorRole: 'Asia-Pacific Bureau Lead',
-      authorAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80',
-      date: 'Oct 19, 2026',
-      views: '18.9K',
-      likes: 1102,
-      coverImage: 'https://images.unsplash.com/photo-1553531384-cc64ac80f931?auto=format&fit=crop&w=800&q=80',
-      excerpt: 'Ultra-lightweight GaN chargers, portable dual screens, noise-canceling headsets, and secure hardware keys for global founders travel setup.',
-      tags: ['#Gear', '#TechHacks', '#CarryOnOnly', '#RemoteWork'],
-      takeaways: [
-        '100W GaN multi-port USB-C chargers replace bulky laptop bricks.',
-        'Universal travel adapters with built-in high-wattage Type-C ports are non-negotiable.',
-        'Physical YubiKey security tokens safeguard crypto & bank accounts while traveling.'
-      ],
-      contentSections: [
-        { heading: 'Streamlining Mobile Hardware', body: 'Traveling light allows fast airport transitions and hassle-free train rides. Prioritize multi-functional gear like 65W+ GaN chargers that power laptops, phones, and drones simultaneously.' }
-      ]
-    }
-  ],
+  loading: null,
 
-  escape(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-dash-blog="' + src + '"]');
+      if (existing) {
+        if (existing.getAttribute("data-loaded") === "1") resolve();
+        else existing.addEventListener("load", () => resolve(), { once: true });
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = false;
+      script.setAttribute("data-dash-blog", src);
+      script.onload = () => {
+        script.setAttribute("data-loaded", "1");
+        resolve();
+      };
+      script.onerror = () => reject(new Error("Failed to load " + src));
+      document.body.appendChild(script);
+    });
   },
 
-  loadSaved() {
+  async ensureAssets() {
+    if (this.loading) return this.loading;
+    this.loading = (async () => {
+      await this.loadScript("/landing/blog/posts.js?v=blog-17");
+      await this.loadScript("/landing/blog/citations.js?v=blog-17");
+      await this.loadScript("/landing/blog/citation-drawer.js?v=blog-17");
+      await this.loadScript("/landing/blog/blog.js?v=blog-17");
+    })();
     try {
-      const rows = JSON.parse(localStorage.getItem(this.storageKey) || '[]');
-      return Array.isArray(rows) ? rows : [];
+      await this.loading;
     } catch (err) {
-      return [];
+      this.loading = null;
+      throw err;
     }
   },
 
-  persistSaved(ids) {
-    localStorage.setItem(this.storageKey, JSON.stringify(ids));
-  },
-
-  parseViews(value) {
-    const raw = String(value || '').toUpperCase().replace(/,/g, '');
-    const num = parseFloat(raw);
-    if (Number.isNaN(num)) return 0;
-    if (raw.includes('K')) return num * 1000;
-    if (raw.includes('M')) return num * 1000000;
-    return num;
-  },
-
-  parseDate(value) {
-    const t = Date.parse(value);
-    return Number.isNaN(t) ? 0 : t;
-  },
-
-  article(id) {
-    return this.articles.find((a) => a.id === id) || null;
-  },
-
-  filtered() {
-    let rows = this.articles.filter((art) => !art.isHero);
-    if (this.category !== 'All Articles') rows = rows.filter((art) => art.category === this.category);
-    if (this.search.trim()) {
-      const q = this.search.toLowerCase();
-      rows = rows.filter((art) =>
-        art.title.toLowerCase().includes(q) ||
-        art.excerpt.toLowerCase().includes(q) ||
-        art.tags.some((t) => t.toLowerCase().includes(q))
-      );
-    }
-    if (this.sortBy === 'Popular') rows = rows.slice().sort((a, b) => this.parseViews(b.views) - this.parseViews(a.views));
-    else if (this.sortBy === 'Read Time') rows = rows.slice().sort((a, b) => parseInt(b.readTime, 10) - parseInt(a.readTime, 10));
-    else rows = rows.slice().sort((a, b) => this.parseDate(b.date) - this.parseDate(a.date));
-    return rows;
-  },
-
-  showToast(msg) {
-    this.toast = msg;
-    clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => {
-      this.toast = '';
-      this.render();
-    }, 3000);
-    this.render();
-  },
-
-  setSearch(value) {
-    this.search = value;
-    this.render();
-  },
-
-  setCategory(cat) {
-    this.category = cat;
-    this.render();
-  },
-
-  setSort(value) {
-    this.sortBy = value;
-    this.render();
-  },
-
-  clearFilters() {
-    this.category = 'All Articles';
-    this.search = '';
-    this.render();
-  },
-
-  open(id) {
-    this.activeId = id;
-    this.render();
-  },
-
-  close() {
-    this.activeId = '';
-    this.render();
-  },
-
-  toggleBookmark(id, event) {
-    if (event) event.stopPropagation();
-    const saved = this.loadSaved();
-    if (saved.includes(id)) {
-      this.persistSaved(saved.filter((item) => item !== id));
-      this.showToast('Article removed from your reading list.');
-    } else {
-      this.persistSaved([...saved, id]);
-      this.showToast('Article saved to your reading list!');
-    }
-  },
-
-  showSavedCount() {
-    this.showToast(`You have ${this.loadSaved().length} saved reading list articles.`);
-  },
-
-  copyShare(title, event, id) {
-    if (event) event.stopPropagation();
-    const slug = id || this.activeId || '';
-    const url = `${window.location.origin}${window.location.pathname}${slug ? '#' + slug : ''}`;
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url);
-    this.showToast(`Copied article link for "${String(title).slice(0, 20)}..."`);
-  },
-
-  mount() {
-    this.render();
-  },
-
-  render() {
-    const root = document.getElementById('wg-root');
+  async mount() {
+    const root = document.getElementById("view-nomad-guides");
     if (!root) return;
-    const saved = this.loadSaved();
-    const hero = this.articles.find((a) => a.isHero) || this.articles[0];
-    const rows = this.filtered();
-    const catBtns = this.categories.map((cat) => {
-      const on = this.category === cat;
-      return `<button type="button" onclick="TRAVEL_GUIDES.setCategory('${this.escape(cat)}')" class="px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition-all ${on ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}">${this.escape(cat)}</button>`;
-    }).join('');
-    const cards = rows.map((article) => {
-      const bookmarked = saved.includes(article.id);
-      const tags = article.tags.map((t) => `<span class="text-[9px] font-mono px-2 py-0.5 rounded bg-slate-950 text-slate-400 border border-brand-border">${this.escape(t)}</span>`).join('');
-      return `<article onclick="TRAVEL_GUIDES.open('${article.id}')" class="group bg-brand-panel border border-brand-border hover:border-brand-gold/50 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 flex flex-col justify-between">
-        <div class="h-48 relative overflow-hidden bg-slate-950">
-          <img src="${this.escape(article.coverImage)}" alt="${this.escape(article.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-          <div class="absolute top-3 left-3 bg-slate-950/80 backdrop-blur-md px-2.5 py-1 rounded-lg border border-brand-border text-[10px] font-mono font-bold text-brand-gold">${this.escape(article.category)}</div>
-          <button type="button" onclick="TRAVEL_GUIDES.toggleBookmark('${article.id}', event)" title="Save Article" class="absolute top-3 right-3 p-2 rounded-lg backdrop-blur-md ${bookmarked ? 'bg-brand-gold text-slate-950' : 'bg-slate-950/70 text-slate-300 hover:text-white'}">
-            <i class="fa-solid fa-bookmark text-[11px]"></i>
-          </button>
-        </div>
-        <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
-          <div class="space-y-2">
-            <div class="flex items-center gap-2 text-[10px] text-slate-400 font-mono">
-              <span>${this.escape(article.readTime)}</span><span>•</span><span>${this.escape(article.date)}</span><span>•</span><span>${this.escape(article.views)} reads</span>
-            </div>
-            <h3 class="text-base font-bold text-white leading-snug group-hover:text-brand-gold transition-colors line-clamp-2">${this.escape(article.title)}</h3>
-            <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">${this.escape(article.excerpt)}</p>
-          </div>
-          <div class="flex flex-wrap gap-1">${tags}</div>
-          <div class="pt-3 border-t border-brand-border/80 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <img src="${this.escape(article.authorAvatar)}" alt="${this.escape(article.author)}" class="w-6 h-6 rounded-full object-cover border border-brand-gold/30">
-              <span class="text-xs text-slate-300 font-medium">${this.escape(article.author)}</span>
-            </div>
-            <button type="button" onclick="TRAVEL_GUIDES.copyShare('${this.escape(article.title).replace(/'/g, '')}', event, '${article.id}')" class="text-slate-500 hover:text-brand-gold p-1" title="Share Article Link">
-              <i class="fa-solid fa-share-nodes"></i>
-            </button>
-          </div>
-        </div>
-      </article>`;
-    }).join('');
-    const grid = rows.length
-      ? `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${cards}</div>`
-      : `<div class="text-center py-16 bg-brand-panel/60 rounded-2xl border border-dashed border-brand-border space-y-3">
-          <i class="fa-solid fa-book-open text-2xl text-slate-600"></i>
-          <p class="text-sm text-slate-400 font-semibold">No travel guides found matching your selection.</p>
-          <button type="button" onclick="TRAVEL_GUIDES.clearFilters()" class="text-xs text-brand-gold font-bold hover:underline">Clear search filters</button>
-        </div>`;
-    const heroTags = (hero.tags || []).map((tag) => `<span class="text-[10px] font-mono bg-slate-950 text-slate-400 border border-brand-border px-2 py-0.5 rounded-md">${this.escape(tag)}</span>`).join('');
-    const active = this.article(this.activeId);
-    const modal = active ? this.modalHtml(active, saved) : '';
-    const toast = this.toast
-      ? `<div class="fixed bottom-6 right-6 z-[420] flex items-center gap-2 bg-brand-gold text-slate-950 px-4 py-2.5 rounded-xl font-bold text-xs shadow-2xl"><i class="fa-solid fa-circle-check"></i><span>${this.escape(this.toast)}</span></div>`
-      : '';
-    root.innerHTML = `
-      <div class="min-h-full bg-brand-black text-slate-100 flex flex-col">
-        <header class="sticky top-0 z-30 bg-[#070a0f]/80 backdrop-blur-md border-b border-white/[0.06] px-4 md:px-8 py-3.5 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div class="shrink-0">
-            <h1 class="page-title">autonomous by dimad</h1>
-            <p class="page-subtitle">travel guides, business insights, and living outside the box</p>
-          </div>
-          <div class="relative w-full md:w-96">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-[11px]"></i>
-            <input id="wg-search" type="text" value="${this.escape(this.search)}" oninput="TRAVEL_GUIDES.search=this.value;TRAVEL_GUIDES._searchCaret=this.selectionStart;TRAVEL_GUIDES.render()" placeholder="Search cities, visas, cafes, gear..." class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full pl-9 pr-8 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-amber-500/40">
-            ${this.search ? `<button type="button" onclick="TRAVEL_GUIDES.setSearch('')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white text-xs">✕</button>` : ''}
-          </div>
-          <button type="button" onclick="TRAVEL_GUIDES.showSavedCount()" class="flex items-center gap-1.5 text-xs text-slate-300 hover:text-slate-100 font-semibold ring-1 ring-white/[0.08] hover:bg-white/[0.04] px-3 py-1.5 rounded-full shrink-0">
-            <i class="fa-solid fa-bookmark text-brand-gold"></i>
-            <span>Saved (${saved.length})</span>
-          </button>
-        </header>
-        <main class="flex-1 max-w-7xl mx-auto w-full px-4 md:px-8 py-8 space-y-10">
-          <section onclick="TRAVEL_GUIDES.open('${hero.id}')" class="relative rounded-3xl overflow-hidden border border-brand-border bg-brand-panel group cursor-pointer hover:border-brand-gold/50 transition-all">
-            <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[440px]">
-              <div class="lg:col-span-7 relative overflow-hidden min-h-[280px]">
-                <img src="${this.escape(hero.coverImage)}" alt="${this.escape(hero.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
-                <div class="absolute inset-0 bg-gradient-to-t from-brand-black via-brand-black/20 to-transparent lg:hidden"></div>
-                <span class="absolute top-4 left-4 bg-brand-gold text-slate-950 font-extrabold text-[10px] font-mono uppercase tracking-wider px-3 py-1 rounded-full">★ Featured Cover Story</span>
-              </div>
-              <div class="lg:col-span-5 p-6 md:p-10 flex flex-col justify-between bg-brand-panel border-t lg:border-t-0 lg:border-l border-brand-border">
-                <div class="space-y-4">
-                  <div class="flex items-center gap-3 text-xs text-slate-400">
-                    <span class="text-brand-gold font-bold font-mono">${this.escape(hero.category)}</span>
-                    <span>•</span><span>${this.escape(hero.readTime)}</span>
-                    <span>•</span><span>${this.escape(hero.date)}</span>
-                  </div>
-                  <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight leading-snug group-hover:text-brand-gold">${this.escape(hero.title)}</h2>
-                  <p class="text-xs md:text-sm text-slate-300 line-clamp-3 leading-relaxed">${this.escape(hero.excerpt)}</p>
-                  <div class="flex flex-wrap gap-1.5 pt-2">${heroTags}</div>
-                </div>
-                <div class="pt-6 border-t border-brand-border/80 flex items-center justify-between mt-6">
-                  <div class="flex items-center gap-3">
-                    <img src="${this.escape(hero.authorAvatar)}" alt="${this.escape(hero.author)}" class="w-9 h-9 rounded-full object-cover border border-brand-gold/40">
-                    <div>
-                      <p class="text-xs font-bold text-white leading-none">${this.escape(hero.author)}</p>
-                      <p class="text-[10px] text-slate-400 mt-0.5">${this.escape(hero.authorRole)}</p>
-                    </div>
-                  </div>
-                  <span class="inline-flex items-center gap-1 text-xs font-bold text-brand-gold">Read Full Story <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
-              </div>
-            </div>
-          </section>
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-brand-border/80">
-            <div id="wg-cats" class="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0 text-xs">${catBtns}</div>
-            <div class="flex items-center gap-2 shrink-0 text-xs">
-              <span class="text-slate-500">Sort by:</span>
-              <select onchange="TRAVEL_GUIDES.setSort(this.value)" class="bg-slate-950 border border-brand-border text-slate-300 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-brand-gold">
-                <option value="Latest" ${this.sortBy === 'Latest' ? 'selected' : ''}>Latest Articles</option>
-                <option value="Popular" ${this.sortBy === 'Popular' ? 'selected' : ''}>Most Popular</option>
-                <option value="Read Time" ${this.sortBy === 'Read Time' ? 'selected' : ''}>Reading Time</option>
-              </select>
-            </div>
-          </div>
-          <div>${grid}</div>
-        </main>
-        <footer class="border-t border-brand-border bg-brand-black py-8 px-4 md:px-8 mt-4 text-center text-xs text-slate-500">
-          <p>© 2026 Dimad OS - Autonomous by Dimad</p>
-        </footer>
-        ${modal}
-        ${toast}
-      </div>`;
-    const search = document.getElementById('wg-search');
-    if (search && typeof this._searchCaret === 'number') {
-      search.focus();
-      const pos = Math.min(this._searchCaret, search.value.length);
-      search.setSelectionRange(pos, pos);
+    try {
+      await this.ensureAssets();
+      if (window.DIMAD_BLOG && typeof window.DIMAD_BLOG.mount === "function") {
+        await window.DIMAD_BLOG.mount();
+      }
+    } catch (err) {
+      const frame = root.querySelector(".dash-blog__frame");
+      if (frame) {
+        frame.innerHTML = '<div class="p-6 text-sm text-slate-300">Travel Guides could not be loaded.</div>';
+      }
+      console.warn(err);
     }
-  },
-
-  modalHtml(article, saved) {
-    const bookmarked = saved.includes(article.id);
-    const takeaways = (article.takeaways || []).map((point) => `<li class="flex items-start gap-2"><span class="text-brand-gold font-bold">•</span><span>${this.escape(point)}</span></li>`).join('');
-    const sections = (article.contentSections || []).map((sec) => `<div class="space-y-2"><h3 class="text-lg font-bold text-white">${this.escape(sec.heading)}</h3><p class="text-slate-300 leading-relaxed">${this.escape(sec.body)}</p></div>`).join('');
-    return `<div class="fixed inset-0 z-[400] bg-black/85 backdrop-blur-md flex justify-center overflow-y-auto p-4 md:p-8" onclick="if(event.target===this)TRAVEL_GUIDES.close()">
-      <div class="bg-brand-panel border border-brand-border rounded-3xl max-w-3xl w-full my-auto overflow-hidden relative">
-        <button type="button" onclick="TRAVEL_GUIDES.close()" class="absolute top-4 right-4 z-20 bg-slate-950/80 text-slate-400 hover:text-white p-2 rounded-full border border-brand-border"><i class="fa-solid fa-xmark"></i></button>
-        <div class="h-72 relative">
-          <img src="${this.escape(article.coverImage)}" alt="${this.escape(article.title)}" class="w-full h-full object-cover">
-          <div class="absolute inset-0 bg-gradient-to-t from-brand-panel via-brand-panel/40 to-transparent"></div>
-          <div class="absolute bottom-6 left-6 right-6 space-y-2">
-            <span class="bg-brand-gold text-slate-950 font-bold text-[10px] font-mono px-2.5 py-1 rounded-md">${this.escape(article.category)}</span>
-            <h2 class="text-xl md:text-3xl font-extrabold text-white leading-tight">${this.escape(article.title)}</h2>
-          </div>
-        </div>
-        <div class="p-6 md:p-10 space-y-8">
-          <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-brand-border text-xs">
-            <div class="flex items-center gap-3">
-              <img src="${this.escape(article.authorAvatar)}" alt="${this.escape(article.author)}" class="w-10 h-10 rounded-full object-cover border border-brand-gold/40">
-              <div>
-                <p class="font-bold text-white text-sm">${this.escape(article.author)}</p>
-                <p class="text-[10px] text-slate-400">${this.escape(article.authorRole)} • ${this.escape(article.date)}</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="TRAVEL_GUIDES.toggleBookmark('${article.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border ${bookmarked ? 'bg-brand-gold text-slate-950 border-brand-gold' : 'bg-slate-950 text-slate-300 border-brand-border'}">
-                <i class="fa-solid fa-bookmark"></i> ${bookmarked ? 'Saved' : 'Save'}
-              </button>
-              <button type="button" onclick="TRAVEL_GUIDES.copyShare('${this.escape(article.title).replace(/'/g, '')}', event, '${article.id}')" class="px-3 py-1.5 rounded-xl bg-slate-950 text-slate-300 hover:text-white border border-brand-border font-bold text-xs flex items-center gap-1.5">
-                <i class="fa-solid fa-share-nodes text-brand-gold"></i> Share Link
-              </button>
-            </div>
-          </div>
-          <div class="p-5 rounded-2xl bg-brand-gold/10 border border-brand-gold/30 space-y-3">
-            <h4 class="text-xs font-bold text-brand-gold uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-bolt"></i> Operational Key Takeaways</h4>
-            <ul class="space-y-2 text-xs text-slate-200">${takeaways}</ul>
-          </div>
-          <div class="space-y-6 text-sm text-slate-300 leading-relaxed">
-            <p class="text-base font-medium text-slate-200 leading-relaxed italic">"${this.escape(article.excerpt)}"</p>
-            ${sections || '<p>Full article body content loading from Dimad editorial servers...</p>'}
-          </div>
-          <div class="pt-6 border-t border-brand-border flex justify-between items-center text-xs">
-            <span class="text-slate-500">Dimad Wander Editorial • 2026 Edition</span>
-            <button type="button" onclick="TRAVEL_GUIDES.close()" class="px-5 py-2.5 rounded-xl bg-brand-gold hover:bg-amber-400 text-slate-950 font-bold">Done Reading</button>
-          </div>
-        </div>
-      </div>
-    </div>`;
   }
 };
 
@@ -29786,7 +29714,7 @@ window.onload = async function() {
   DIM_ENGINE.updateUI();
   FOCUS_TIMER.init();
   if (typeof DIMAD_GOALS !== 'undefined') DIMAD_GOALS.checkReminders();
-  const requestedTab = String(location.hash || '').replace(/^#/, '');
+  const requestedTab = String(location.hash || '').replace(/^#/, '').split('/')[0];
   const hashTab = VIEW_FILES.includes(requestedTab) || requestedTab === 'settings' ? requestedTab : '';
   if (bootParams.get('aurinko') === 'success') switchTab('ent-email');
   else if (youtubeStatus || xStatus) switchTab('ent-growth');

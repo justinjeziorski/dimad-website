@@ -163,5 +163,17 @@ service cloud.firestore {
     match /conciergeTicketNumbers/{ticketId} {
       allow read, write: if false;
     }
+
+    // Blog popularity. Public read; click increments go through /api/blog/click.
+    match /blogClicks/{slug} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Published blog posts are public; drafts and writes go through Admin APIs.
+    match /blogPosts/{slug} {
+      allow read: if resource.data.status == "published";
+      allow write: if false;
+    }
   }
 }

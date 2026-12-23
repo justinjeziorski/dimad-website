@@ -39,3 +39,15 @@ export async function requireDimAdmin(req: NextRequest): Promise<{ uid: string; 
   }
   return { uid: auth.uid, email: claims.email || null };
 }
+
+/** Staff claim, staff mailbox, or Firestore users.role === "admin". */
+export async function requireDimAdminAccess(req: NextRequest): Promise<{ uid: string; email: string | null }> {
+  const auth = await requireFirebaseUser(req);
+  if ("error" in auth) throw new DimError("UNAUTHENTICATED", "Sign in required", 401);
+  const claims = claimsFromVerifiedIdToken(auth.idToken);
+  if (isDimStaff(claims)) return { uid: auth.uid, email: claims.email || null };
+  const { getAdminDb } = await import("@/lib/firebase/admin");
+  const snap = await getAdminDb().collection("users").doc(auth.uid).get();
+  if (snap.data()?.role === "admin") return { uid: auth.uid, email: claims.email || null };
+  throw new DimError("FORBIDDEN", "Admin claim required", 403);
+}

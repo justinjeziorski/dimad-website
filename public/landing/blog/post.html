@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AUTONOMOUS by dimad</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/landing/landing.css?v=hero-18">
+  <link rel="stylesheet" href="/landing/blog/blog.css?v=blog-17">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="blog-page bg-[#02040a] text-slate-100 font-sans antialiased min-h-screen relative selection:bg-amber-400/30 selection:text-amber-200">
+  <header class="site-nav blog-nav">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+      <a href="/blog" class="blog-brand hover:opacity-90 transition-opacity" aria-label="AUTONOMOUS by dimad">
+        <span class="blog-brand__auto">AUTONOMOUS</span>
+        <span class="blog-brand__by">by</span>
+        <span class="about-dimad">dimad</span>
+      </a>
+      <nav aria-label="Primary" class="flex items-center gap-4 sm:gap-6 text-sm font-medium text-slate-200">
+        <a href="/" class="hover:text-white transition-colors">Home</a>
+        <a href="/" class="hover:text-white transition-colors">Memberships</a>
+        <button type="button" class="hover:text-white transition-colors" data-open-newsletter>Newsletter</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="blog-post">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8">
+      <article id="blogPost"></article>
+      <div id="blogMissing" class="blog-missing hidden">
+        <h1>This post is not here.</h1>
+        <p class="text-slate-400 mb-6">It may have moved, or the link is incomplete.</p>
+        <a href="/blog" class="gold-cta-glow inline-flex px-6 py-3 rounded-xl text-slate-950 font-semibold text-sm">Back to AUTONOMOUS</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="relative z-20 border-t border-white/10 py-8 px-5 sm:px-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <a href="/blog" class="blog-brand blog-brand--footer">
+        <span class="blog-brand__auto">AUTONOMOUS</span>
+        <span class="blog-brand__by">by</span>
+        <span class="about-dimad">dimad</span>
+      </a>
+      <div>© 2026 <span class="about-dimad">dimad</span>. All rights reserved.</div>
+      <a href="/blog" class="hover:text-slate-300 transition-colors">All posts</a>
+    </div>
+  </footer>
+
+  <div id="newsletter-modal" class="fixed inset-0 bg-[#02040a]/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-labelledby="newsletter-modal-title">
+    <div class="landing-panel rounded-2xl p-7 sm:p-8 max-w-md w-full text-left shadow-2xl relative border border-white/10">
+      <button type="button" class="absolute top-4 right-4 text-slate-500 hover:text-white text-sm" data-close-newsletter aria-label="Close newsletter signup">✕</button>
+      <div id="newsletter-modal-title" class="text-amber-400 font-black text-xl mb-1 tracking-wide">Newsletter</div>
+      <p class="text-slate-400 text-sm mb-6">Enter your email for promotional marketing from <span class="about-dimad">dimad</span>. City notes, product updates, and offers.</p>
+      <form id="newsletterForm" class="space-y-3.5">
+        <div>
+          <label for="newsletter-email" class="block text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-1.5">Email</label>
+          <input id="newsletter-email" name="fields[email]" type="email" required autocomplete="email" class="w-full bg-[#050812] border border-white/15 rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500/70" placeholder="you@company.com" />
+        </div>
+        <input type="hidden" name="ml-submit" value="1">
+        <input type="hidden" name="anticsrf" value="true">
+        <p id="newsletter-form-error" class="hidden text-red-400 text-sm" data-newsletter-error></p>
+        <p id="newsletter-form-success" class="hidden text-amber-300 text-sm font-medium" data-newsletter-success>You're on the list. Watch your inbox.</p>
+        <button id="newsletter-submit-btn" type="submit" class="w-full gold-cta-glow text-slate-950 font-extrabold px-5 py-3 rounded-xl text-sm">
+          Subscribe
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="citation-drawer" class="citation-drawer" aria-hidden="true">
+    <aside class="citation-drawer__panel" data-citation-panel role="dialog" aria-modal="true" aria-labelledby="citation-drawer-title">
+      <button type="button" class="citation-drawer__close" data-citation-close aria-label="Close citation">✕</button>
+      <p class="citation-drawer__kicker">Source</p>
+      <p class="citation-drawer__publication" data-citation-publication></p>
+      <h2 id="citation-drawer-title" class="citation-drawer__title" data-citation-title></h2>
+      <p class="citation-drawer__date" data-citation-date></p>
+      <blockquote class="citation-drawer__excerpt" data-citation-excerpt></blockquote>
+      <a class="citation-drawer__source" data-citation-source href="#" target="_blank" rel="noopener noreferrer">Open Original Source in New Tab</a>
+    </aside>
+  </div>
+
+  <script src="/landing/blog/citations.js?v=blog-17"></script>
+  <script src="/landing/blog/citation-drawer.js?v=blog-17"></script>
+  <script src="/landing/blog/posts.js?v=blog-17"></script>
+  <script src="/landing/blog/blog.js?v=blog-17"></script>
+</body>
+</html>

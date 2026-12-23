@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/landing/landing.css?v=hero-17">
+  <link rel="stylesheet" href="/landing/landing.css?v=hero-18">
   <link rel="stylesheet" href="/landing/demo.css?v=demo-27">
   <script>
     tailwind.config = {
@@ -682,9 +682,12 @@
 
         <div class="auto-shell landing-panel">
           <div class="auto-pane">
-            <p class="auto-kicker">From the guide</p>
+            <div class="auto-pane__row">
+              <p class="auto-kicker">From the guide</p>
+              <a href="/blog" class="auto-kicker" style="letter-spacing:0.12em;">View the Blog</a>
+            </div>
             <div class="auto-blog">
-              <a href="#join" class="auto-feature">
+              <a href="/blog" class="auto-feature">
                 <div class="auto-feature__media">
                   <img src="/assets/tbilisi-metekhi.jpg" alt="Metekhi Church overlooking the river in Tbilisi" loading="lazy" />
                 </div>
@@ -695,17 +698,17 @@
                 </div>
               </a>
               <div class="auto-grid">
-                <a href="#join" class="auto-card">
+                <a href="/blog" class="auto-card">
                   <span class="auto-tag">Entrepreneurship</span>
                   <h3 class="auto-card__title">Behind the Laptop: How the F**** Are Nomads Actually Making Money?</h3>
                   <p class="auto-card__dek">Ever wonder how digital nomads actually make money? We break down real remote income trends, who’s genuinely profitable, and who’s just faking the laptop lifestyle.</p>
                 </a>
-                <a href="#join" class="auto-card">
+                <a href="/blog" class="auto-card">
                   <span class="auto-tag">Travel</span>
                   <h3 class="auto-card__title">Trading Places: Why the World Wants In and the West Wants Out</h3>
                   <p class="auto-card__dek">Why are Westerners leaving for developing countries while millions move West? Explore the great global trade-off between economic opportunity and peace of mind.</p>
                 </a>
-                <a href="#join" class="auto-card">
+                <a href="/blog" class="auto-card">
                   <span class="auto-tag">Tech</span>
                   <h3 class="auto-card__title">The World Just Got Smaller: How AI Is Making Global Travel the New Normal</h3>
                   <p class="auto-card__dek">Tech and AI make remote work possible at scale, open market segments that didn’t exist a decade ago, and keep rewriting the job market for the next ten years and beyond.</p>
@@ -923,6 +926,7 @@
         <button type="button" onclick="openLegalModal('security')" class="hover:text-slate-300 transition-colors">Security and Compliance</button>
         <button type="button" onclick="openLegalModal('cookies')" class="hover:text-slate-300 transition-colors">Cookie Policy</button>
         <button type="button" onclick="openModal('Partnerships')" class="hover:text-slate-300 transition-colors">Partnerships</button>
+        <a href="/blog" class="hover:text-slate-300 transition-colors">Blog</a>
         <button type="button" onclick="openModal('About')" class="hover:text-slate-300 transition-colors">About</button>
         <button type="button" onclick="openContactModal()" class="hover:text-slate-300 transition-colors">Contact</button>
         <button type="button" onclick="openPinModal(event)" class="hover:text-slate-300 transition-colors">Admin</button>

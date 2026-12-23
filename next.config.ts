@@ -30,7 +30,10 @@ const nextConfig: NextConfig = {
         },
         { source: "/signup", destination: "/login.html" },
         { source: "/dashboard", destination: "/dashboard/index.html" },
-        { source: "/dashboard/", destination: "/dashboard/index.html" }
+        { source: "/dashboard/", destination: "/dashboard/index.html" },
+        { source: "/blog", destination: "/landing/blog/index.html" },
+        { source: "/blog/", destination: "/landing/blog/index.html" },
+        { source: "/blog/:slug", destination: "/landing/blog/post.html" }
       ],
       afterFiles: [
         { source: "/", destination: "/index.html" }

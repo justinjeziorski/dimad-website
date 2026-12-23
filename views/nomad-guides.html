@@ -1,13 +1,57 @@
-<div id="view-nomad-guides" class="tab-view hidden w-full h-[calc(100vh-7.25rem)] min-h-0 overflow-y-scroll">
+<div id="view-nomad-guides" class="tab-view hidden w-full h-[calc(100vh-7.25rem)] min-h-0 overflow-y-scroll dash-blog">
   <style>
     #view-nomad-guides { scrollbar-gutter: stable; scrollbar-color: #b45309 #070A0F; scrollbar-width: thin; }
     #view-nomad-guides::-webkit-scrollbar { width: 8px; }
     #view-nomad-guides::-webkit-scrollbar-track { background: #070A0F; border-radius: 8px; }
     #view-nomad-guides::-webkit-scrollbar-thumb { background: #b45309; border-radius: 8px; }
     #view-nomad-guides::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
-    #wg-root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
-    #wg-cats { scrollbar-width: none; }
-    #wg-cats::-webkit-scrollbar { display: none; }
   </style>
-  <div id="wg-root" class="min-h-full bg-brand-black text-slate-100"></div>
+
+  <div class="dash-blog__frame">
+    <header class="site-nav blog-nav dash-blog__nav">
+      <div class="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="#nomad-guides" class="blog-brand hover:opacity-90 transition-opacity" aria-label="AUTONOMOUS by dimad">
+          <span class="blog-brand__auto">AUTONOMOUS</span>
+          <span class="blog-brand__by">by</span>
+          <span class="about-dimad">dimad</span>
+        </a>
+      </div>
+    </header>
+
+    <div id="dashBlogIndex" class="blog-shell">
+      <div class="max-w-7xl mx-auto px-5 sm:px-8">
+        <div id="blogFeatured"></div>
+        <div class="blog-sort">
+          <div class="blog-tabs" role="tablist" aria-label="Sort posts">
+            <button type="button" class="blog-tab is-active" data-blog-tab="recent" role="tab" aria-selected="true">Recent</button>
+            <button type="button" class="blog-tab" data-blog-tab="popular" role="tab" aria-selected="false">Most Popular</button>
+          </div>
+        </div>
+        <div id="blogGrid"></div>
+      </div>
+    </div>
+
+    <div id="dashBlogPost" class="blog-post hidden">
+      <div class="max-w-7xl mx-auto px-5 sm:px-8">
+        <article id="blogPost"></article>
+        <div id="blogMissing" class="blog-missing hidden">
+          <h1>This post is not here.</h1>
+          <p class="text-slate-400 mb-6">It may have moved, or the link is incomplete.</p>
+          <a href="#nomad-guides" class="gold-cta-glow inline-flex px-6 py-3 rounded-xl text-slate-950 font-semibold text-sm">Back to AUTONOMOUS</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="citation-drawer" class="citation-drawer" aria-hidden="true">
+    <aside class="citation-drawer__panel" data-citation-panel role="dialog" aria-modal="true" aria-labelledby="citation-drawer-title">
+      <button type="button" class="citation-drawer__close" data-citation-close aria-label="Close citation">✕</button>
+      <p class="citation-drawer__kicker">Source</p>
+      <p class="citation-drawer__publication" data-citation-publication></p>
+      <h2 id="citation-drawer-title" class="citation-drawer__title" data-citation-title></h2>
+      <p class="citation-drawer__date" data-citation-date></p>
+      <blockquote class="citation-drawer__excerpt" data-citation-excerpt></blockquote>
+      <a class="citation-drawer__source" data-citation-source href="#" target="_blank" rel="noopener noreferrer">Open Original Source in New Tab</a>
+    </aside>
+  </div>
 </div>

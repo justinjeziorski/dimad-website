@@ -15,6 +15,14 @@ export function middleware(req: NextRequest) {
     url.pathname = "/dashboard/index.html";
     return NextResponse.rewrite(url);
   }
+  if (url.pathname === "/blog" || url.pathname === "/blog/") {
+    url.pathname = "/landing/blog/index.html";
+    return NextResponse.rewrite(url);
+  }
+  if (/^\/blog\/[a-z0-9-]+\/?$/.test(url.pathname)) {
+    url.pathname = "/landing/blog/post.html";
+    return NextResponse.rewrite(url);
+  }
   if (url.pathname === "/dashboard/finances" || url.pathname.startsWith("/dashboard/finances/") || url.pathname === "/dashboard/revenue" || url.pathname.startsWith("/dashboard/revenue/")) {
     const dest = new URL("/dashboard", req.url);
     if (url.pathname.includes("/expenses")) dest.searchParams.set("panel", "expenses");
@@ -25,5 +33,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/signup", "/dashboard", "/dashboard/", "/dashboard/finances", "/dashboard/finances/:path*", "/dashboard/revenue", "/dashboard/revenue/:path*"]
+  matcher: ["/", "/signup", "/dashboard", "/dashboard/", "/dashboard/finances", "/dashboard/finances/:path*", "/dashboard/revenue", "/dashboard/revenue/:path*", "/blog", "/blog/", "/blog/:slug"]
 };
