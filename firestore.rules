@@ -7,6 +7,10 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /daily_quote_schedule/{docId} {
+      allow read, write: if false;
+    }
+
     match /users/{userId} {
       function isOwner() {
         return request.auth != null && request.auth.uid == userId;

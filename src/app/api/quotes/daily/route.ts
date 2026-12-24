@@ -7,6 +7,10 @@ export async function GET() {
   try {
     const quote = await getDailyQuote();
     const maxAge = secondsUntilNextUtcMidnight();
+    const cacheControl =
+      quote.source === "emergency_fallback"
+        ? "no-store"
+        : `public, s-maxage=${maxAge}, stale-while-revalidate=300`;
     return NextResponse.json(
       {
         quote: quote.quote,
@@ -17,7 +21,7 @@ export async function GET() {
       },
       {
         headers: {
-          "Cache-Control": `public, s-maxage=${maxAge}, stale-while-revalidate=300`
+          "Cache-Control": cacheControl
         }
       }
     );

@@ -8,6 +8,17 @@ export {
 } from "./quoteArchive";
 export type { ListedDailyQuote, QuoteMonthGroup, QuoteYearGroup } from "./quoteArchive";
 export { importDailyQuotes } from "./importQuotes";
+export { saveDailyQuote } from "./saveDailyQuote";
+export type { SavedDailyQuote } from "./saveDailyQuote";
+export {
+  addNextScheduleDay,
+  deleteFutureQuoteDate,
+  ensureScheduleDate,
+  getQuoteScheduleState,
+  moveDailyQuote,
+  DAILY_QUOTE_SCHEDULE_COLLECTION
+} from "./schedule";
+export type { QuoteScheduleState } from "./schedule";
 export { INITIAL_DAILY_QUOTES } from "./seedQuotes";
 export type {
   QuoteFields,

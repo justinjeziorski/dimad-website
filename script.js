@@ -96,7 +96,7 @@ async function loadViews() {
 }
 
 /** Native React City Header island (replaces slow iframe). */
-const YEREVAN_HEADER_BUNDLE = '/embeds/yerevan-header.js?v=59';
+const YEREVAN_HEADER_BUNDLE = '/embeds/yerevan-header.js?v=60';
 let _yerevanHeaderScriptPromise = null;
 
 function ensureYerevanHeaderBundle() {
@@ -159,7 +159,7 @@ async function mountYerevanHeader() {
 }
 
 /** Daily Briefing welcome island + animated header points. */
-const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=19';
+const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=22';
 let _dailyWelcomeScriptPromise = null;
 const WRITESPACE_TIPTAP_BUNDLE = '/embeds/writespace-tiptap.js?v=11';
 let _writeSpaceTiptapScriptPromise = null;
@@ -3076,6 +3076,7 @@ function openSettingsVaultNav(defaultTab) {
     if (!defaultTab && hash.indexOf('#settings-admin') === 0) {
       tab = hash === '#settings-admin-users' ? 'admin-users'
         : hash === '#settings-admin-dim' ? 'admin-dim'
+        : hash === '#settings-admin-quotes' ? 'admin-quotes'
         : 'admin-blog';
     }
   } catch (err) { /* ignore */ }
@@ -3418,6 +3419,7 @@ const DIM_ADMIN = {
     }
     if (screen === 'admin-users') void this.loadUsersDirectory();
     if (screen === 'admin-blog' && window.BLOG_ADMIN) void BLOG_ADMIN.load();
+    if (screen === 'admin-quotes' && window.QUOTE_ADMIN) void QUOTE_ADMIN.load();
   },
 
   formatMemberSince(ms) {
@@ -4289,6 +4291,481 @@ const BLOG_ADMIN = {
   }
 };
 window.BLOG_ADMIN = BLOG_ADMIN;
+
+const QUOTE_ADMIN = {
+  quotes: [],
+  today: '',
+  todayQuote: null,
+  selectedDate: '',
+  openDates: [],
+  horizonEnd: '',
+  historySort: 'date',
+  selectedAuthor: '',
+  dragFrom: '',
+
+  escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  },
+
+  utcTodayKey() {
+    return new Date().toISOString().slice(0, 10);
+  },
+
+  addUtcDays(dateKey, days) {
+    const [y, m, d] = String(dateKey).split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + days));
+    return dt.toISOString().slice(0, 10);
+  },
+
+  formatDayLabel(dateKey) {
+    try {
+      const [y, m, d] = String(dateKey).split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC'
+      });
+    } catch (err) {
+      return dateKey;
+    }
+  },
+
+  setStatus(msg) {
+    const el = document.getElementById('quote-admin-status');
+    if (el) el.textContent = msg || '';
+  },
+
+  quoteFor(dateKey) {
+    return this.quotes.find((item) => item && item.date === dateKey) || null;
+  },
+
+  scheduleDays() {
+    const today = this.today || this.utcTodayKey();
+    const days = Array.isArray(this.openDates) && this.openDates.length
+      ? this.openDates.slice()
+      : [today];
+    this.quotes.forEach((item) => {
+      if (item && item.date && item.date >= today && days.indexOf(item.date) === -1) {
+        days.push(item.date);
+      }
+    });
+    days.sort();
+    return days;
+  },
+
+  pastQuotes() {
+    const today = this.today || this.utcTodayKey();
+    return this.quotes.filter((item) => item && item.date && item.date < today);
+  },
+
+  authors() {
+    const counts = {};
+    this.quotes.forEach((item) => {
+      const name = String(item && item.author || '').trim();
+      if (!name) return;
+      counts[name] = (counts[name] || 0) + 1;
+    });
+    return Object.keys(counts).sort((a, b) => a.localeCompare(b)).map((name) => ({
+      name,
+      count: counts[name]
+    }));
+  },
+
+  monthLabel(dateKey) {
+    try {
+      const [y, m] = String(dateKey).split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(undefined, {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC'
+      });
+    } catch (err) {
+      return dateKey;
+    }
+  },
+
+  async authHeaders() {
+    if (window.DIM_ADMIN && typeof DIM_ADMIN.authHeaders === 'function') {
+      return DIM_ADMIN.authHeaders();
+    }
+    throw new Error('Sign in required');
+  },
+
+  async load() {
+    this.setStatus('Loading quotes…');
+    try {
+      const headers = await this.authHeaders();
+      const res = await fetch('/api/admin/quotes', { headers, cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Could not load quotes');
+      this.applyPayload(data);
+      const days = this.scheduleDays();
+      if (!this.selectedDate || days.indexOf(this.selectedDate) === -1) {
+        this.selectedDate = days.indexOf(this.today) >= 0 ? this.today : (days[0] || this.today);
+      }
+      this.render();
+      const scheduled = this.quotes.length;
+      this.setStatus(scheduled ? `${scheduled} scheduled quote${scheduled === 1 ? '' : 's'}` : 'No quotes scheduled yet. Fill in a day and save.');
+    } catch (err) {
+      this.setStatus(err && err.message ? err.message : 'Could not load quotes');
+    }
+  },
+
+  selectToday() {
+    const today = this.today || this.utcTodayKey();
+    const days = this.scheduleDays();
+    this.selectedDate = days.indexOf(today) >= 0 ? today : (days[0] || today);
+    this.render();
+  },
+
+  selectDate(dateKey) {
+    this.selectedDate = dateKey;
+    this.render();
+  },
+
+  applyPayload(data) {
+    this.quotes = Array.isArray(data.quotes) ? data.quotes : [];
+    this.today = data.today || this.utcTodayKey();
+    this.todayQuote = data.todayQuote || null;
+    this.openDates = Array.isArray(data.schedule && data.schedule.openDates)
+      ? data.schedule.openDates
+      : [];
+    this.horizonEnd = (data.schedule && data.schedule.horizonEnd) || this.today;
+  },
+
+  refreshLiveQuote() {
+    if (typeof DAILY_QUOTE !== 'undefined') {
+      DAILY_QUOTE.cached = null;
+      void DAILY_QUOTE.fetchToday().then(() => DAILY_QUOTE.paint());
+    }
+  },
+
+  setHistorySort(sort) {
+    this.historySort = sort === 'author' ? 'author' : 'date';
+    this.renderHistory();
+  },
+
+  selectAuthor(name) {
+    this.selectedAuthor = this.selectedAuthor === name ? '' : name;
+    this.renderHistory();
+  },
+
+  render() {
+    this.renderToday();
+    this.renderList();
+    this.renderEditor();
+    this.renderHistory();
+  },
+
+  renderToday() {
+    const el = document.getElementById('quote-admin-today');
+    if (!el) return;
+    const live = this.todayQuote;
+    const scheduled = this.quoteFor(this.today);
+    if (scheduled) {
+      el.innerHTML = `
+        <p class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Live today · ${this.escapeHtml(this.today)}</p>
+        <p class="mt-2 text-sm text-slate-100 italic">“${this.escapeHtml(scheduled.quote)}”</p>
+        <p class="mt-1 text-[12px] text-amber-200">— ${this.escapeHtml(scheduled.author)}${scheduled.context ? `, ${this.escapeHtml(scheduled.context)}` : ''}</p>
+      `;
+      return;
+    }
+    const fallbackNote = live && live.source === 'emergency_fallback'
+      ? 'No Firestore quote is scheduled for today, so the dashboard is using the emergency fallback.'
+      : 'No quote is scheduled for today yet.';
+    el.innerHTML = `
+      <p class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Live today · ${this.escapeHtml(this.today || this.utcTodayKey())}</p>
+      <p class="mt-2 text-[12px] text-slate-400">${fallbackNote}</p>
+    `;
+  },
+
+  renderList() {
+    const el = document.getElementById('quote-admin-list');
+    if (!el) return;
+    const days = this.scheduleDays();
+    if (!days.length) {
+      el.innerHTML = '<p class="px-4 py-3 text-[12px] text-slate-500">No days to schedule.</p>';
+      return;
+    }
+    el.innerHTML = days.map((date) => {
+      const item = this.quoteFor(date);
+      const active = date === this.selectedDate ? ' bg-amber-500/10' : '';
+      const todayMark = date === this.today ? ' · Today' : '';
+      const preview = item
+        ? this.escapeHtml(item.quote)
+        : 'Empty — add a quote';
+      const author = item ? this.escapeHtml(item.author) : 'Unscheduled';
+      const canDrag = item ? 'true' : 'false';
+      const deleteBtn = date > this.today
+        ? `<button type="button" class="quote-admin-delete shrink-0 w-6 h-6 rounded-full text-slate-500 hover:text-rose-300 hover:bg-white/[0.04]" title="Delete this future date" onclick="event.stopPropagation(); QUOTE_ADMIN.deleteDate('${date}')">×</button>`
+        : '';
+      return `<div class="flex items-start gap-1 px-2 py-1 hover:bg-white/[0.03]${active}" data-quote-date="${date}" ondragover="QUOTE_ADMIN.onDragOver(event)" ondragleave="QUOTE_ADMIN.onDragLeave(event)" ondrop="QUOTE_ADMIN.onDrop(event, '${date}')">
+        <button type="button" class="flex-1 text-left px-2 py-2" draggable="${canDrag}" onclick="QUOTE_ADMIN.selectDate('${date}')" ondragstart="QUOTE_ADMIN.onDragStart(event, '${date}')" ondragend="QUOTE_ADMIN.onDragEnd(event)">
+          <p class="text-[11px] font-semibold text-amber-200">${this.escapeHtml(this.formatDayLabel(date))}${todayMark}</p>
+          <p class="mt-1 text-[12px] text-slate-200 line-clamp-2">${preview}</p>
+          <p class="mt-1 text-[11px] text-slate-500">${author}</p>
+        </button>
+        ${deleteBtn}
+      </div>`;
+    }).join('');
+  },
+
+  onDragStart(event, date) {
+    if (!this.quoteFor(date)) {
+      event.preventDefault();
+      return;
+    }
+    this.dragFrom = date;
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', date);
+    }
+  },
+
+  onDragOver(event) {
+    event.preventDefault();
+    const row = event.currentTarget;
+    if (row) row.classList.add('bg-amber-500/10');
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  },
+
+  onDragLeave(event) {
+    const row = event.currentTarget;
+    if (row) row.classList.remove('bg-amber-500/10');
+  },
+
+  onDragEnd() {
+    this.dragFrom = '';
+    document.querySelectorAll('#quote-admin-list [data-quote-date]').forEach((row) => {
+      row.classList.remove('bg-amber-500/10');
+    });
+  },
+
+  async onDrop(event, toDate) {
+    event.preventDefault();
+    const fromDate = this.dragFrom || (event.dataTransfer && event.dataTransfer.getData('text/plain')) || '';
+    this.onDragEnd();
+    if (!fromDate || fromDate === toDate) return;
+    await this.moveQuote(fromDate, toDate);
+  },
+
+  async moveQuote(fromDate, toDate) {
+    this.setStatus('Moving quote…');
+    try {
+      const headers = await this.authHeaders();
+      const res = await fetch('/api/admin/quotes', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'move', from: fromDate, to: toDate })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Could not move quote');
+      this.applyPayload(data);
+      this.selectedDate = toDate;
+      this.refreshLiveQuote();
+      this.render();
+      this.setStatus(data.moved && data.moved.swapped
+        ? `Swapped quotes between ${fromDate} and ${toDate}.`
+        : `Moved quote to ${toDate}.`);
+    } catch (err) {
+      this.setStatus(err && err.message ? err.message : 'Could not move quote');
+    }
+  },
+
+  async addNextDay() {
+    this.setStatus('Adding next day…');
+    try {
+      const headers = await this.authHeaders();
+      const res = await fetch('/api/admin/quotes', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'nextDay' })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Could not add the next day');
+      this.applyPayload(data);
+      this.selectedDate = this.horizonEnd || this.selectedDate;
+      this.render();
+      this.setStatus(`Added ${this.horizonEnd}.`);
+    } catch (err) {
+      this.setStatus(err && err.message ? err.message : 'Could not add the next day');
+    }
+  },
+
+  async deleteDate(date) {
+    if (!date || date <= this.today) {
+      this.setStatus('Only future dates can be deleted.');
+      return;
+    }
+    this.setStatus('Deleting date…');
+    try {
+      const headers = await this.authHeaders();
+      const res = await fetch('/api/admin/quotes', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', date })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Could not delete that date');
+      this.applyPayload(data);
+      if (this.selectedDate === date) this.selectedDate = this.today;
+      this.refreshLiveQuote();
+      this.render();
+      this.setStatus(`Deleted ${date}.`);
+    } catch (err) {
+      this.setStatus(err && err.message ? err.message : 'Could not delete that date');
+    }
+  },
+
+  renderHistory() {
+    const authorsEl = document.getElementById('quote-admin-authors');
+    const historyEl = document.getElementById('quote-admin-history');
+    const dateBtn = document.getElementById('quote-admin-sort-date');
+    const authorBtn = document.getElementById('quote-admin-sort-author');
+    const active = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35';
+    const idle = 'px-3 py-1.5 rounded-full text-xs font-semibold text-slate-400 ring-1 ring-white/[0.08]';
+    if (dateBtn) dateBtn.className = this.historySort === 'date' ? active : idle;
+    if (authorBtn) authorBtn.className = this.historySort === 'author' ? active : idle;
+
+    const authors = this.authors();
+    if (authorsEl) {
+      const allActive = !this.selectedAuthor ? ' bg-amber-500/10' : '';
+      authorsEl.innerHTML = `<button type="button" class="w-full text-left px-3 py-1.5 hover:bg-white/[0.03]${allActive}" onclick="QUOTE_ADMIN.selectAuthor('')">
+        <p class="text-[12px] font-semibold text-slate-100">All authors (${this.quotes.length})</p>
+      </button>` + authors.map((author) => {
+        const selected = this.selectedAuthor === author.name ? ' bg-amber-500/10' : '';
+        return `<button type="button" class="w-full text-left px-3 py-1.5 hover:bg-white/[0.03]${selected}" onclick="QUOTE_ADMIN.selectAuthor(decodeURIComponent('${encodeURIComponent(author.name)}'))">
+          <p class="text-[12px] font-semibold text-slate-100">${this.escapeHtml(author.name)} (${author.count})</p>
+        </button>`;
+      }).join('');
+    }
+
+    if (!historyEl) return;
+    let rows = this.selectedAuthor
+      ? this.quotes.filter((item) => item.author === this.selectedAuthor)
+      : this.pastQuotes();
+    if (this.historySort === 'author') {
+      rows = rows.slice().sort((a, b) => {
+        const byAuthor = String(a.author || '').localeCompare(String(b.author || ''));
+        return byAuthor || String(b.date || '').localeCompare(String(a.date || ''));
+      });
+    } else {
+      rows = rows.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    }
+
+    if (!rows.length) {
+      historyEl.innerHTML = this.selectedAuthor
+        ? `<p class="text-[12px] text-slate-500">No quotes saved for ${this.escapeHtml(this.selectedAuthor)}.</p>`
+        : '<p class="text-[12px] text-slate-500">Past quotes will collect here by month after each day passes.</p>';
+      return;
+    }
+
+    if (this.selectedAuthor || this.historySort === 'author') {
+      historyEl.innerHTML = rows.map((item) => this.historyCard(item)).join('');
+      return;
+    }
+
+    const groups = [];
+    const byMonth = {};
+    rows.forEach((item) => {
+      const key = String(item.date || '').slice(0, 7);
+      if (!byMonth[key]) {
+        byMonth[key] = [];
+        groups.push(key);
+      }
+      byMonth[key].push(item);
+    });
+    historyEl.innerHTML = groups.map((key) => {
+      const label = this.monthLabel(`${key}-01`);
+      return `<section>
+        <p class="text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-2">${this.escapeHtml(label)}</p>
+        <div class="space-y-3">${byMonth[key].map((item) => this.historyCard(item)).join('')}</div>
+      </section>`;
+    }).join('');
+  },
+
+  historyCard(item) {
+    return `<article class="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+      <p class="text-[11px] text-slate-500">${this.escapeHtml(this.formatDayLabel(item.date))}</p>
+      <p class="mt-1 text-sm text-slate-100 italic">“${this.escapeHtml(item.quote)}”</p>
+      <p class="mt-1 text-[12px] text-amber-200">— ${this.escapeHtml(item.author)}${item.context ? `, ${this.escapeHtml(item.context)}` : ''}</p>
+    </article>`;
+  },
+
+  renderEditor() {
+    const el = document.getElementById('quote-admin-editor');
+    if (!el) return;
+    const date = this.selectedDate || this.today || this.utcTodayKey();
+    const item = this.quoteFor(date) || { quote: '', author: '', context: '' };
+    el.innerHTML = `
+      <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+        <label class="flex-1 text-[11px] text-slate-400">UTC date
+          <input id="quote-admin-date" type="date" value="${this.escapeHtml(date)}" class="mt-1 w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" onchange="QUOTE_ADMIN.selectDate(this.value)">
+        </label>
+        <p class="text-[11px] text-slate-500 pb-2">${date === this.today ? 'Saving this day updates the live Quote of the Day.' : 'Saving this day schedules the quote for that UTC date.'}</p>
+      </div>
+      <label class="block text-[11px] text-slate-400">Quote
+        <textarea id="quote-admin-quote" rows="4" class="mt-1 w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100">${this.escapeHtml(item.quote)}</textarea>
+      </label>
+      <label class="block text-[11px] text-slate-400">Author
+        <input id="quote-admin-author" class="mt-1 w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(item.author)}">
+      </label>
+      <label class="block text-[11px] text-slate-400">Context
+        <input id="quote-admin-context" class="mt-1 w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(item.context)}" placeholder="Founder of Patagonia">
+      </label>
+      <div class="flex gap-2">
+        <button type="button" onclick="QUOTE_ADMIN.saveCurrent()" class="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold">Save and schedule</button>
+      </div>
+    `;
+  },
+
+  async saveCurrent() {
+    const dateEl = document.getElementById('quote-admin-date');
+    const quoteEl = document.getElementById('quote-admin-quote');
+    const authorEl = document.getElementById('quote-admin-author');
+    const contextEl = document.getElementById('quote-admin-context');
+    const date = dateEl ? String(dateEl.value || '').trim() : this.selectedDate;
+    const quote = quoteEl ? String(quoteEl.value || '').trim() : '';
+    const author = authorEl ? String(authorEl.value || '').trim() : '';
+    const context = contextEl ? String(contextEl.value || '').trim() : '';
+    if (!date) {
+      this.setStatus('Pick a UTC date before saving.');
+      return;
+    }
+    if (!quote || !author) {
+      this.setStatus('Add both the quote and the author before saving.');
+      return;
+    }
+    this.setStatus('Saving quote…');
+    try {
+      const headers = await this.authHeaders();
+      const res = await fetch('/api/admin/quotes', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date, quote, author, context })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Could not save quote');
+      this.selectedDate = date;
+      this.applyPayload(data);
+      const saved = data.saved || { date, quote, author, context };
+      this.refreshLiveQuote();
+      this.render();
+      this.setStatus(saved.date === this.today
+        ? `Saved and scheduled for today (${saved.date}).`
+        : `Saved and scheduled for ${saved.date}.`);
+    } catch (err) {
+      this.setStatus(err && err.message ? err.message : 'Could not save quote');
+    }
+  }
+};
+window.QUOTE_ADMIN = QUOTE_ADMIN;
 
 // Reveal Admin tab when a staff session is present
 if (typeof window !== 'undefined') {
@@ -7344,9 +7821,9 @@ const DAILY_QUOTE = {
   /** Single emergency fallback when Firestore / API has no doc for today (UTC). */
   fallback: {
     quote:
-      'If you want to understand the entrepreneur, study the juvenile delinquent. The delinquent is saying with his actions, "This sucks. I\'m going to do my own thing."',
-    author: 'Yvon Chouinard',
-    context: 'Founder of Patagonia'
+      'Man is condemned to be free; because once thrown into the world, he is responsible for everything he does.',
+    author: 'Jean-Paul Sartre',
+    context: 'French Philosopher'
   },
   cached: null,
   loading: null,
@@ -7391,7 +7868,7 @@ const DAILY_QUOTE = {
     if (this.loading) return this.loading;
     this.loading = (async () => {
       try {
-        const res = await fetch('/api/quotes/daily', { credentials: 'same-origin' });
+        const res = await fetch('/api/quotes/daily', { credentials: 'same-origin', cache: 'no-store' });
         if (!res.ok) throw new Error('quote_http_' + res.status);
         const data = await res.json();
         if (data && data.quote && data.author) {
@@ -7416,6 +7893,7 @@ const DAILY_QUOTE = {
     this.fetchToday().then(() => this.paint());
   }
 };
+window.DAILY_QUOTE = DAILY_QUOTE;
 
 const DAILY_INSPO = {
   seeds: [

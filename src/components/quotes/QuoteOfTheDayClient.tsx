@@ -23,7 +23,7 @@ export default function QuoteOfTheDayClient({ compact = false, className, style 
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/quotes/daily", { credentials: "same-origin" });
+        const res = await fetch("/api/quotes/daily", { credentials: "same-origin", cache: "no-store" });
         if (!res.ok) return;
         const json = (await res.json()) as Partial<QuotePayload>;
         if (cancelled) return;

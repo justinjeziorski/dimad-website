@@ -31,6 +31,7 @@ import {
   readWeeklyTimesheet,
   type WeekDayRow
 } from "@/lib/welcome/focusTimesheet";
+import { EMERGENCY_FALLBACK_QUOTE } from "@/lib/quotes/fallback";
 
 export type WelcomePhase = "loading" | "briefing" | "leaving";
 
@@ -138,17 +139,18 @@ function readQuote(): QuoteView {
     const picked = quoteApi()?.pick?.();
     if (picked) {
       return {
-        quote: String(picked.quote || picked.q || "").trim() || "Build quietly. Ship daily.",
-        author: String(picked.author || picked.a || "DIMAD").trim() || "DIMAD",
-        context: picked.context ? String(picked.context) : undefined
+        quote: String(picked.quote || picked.q || "").trim() || EMERGENCY_FALLBACK_QUOTE.quote,
+        author: String(picked.author || picked.a || EMERGENCY_FALLBACK_QUOTE.author).trim() || EMERGENCY_FALLBACK_QUOTE.author,
+        context: picked.context ? String(picked.context) : EMERGENCY_FALLBACK_QUOTE.context
       };
     }
   } catch {
     /* ignore */
   }
   return {
-    quote: "Build quietly. Ship daily.",
-    author: "DIMAD"
+    quote: EMERGENCY_FALLBACK_QUOTE.quote,
+    author: EMERGENCY_FALLBACK_QUOTE.author,
+    context: EMERGENCY_FALLBACK_QUOTE.context
   };
 }
 
@@ -282,7 +284,7 @@ async function hydrateQuote(): Promise<QuoteView> {
       return readQuote();
     }
     const res = await withTimeout(
-      fetch("/api/quotes/daily", { credentials: "include" }),
+      fetch("/api/quotes/daily", { credentials: "include", cache: "no-store" }),
       3500,
       null as Response | null
     );
@@ -291,7 +293,7 @@ async function hydrateQuote(): Promise<QuoteView> {
       if (data?.quote) {
         return {
           quote: String(data.quote),
-          author: String(data.author || "DIMAD"),
+          author: String(data.author || EMERGENCY_FALLBACK_QUOTE.author),
           context: data.context ? String(data.context) : undefined
         };
       }
