@@ -3,6 +3,7 @@ import path from "path";
 import { NextRequest } from "next/server";
 import { requireDimAdminAccess } from "@/lib/dim/admin-auth";
 import { jsonDimError } from "@/lib/dim/errors";
+import { uploadBlogCover } from "@/lib/blog/covers";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -15,6 +16,17 @@ function safeStem(value: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40) || "cover";
+}
+
+async function saveLocalCopy(filename: string, bytes: Buffer) {
+  const roots = [
+    path.join(process.cwd(), "assets"),
+    path.join(process.cwd(), "public", "assets")
+  ];
+  for (const root of roots) {
+    await mkdir(root, { recursive: true });
+    await writeFile(path.join(root, filename), bytes);
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -36,15 +48,11 @@ export async function POST(req: NextRequest) {
     }
     const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
     const filename = `blog-${safeStem(body.name || "cover")}-${Date.now()}.${ext}`;
-    const roots = [
-      path.join(process.cwd(), "assets"),
-      path.join(process.cwd(), "public", "assets")
-    ];
-    for (const root of roots) {
-      await mkdir(root, { recursive: true });
-      await writeFile(path.join(root, filename), bytes);
-    }
-    return Response.json({ ok: true, url: `/assets/${filename}` });
+    await saveLocalCopy(filename, bytes).catch((error) => {
+      console.warn("Blog cover local copy failed", error);
+    });
+    const url = await uploadBlogCover(bytes, filename, mime);
+    return Response.json({ ok: true, url });
   } catch (err) {
     return jsonDimError(err);
   }

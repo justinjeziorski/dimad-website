@@ -43,7 +43,11 @@ export function getAdminApp(): App {
   if (!credential) {
     throw new Error("missing_firebase_admin_credentials");
   }
-  return initializeApp({ credential, projectId: PROJECT_ID });
+  return initializeApp({
+    credential,
+    projectId: PROJECT_ID,
+    storageBucket: process.env.FIREBASE_STORAGE_BUCKET?.trim() || "dimad-b463c.firebasestorage.app"
+  });
 }
 
 export function getAdminDb(): Firestore {

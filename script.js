@@ -22013,7 +22013,7 @@ const TRAVEL_GUIDES = {
       await this.loadScript("/landing/blog/posts.js?v=blog-17");
       await this.loadScript("/landing/blog/citations.js?v=blog-17");
       await this.loadScript("/landing/blog/citation-drawer.js?v=blog-17");
-      await this.loadScript("/landing/blog/blog.js?v=blog-21");
+      await this.loadScript("/landing/blog/blog.js?v=blog-22");
     })();
     try {
       await this.loading;
