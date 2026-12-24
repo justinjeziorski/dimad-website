@@ -613,7 +613,7 @@ export function DailyWelcomeModal({
       {!showBriefing ? (
         <div className="dw-loading">
           <div className="dw-logo-pulse">
-            <DimadLogo variant="full" color="#f5b942" />
+            <DimadLogo />
           </div>
           <p className="dw-brand-kicker dimad-wordmark" aria-label="dimad OS">
             <span className="dimad-wordmark__name">dimad</span>
@@ -908,8 +908,8 @@ const WELCOME_CSS = `
     animation: dw-fade-in 480ms ease both;
   }
   .dw-logo-pulse {
-    width: min(11rem, 56vw);
-    filter: drop-shadow(0 0 28px rgba(245, 185, 66, 0.28));
+    width: min(22rem, 80vw);
+    filter: drop-shadow(0 0 28px rgba(236, 176, 52, 0.28));
     animation: dw-logo-pulse 2.4s ease-in-out infinite;
   }
   @keyframes dw-logo-pulse {

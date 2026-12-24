@@ -1087,9 +1087,9 @@ function saveToWriteSpace(sop) {
       .split("\n")
       .map((line) => `<p>${escapeHtml(line) || "&nbsp;"}</p>`)
       .join(""),
-    layoutStyle: "substack",
-    fontFamily: "Georgia",
-    fontSize: "18"
+    layoutStyle: "word",
+    fontFamily: "Calibri",
+    fontSize: "11"
   });
 }
 

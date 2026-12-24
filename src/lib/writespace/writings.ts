@@ -13,7 +13,6 @@ import {
 } from "firebase/firestore";
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
-
 const firebaseConfig = {
   apiKey: "AIzaSyBullSLn4jN1Q26-AatuBmuP_yIv9ugEkc",
   authDomain: "dimad-b463c.firebaseapp.com",

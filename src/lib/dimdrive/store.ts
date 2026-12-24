@@ -15,7 +15,6 @@ import {
   type Firestore
 } from "firebase/firestore";
 import { deleteObject, getDownloadURL, getStorage, ref, uploadBytesResumable, type FirebaseStorage } from "firebase/storage";
-
 const firebaseConfig = {
   apiKey: "AIzaSyBullSLn4jN1Q26-AatuBmuP_yIv9ugEkc",
   authDomain: "dimad-b463c.firebaseapp.com",

@@ -19,6 +19,7 @@
     "quotes:import:dry": "node scripts/import-daily-quotes.mjs --dry-run",
     "airports:build": "tsx scripts/build-airports.ts",
     "dim:seed": "tsx scripts/seed-dim-config.ts",
+    "brand:seed": "tsx scripts/seed-brand-logo.ts",
     "dim:set-admin": "tsx scripts/set-admin.ts"
   },
   "dependencies": {
@@ -64,6 +65,7 @@
   "devDependencies": {
     "@types/luxon": "^3.7.6",
     "@types/node": "^22.18.8",
+    "@types/nspell": "^2.1.6",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.1",
     "esbuild": "^0.28.2",

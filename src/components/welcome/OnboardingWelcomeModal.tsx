@@ -207,7 +207,9 @@ export default function OnboardingWelcomeModal({
 
       {phase === "loading" ? (
         <div className="ow-loading">
-          <DimadLogo variant="full" color="#f5b942" />
+          <div className="ow-logo">
+            <DimadLogo />
+          </div>
           <p className="ow-status">{loadingStatus}</p>
         </div>
       ) : (
@@ -400,6 +402,7 @@ const ONBOARDING_CSS = `
     backdrop-filter: blur(12px);
   }
   .ow-loading { text-align: center; display: grid; gap: 1rem; justify-items: center; }
+  .ow-logo { width: min(26rem, 88vw); filter: drop-shadow(0 0 16px rgba(236, 176, 52, 0.2)); }
   .ow-status { color: #94a3b8; font-size: 0.875rem; }
   .ow-shell { width: min(540px, 100%); position: relative; z-index: 1; }
   .ow-card {

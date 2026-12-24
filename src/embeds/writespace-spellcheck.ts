@@ -8,6 +8,15 @@ type SpellError = {
   word: string;
 };
 
+declare module "@tiptap/core" {
+  interface Storage {
+    writeSpaceSpellcheck: {
+      errors: SpellError[];
+      ready: boolean;
+    };
+  }
+}
+
 type SpellEngine = {
   correct: (word: string) => boolean;
   suggest: (word: string) => string[];
@@ -342,8 +351,9 @@ export const WriteSpaceSpellcheck = Extension.create({
       update: "document",
       create: ({ state }) => {
         if (!this.storage.ready) return [];
-        this.storage.errors = findErrors(state.doc);
-        return this.storage.errors
+        const errors = findErrors(state.doc);
+        this.storage.errors = errors;
+        return errors
           .filter((error) => error.to <= state.doc.content.size)
           .map((error) => Decoration.Inline(error.from, error.to, { class: "ws-spell-error" }));
       }

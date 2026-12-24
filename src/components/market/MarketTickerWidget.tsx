@@ -81,7 +81,10 @@ export default function MarketTickerWidget({
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [ctx, setCtx] = useState<CtxMenu>(null);
+  const [draft, setDraft] = useState<{ kind: "create" } | { kind: "rename"; id: string; name: string } | null>(null);
+  const [draftName, setDraftName] = useState("");
   const menuRef = useRef<HTMLDetailsElement>(null);
+  const draftInputRef = useRef<HTMLInputElement>(null);
 
   const activeList = lists.find((list) => list.id === activeListId) || lists[0];
   const symbolsKey = (activeList?.symbols || []).join(",");
@@ -134,6 +137,7 @@ export default function MarketTickerWidget({
       if (event.key === "Escape") {
         if (menuRef.current) menuRef.current.open = false;
         setCtx(null);
+        setDraft(null);
       }
     }
     document.addEventListener("mousedown", onDoc);
@@ -144,32 +148,51 @@ export default function MarketTickerWidget({
     };
   }, []);
 
-  function createList() {
-    const name = window.prompt("List name")?.trim();
-    if (!name) return;
-    const next = lists.concat({ id: newListId(), name, symbols: [] });
-    onListsChange(next, next[next.length - 1].id);
+  useEffect(() => {
+    if (!draft) return;
+    const id = window.requestAnimationFrame(() => draftInputRef.current?.focus());
+    return () => window.cancelAnimationFrame(id);
+  }, [draft]);
+
+  function beginCreateList() {
     if (menuRef.current) menuRef.current.open = false;
+    setCtx(null);
+    setDraft({ kind: "create" });
+    setDraftName("");
   }
 
-  function renameList(id: string) {
+  function beginRenameList(id: string) {
     if (id === DEFAULT_LIST_ID) return;
     const current = lists.find((list) => list.id === id);
     if (!current) return;
-    const name = window.prompt("Rename list", current.name)?.trim();
-    if (!name) return;
-    onListsChange(lists.map((list) => (list.id === id ? { ...list, name } : list)));
     setCtx(null);
+    if (menuRef.current) menuRef.current.open = false;
+    setDraft({ kind: "rename", id, name: current.name });
+    setDraftName(current.name);
+  }
+
+  function commitDraft() {
+    const name = draftName.trim();
+    if (!draft || !name) {
+      setDraft(null);
+      return;
+    }
+    if (draft.kind === "create") {
+      const next = lists.concat({ id: newListId(), name, symbols: [] });
+      onListsChange(next, next[next.length - 1].id);
+    } else {
+      onListsChange(lists.map((list) => (list.id === draft.id ? { ...list, name } : list)));
+    }
+    setDraft(null);
   }
 
   function deleteList(id: string) {
     if (id === DEFAULT_LIST_ID) return;
     const current = lists.find((list) => list.id === id);
     if (!current) return;
-    if (!window.confirm(`Delete “${current.name}”?`)) return;
+    setCtx(null);
     const next = lists.filter((list) => list.id !== id);
     onListsChange(next, activeListId === id ? DEFAULT_LIST_ID : activeListId);
-    setCtx(null);
   }
 
   function removeSymbol(symbol: string) {
@@ -212,44 +235,73 @@ export default function MarketTickerWidget({
 
       <section style={panel} aria-label="Watchlist">
         <div style={panelHead}>
-          <details
-            ref={menuRef}
-            className="market-list-menu"
-            style={{ position: "relative", minWidth: 0, flex: 1 }}
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <summary style={listToggle}>
-              <span style={listTitle}>{activeList?.name || "Watchlist"}</span>
-              <span style={{ color: "#64748b" }}>▾</span>
-            </summary>
-            <div style={dropdown} role="menu">
-              {lists.map((list) => (
-                <button
-                  key={list.id}
-                  type="button"
-                  role="menuitem"
-                  style={list.id === activeListId ? dropdownItemActive : dropdownItem}
-                  onClick={() => {
-                    onActiveListChange(list.id);
-                    if (menuRef.current) menuRef.current.open = false;
-                  }}
-                  onContextMenu={(event) => openListMenu(event, list.id)}
-                >
-                  <span>{list.name}</span>
-                  <span style={{ color: "#64748b" }}>{list.symbols.length}</span>
-                </button>
-              ))}
-            </div>
-          </details>
-          <button
-            type="button"
-            style={addListBtn}
-            onMouseDown={(event) => event.stopPropagation()}
-            onClick={createList}
-            title="Create list"
-          >
-            + List
-          </button>
+          {draft ? (
+            <form
+              style={draftForm}
+              onSubmit={(event) => {
+                event.preventDefault();
+                commitDraft();
+              }}
+              onMouseDown={(event) => event.stopPropagation()}
+            >
+              <input
+                ref={draftInputRef}
+                style={draftInput}
+                value={draftName}
+                onChange={(event) => setDraftName(event.target.value)}
+                placeholder={draft.kind === "create" ? "New list name" : "List name"}
+                aria-label={draft.kind === "create" ? "New list name" : "Rename list"}
+                maxLength={40}
+              />
+              <button type="submit" style={addListBtn} disabled={!draftName.trim()}>
+                {draft.kind === "create" ? "Add" : "Save"}
+              </button>
+              <button type="button" style={draftCancelBtn} onClick={() => setDraft(null)}>
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <>
+              <details
+                ref={menuRef}
+                className="market-list-menu"
+                style={{ position: "relative", minWidth: 0, flex: 1 }}
+                onMouseDown={(event) => event.stopPropagation()}
+              >
+                <summary style={listToggle}>
+                  <span style={listTitle}>{activeList?.name || "Watchlist"}</span>
+                  <span style={{ color: "#64748b" }}>▾</span>
+                </summary>
+                <div style={dropdown} role="menu">
+                  {lists.map((list) => (
+                    <button
+                      key={list.id}
+                      type="button"
+                      role="menuitem"
+                      style={list.id === activeListId ? dropdownItemActive : dropdownItem}
+                      onClick={() => {
+                        onActiveListChange(list.id);
+                        if (menuRef.current) menuRef.current.open = false;
+                      }}
+                      onContextMenu={(event) => openListMenu(event, list.id)}
+                    >
+                      <span>{list.name}</span>
+                      <span style={{ color: "#64748b" }}>{list.symbols.length}</span>
+                    </button>
+                  ))}
+                </div>
+              </details>
+              <button
+                type="button"
+                style={addListBtn}
+                onMouseDown={(event) => event.stopPropagation()}
+                onClick={beginCreateList}
+                title="Create list"
+              >
+                + List
+              </button>
+            </>
+          )}
         </div>
 
         <div className="market-scroll" style={cardScroller} aria-busy={loading}>
@@ -332,7 +384,7 @@ export default function MarketTickerWidget({
               <div style={contextMuted}>Default watchlist</div>
             ) : (
               <>
-                <button type="button" style={contextItem} onClick={() => renameList(ctx.id)}>
+                <button type="button" style={contextItem} onClick={() => beginRenameList(ctx.id)}>
                   Rename
                 </button>
                 <button type="button" style={contextDanger} onClick={() => deleteList(ctx.id)}>
@@ -479,6 +531,39 @@ const addListBtn: CSSProperties = {
   padding: "4px 8px",
   fontSize: 10,
   fontWeight: 700,
+  cursor: "pointer",
+  whiteSpace: "nowrap"
+};
+
+const draftForm: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 6,
+  width: "100%",
+  minWidth: 0
+};
+
+const draftInput: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  background: "#070A0F",
+  border: "1px solid #334155",
+  borderRadius: 7,
+  color: "#f8fafc",
+  padding: "5px 8px",
+  fontSize: 12,
+  outline: "none"
+};
+
+const draftCancelBtn: CSSProperties = {
+  flex: "0 0 auto",
+  background: "transparent",
+  color: "#94a3b8",
+  border: "1px solid #334155",
+  borderRadius: 7,
+  padding: "4px 8px",
+  fontSize: 10,
+  fontWeight: 600,
   cursor: "pointer",
   whiteSpace: "nowrap"
 };

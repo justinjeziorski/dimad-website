@@ -17,7 +17,6 @@ import {
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import type { CalendarEvent, MonthKey } from "@/lib/calendar/types";
-
 const firebaseConfig = {
   apiKey: "AIzaSyBullSLn4jN1Q26-AatuBmuP_yIv9ugEkc",
   authDomain: "dimad-b463c.firebaseapp.com",

@@ -21,7 +21,6 @@ import {
   type SopCompletionLog,
   type SopTemplate
 } from "@/lib/sops/types";
-
 const firebaseConfig = {
   apiKey: "AIzaSyBullSLn4jN1Q26-AatuBmuP_yIv9ugEkc",
   authDomain: "dimad-b463c.firebaseapp.com",
