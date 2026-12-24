@@ -151,7 +151,8 @@ export default function WriteSpaceStudio() {
     editorProps: {
       attributes: {
         class: "ws-prose",
-        spellcheck: "true"
+        spellcheck: "true",
+        lang: "en-US"
       },
       handleKeyDown: (_view, event) => {
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {

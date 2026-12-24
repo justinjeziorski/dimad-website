@@ -161,9 +161,31 @@ export function sanitizeBlogHtml(input: string) {
     if (tag) html += `</${tag}>`;
   }
 
-  return html
+  return promoteStrongHeadings(linkifyCitationsInHtml(html
     .replace(/<(p|h2|h3)>(?:\s|&nbsp;|<br\s*\/?>)*<\/\1>/gi, "")
-    .trim();
+    .trim()));
+}
+
+function linkifyCitationsInHtml(html: string) {
+  return String(html || "").replace(/(^|>)([^<]*)/g, (_all, prefix: string, text: string) => {
+    const linked = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label: string, rawHref: string) => {
+      const href = safeHref(decodeEntities(rawHref));
+      if (!href) return label;
+      return `<a href="${escapeHtml(href)}">${label}</a>`;
+    });
+    return prefix + linked;
+  });
+}
+
+function promoteStrongHeadings(html: string) {
+  return String(html || "").replace(
+    /<p>\s*<strong>([^<]{2,90})<\/strong>\s*<\/p>/gi,
+    (match, text: string) => {
+      const plain = decodeEntities(text).replace(/\s+/g, " ").trim();
+      if (!plain || /[.!]$/.test(plain)) return match;
+      return `<h2>${text}</h2>`;
+    }
+  );
 }
 
 export function htmlToPlainText(html: string) {
@@ -182,6 +204,10 @@ export function slugifyBlogTitle(value: string) {
 }
 
 export function estimateReadMinutes(htmlOrText: string) {
-  const words = htmlToPlainText(htmlOrText).split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200) || 1);
+  const text = htmlToPlainText(htmlOrText)
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[#>*_~`]/g, " ");
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / 200) || 1);
 }

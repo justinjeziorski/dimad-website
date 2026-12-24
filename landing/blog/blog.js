@@ -15,11 +15,6 @@
     return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   }
 
-  function clicksLabel(count) {
-    const n = Number(count) || 0;
-    return n === 1 ? "1 read" : n + " reads";
-  }
-
   function postBySlug(slug) {
     return posts.find((post) => post.slug === slug) || null;
   }
@@ -39,6 +34,11 @@
       return posts;
     })();
     return postsReady;
+  }
+
+  async function refreshPosts() {
+    postsReady = null;
+    return loadPosts();
   }
 
   function embedSlug() {
@@ -91,14 +91,40 @@
     }
   }
 
-  function metaHtml(post, clicks, showClicks) {
+  function postContent(post) {
+    if (!post) return "";
+    if (post.bodyHtml) return String(post.bodyHtml);
+    if (Array.isArray(post.body)) {
+      return post.body.map((block) => {
+        if (block && typeof block === "object") return String(block.text || "");
+        return String(block || "");
+      }).join(" ");
+    }
+    return String(post.bodyText || post.body || "");
+  }
+
+  function calculateReadTime(content) {
+    const text = String(content || "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/[#>*_~`]/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&[a-z]+;/gi, " ")
+      .replace(/&#\d+;/g, " ");
+    const words = text.trim().split(/\s+/).filter(Boolean).length;
+    const minutes = Math.ceil(words / 200);
+    return Math.max(1, minutes);
+  }
+
+  function metaHtml(post) {
+    const minutes = calculateReadTime(postContent(post));
     return (
       '<div class="blog-meta">' +
       '<span class="blog-tag">' + escapeHtml(post.tag) + "</span>" +
       '<span class="blog-meta__rest">' +
       escapeHtml(formatDate(post.date)) +
-      " · " + post.readMinutes + " min" +
-      (showClicks === false ? "" : " · " + escapeHtml(clicksLabel(clicks))) +
+      " · " + minutes + " min read" +
       "</span></div>"
     );
   }
@@ -111,24 +137,24 @@
       .replace(/"/g, "&quot;");
   }
 
-  function featureHtml(post, clicks) {
+  function featureHtml(post) {
     return (
       '<a class="blog-feature" href="' + postHref(post.slug) + '">' +
       '<div class="blog-feature__media"><img src="' + escapeHtml(post.image) + '" alt="' + escapeHtml(post.imageAlt) + '" /></div>' +
       '<div class="blog-feature__body">' +
-      metaHtml(post, clicks, true) +
+      metaHtml(post) +
       '<h2 class="blog-feature__title">' + escapeHtml(post.title) + "</h2>" +
       '<p class="blog-feature__dek">' + escapeHtml(post.dek) + "</p>" +
       "</div></a>"
     );
   }
 
-  function cardHtml(post, clicks) {
+  function cardHtml(post) {
     return (
       '<a class="blog-card" href="' + postHref(post.slug) + '">' +
       '<div class="blog-card__media"><img src="' + escapeHtml(post.image) + '" alt="' + escapeHtml(post.imageAlt) + '" loading="lazy" /></div>' +
       '<div class="blog-card__body">' +
-      metaHtml(post, clicks, true) +
+      metaHtml(post) +
       '<h3 class="blog-card__title">' + escapeHtml(post.title) + "</h3>" +
       '<p class="blog-card__dek">' + escapeHtml(post.dek) + "</p>" +
       "</div></a>"
@@ -160,9 +186,9 @@
       return;
     }
     const [first, ...rest] = sorted;
-    featuredMount.innerHTML = featureHtml(first, clicks[first.slug]);
+    featuredMount.innerHTML = featureHtml(first);
     gridMount.innerHTML = rest.length
-      ? '<div class="blog-grid">' + rest.map((post) => cardHtml(post, clicks[post.slug])).join("") + "</div>"
+      ? '<div class="blog-grid">' + rest.map((post) => cardHtml(post)).join("") + "</div>"
       : "";
   }
 
@@ -237,6 +263,35 @@
     wrap.querySelectorAll("p,h2,h3").forEach((node) => {
       if (!String(node.textContent || "").trim() && !node.querySelector("img")) node.remove();
     });
+    const walker = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    textNodes.forEach((node) => {
+      const source = String(node.nodeValue || "");
+      if (!/\[[^\]]+\]\([^)]+\)/.test(source) || !node.parentNode || node.parentNode.closest("a")) return;
+      const frag = document.createElement("span");
+      let last = 0;
+      const re = /\[([^\]]+)\]\(([^)]+)\)/g;
+      let match;
+      let html = "";
+      while ((match = re.exec(source))) {
+        html += escapeHtml(source.slice(last, match.index));
+        html +=
+          '<a href="' + citationHref() + '" class="blog-cite" data-cite-url="' +
+          escapeHtml(match[2]) +
+          '" data-cite-text="' +
+          escapeHtml(match[1]) +
+          '">' +
+          escapeHtml(match[1]) +
+          "</a>";
+        last = match.index + match[0].length;
+      }
+      if (!last) return;
+      html += escapeHtml(source.slice(last));
+      frag.innerHTML = html;
+      while (frag.firstChild) node.parentNode.insertBefore(frag.firstChild, node);
+      node.parentNode.removeChild(node);
+    });
     wrap.querySelectorAll("a[href]").forEach((link) => {
       const href = link.getAttribute("href") || "";
       if (!/^https?:\/\//i.test(href)) return;
@@ -253,14 +308,14 @@
     return renderBody(post && post.body);
   }
 
-  function renderPost(post, clicks) {
+  function renderPost(post) {
     const root = document.getElementById("blogPost");
     if (!root) return;
     if (!isEmbed) document.title = post.title + " — AUTONOMOUS by dimad";
     const related = posts.filter((item) => item.slug !== post.slug).slice(0, 3);
     root.innerHTML =
       '<a class="blog-back" href="' + indexHref() + '">&larr; Back to AUTONOMOUS</a>' +
-      metaHtml(post, clicks[post.slug], true) +
+      metaHtml(post) +
       "<h1>" + escapeHtml(post.title) + "</h1>" +
       '<p class="blog-post__dek">' + escapeHtml(post.dek) + "</p>" +
       '<figure class="blog-post__hero"><img src="' + escapeHtml(post.image) + '" alt="' + escapeHtml(post.imageAlt) + '" /></figure>' +
@@ -278,7 +333,7 @@
         '<p class="blog-post__subscribe-success hidden" data-newsletter-success>You\'re on the list. Watch your inbox.</p>' +
         "</form></div>") +
       '<section class="blog-related"><h2>More from AUTONOMOUS</h2><div class="blog-grid">' +
-      related.map((item) => cardHtml(item, clicks[item.slug])).join("") +
+      related.map((item) => cardHtml(item)).join("") +
       "</div></section>";
     if (window.blogCitationDrawer && window.CitationDrawer) {
       window.CitationDrawer.bindLinks(window.blogCitationDrawer, root);
@@ -310,8 +365,7 @@
     if (root) root.classList.remove("hidden");
     if (missing) missing.classList.add("hidden");
     await recordClick(post.slug);
-    const clicks = await fetchClicks();
-    renderPost(post, clicks);
+    renderPost(post);
   }
 
   const MAILERLITE_SUBSCRIBE =
@@ -417,6 +471,7 @@
 
   window.DIMAD_BLOG = {
     mount: mountEmbed,
+    refreshPosts: refreshPosts,
     isEmbed: isEmbed
   };
 

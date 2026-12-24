@@ -7,16 +7,43 @@
       opacity: 0.35;
       pointer-events: none;
     }
+    #ws-body.ws-tiptap:before,
+    #ws-body.ws-tiptap.ws-empty:before,
+    #ws-body.ws-tiptap:empty:before {
+      content: none !important;
+    }
+    #ws-body .ProseMirror {
+      outline: none;
+      min-height: inherit;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #ws-body .ProseMirror:focus { outline: none; }
+    #ws-body .ProseMirror p { margin: 0 0 0.5em; }
+    #ws-body .ProseMirror p:last-child { margin-bottom: 0; }
+    #ws-body .ProseMirror p.is-editor-empty:first-child::before {
+      content: attr(data-placeholder);
+      opacity: 0.35;
+      pointer-events: none;
+      float: left;
+      height: 0;
+    }
     #ws-body.ws-dissolve-prompt.ws-empty:before,
-    #ws-body.ws-dissolve-prompt:empty:before {
+    #ws-body.ws-dissolve-prompt:empty:before,
+    #ws-body.ws-dissolve-prompt .ProseMirror p.is-editor-empty:first-child::before {
       transition: opacity 0.7s ease, filter 0.7s ease;
     }
     #ws-body.ws-dissolve-prompt:hover:before,
-    #ws-body.ws-dissolve-prompt:focus:before {
+    #ws-body.ws-dissolve-prompt:focus:before,
+    #ws-body.ws-dissolve-prompt:hover .ProseMirror p.is-editor-empty:first-child::before,
+    #ws-body.ws-dissolve-prompt:focus-within .ProseMirror p.is-editor-empty:first-child::before {
       opacity: 0;
       filter: blur(8px);
     }
-    .ws-rich-body a { color: #F59E0B; text-decoration: underline; }
+    .ws-rich-body a { color: #F59E0B; text-decoration: underline; cursor: pointer; }
+    #ws-preview-stage a { color: #b45309; text-decoration: underline; text-underline-offset: 0.12em; cursor: pointer; }
+    #ws-link-dialog { z-index: 460; }
+    #ws-link-url:focus { outline: none; border-color: #F59E0B; box-shadow: 0 0 0 2px rgba(245,158,11,0.25); }
     .ws-rich-body blockquote {
       border-left: 3px solid #F59E0B;
       margin: 0.75em 0;
@@ -68,8 +95,35 @@
     .ws-submenu { position: relative; }
     .ws-submenu-panel { display: none; position: absolute; left: calc(100% - 4px); top: -4px; min-width: 180px; background: #121018; border: 1px solid rgba(146,64,14,0.45); border-radius: 10px; padding: 4px; z-index: 210; box-shadow: 0 18px 40px rgba(0,0,0,0.55); }
     .ws-submenu:hover > .ws-submenu-panel, .ws-submenu:focus-within > .ws-submenu-panel { display: block; }
+    #ws-size-menu {
+      position: fixed;
+      z-index: 320;
+      min-width: 76px;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #121018;
+      border: 1px solid rgba(146,64,14,0.45);
+      border-radius: 10px;
+      padding: 4px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+    }
+    #ws-size-menu button {
+      width: 100%;
+      text-align: left;
+      display: block;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #fde68a;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #ws-size-menu button:hover,
+    #ws-size-menu button.is-active { background: rgba(245,158,11,0.12); color: #F59E0B; }
     #ws-doc-title-display { max-width: min(42vw, 420px); }
     #ws-doc-title-display.editing { outline: 1px solid #F59E0B; background: #0b0f17; border-radius: 6px; padding: 2px 8px; }
+    .ws-formatbar { position: sticky; top: 0; z-index: 90; }
     #ws-stage { overflow-y: auto; }
     #ws-canvas.ws-word-mode { overflow: visible; }
     #ws-body.ws-word-body { min-height: 900px; }
@@ -100,22 +154,6 @@
         <button type="button" id="ws-star-btn" onclick="WRITESPACE.saveToStarred()" title="Save to Starred in dimDrive" class="p-1.5 rounded-md border border-amber-900/40 bg-[#1e1b26] text-amber-300/70 text-xs shrink-0 hover:text-amber-300 hover:border-amber-500/40">
           <i class="fa-regular fa-star"></i>
         </button>
-        <div class="ws-menu" data-ws-menu="mode">
-          <button type="button" id="ws-theme-btn" onclick="WRITESPACE.toggleMenu(event,'mode')" class="ws-chrome-btn p-1.5 rounded-md border bg-[#1e1b26] border-amber-900/40 text-amber-300 text-xs font-medium flex items-center gap-1.5">
-            <i class="fa-solid fa-moon text-amber-300"></i><span class="hidden sm:inline">Night</span><i class="fa-solid fa-chevron-down text-[9px] opacity-70"></i>
-          </button>
-          <div class="ws-menu-panel" style="right:0;left:auto;min-width:140px">
-            <button type="button" class="ws-menu-item" onclick="WRITESPACE.setThemeMode('day')">Day</button>
-            <button type="button" class="ws-menu-item" onclick="WRITESPACE.setThemeMode('night')">Night</button>
-          </div>
-        </div>
-        <div id="ws-layout-wrap" class="relative hidden sm:flex items-center">
-          <i class="fa-solid fa-table-columns absolute left-2.5 text-[11px] opacity-60 pointer-events-none"></i>
-          <select id="ws-layout" class="pl-8 pr-7 py-1 text-xs rounded-md font-medium border appearance-none cursor-pointer bg-[#1e1b26] border-amber-900/40 text-amber-200">
-            <option value="substack">Substack Blog Layout</option>
-            <option value="word">Microsoft Word Document</option>
-          </select>
-        </div>
         <button type="button" onclick="WRITESPACE.toggleJournalMode()" id="ws-journal-btn" title="WriteSpace Journal" class="p-1.5 rounded-md border bg-[#1e1b26] border-amber-900/40 text-amber-300 text-xs font-medium flex items-center gap-1.5">
           <i class="fa-solid fa-book"></i><span class="hidden sm:inline">WriteSpace Journal</span>
         </button>
@@ -257,7 +295,7 @@
 
     <div id="ws-publish-banner" class="hidden bg-emerald-500 text-slate-950 text-xs py-2 px-4 text-center font-semibold"></div>
 
-    <div class="px-4 py-2 border-b border-amber-900/30 bg-[#14121a] flex items-center gap-2 overflow-x-auto text-xs relative z-10">
+    <div class="ws-formatbar px-4 py-2 border-b border-amber-900/30 bg-[#14121a] flex items-center gap-2 overflow-x-auto text-xs relative z-10">
       <select id="ws-font" class="py-1 px-2 rounded border bg-[#1e1b26] border-amber-900/40 text-amber-200">
         <option value="Calibri">Calibri</option>
         <option value="Cambria">Cambria</option>
@@ -266,27 +304,24 @@
         <option value="Arial">Arial (Sans-Serif)</option>
         <option value="Courier New">Courier New (Mono)</option>
       </select>
-      <select id="ws-size" class="py-1 px-2 rounded border bg-[#1e1b26] border-amber-900/40 text-amber-200">
-        <option value="11">11pt</option>
-        <option value="12">12pt</option>
-        <option value="16">16px</option>
-        <option value="18" selected>18px</option>
-        <option value="20">20px</option>
-        <option value="24">24px</option>
-      </select>
+      <div id="ws-size-combo" class="relative shrink-0">
+        <input id="ws-size" type="text" inputmode="decimal" value="11pt" title="Font size" autocomplete="off" class="w-[4.75rem] py-1 pl-2 pr-6 rounded border bg-[#1e1b26] border-amber-900/40 text-amber-200">
+        <button type="button" id="ws-size-toggle" class="absolute right-0 top-0 h-full w-6 text-amber-200/80" title="Font sizes" aria-label="Font sizes"><i class="fa-solid fa-chevron-down text-[9px]"></i></button>
+        <div id="ws-size-menu" class="hidden"></div>
+      </div>
       <div class="h-4 w-px bg-amber-900/40 mx-1"></div>
-      <button type="button" id="ws-bold" onclick="WRITESPACE.toggleFormat('bold')" class="p-1.5 rounded border border-transparent text-amber-200" title="Bold"><i class="fa-solid fa-bold"></i></button>
-      <button type="button" id="ws-italic" onclick="WRITESPACE.toggleFormat('italic')" class="p-1.5 rounded border border-transparent text-amber-200" title="Italic"><i class="fa-solid fa-italic"></i></button>
-      <button type="button" id="ws-underline" onclick="WRITESPACE.toggleFormat('underline')" class="p-1.5 rounded border border-transparent text-amber-200" title="Underline"><i class="fa-solid fa-underline"></i></button>
-      <button type="button" id="ws-strike" onclick="WRITESPACE.applyRich('strikeThrough')" class="p-1.5 rounded border border-transparent text-amber-200" title="Strikethrough"><i class="fa-solid fa-strikethrough"></i></button>
-      <button type="button" id="ws-code" onclick="WRITESPACE.applyRich('code')" class="p-1.5 rounded border border-transparent text-amber-200" title="Inline code"><i class="fa-solid fa-code"></i></button>
+      <button type="button" id="ws-bold" onmousedown="event.preventDefault()" onclick="WRITESPACE.toggleFormat('bold')" class="p-1.5 rounded border border-transparent text-amber-200" title="Bold"><i class="fa-solid fa-bold"></i></button>
+      <button type="button" id="ws-italic" onmousedown="event.preventDefault()" onclick="WRITESPACE.toggleFormat('italic')" class="p-1.5 rounded border border-transparent text-amber-200" title="Italic"><i class="fa-solid fa-italic"></i></button>
+      <button type="button" id="ws-underline" onmousedown="event.preventDefault()" onclick="WRITESPACE.toggleFormat('underline')" class="p-1.5 rounded border border-transparent text-amber-200" title="Underline"><i class="fa-solid fa-underline"></i></button>
+      <button type="button" id="ws-strike" onmousedown="event.preventDefault()" onclick="WRITESPACE.applyRich('strikeThrough')" class="p-1.5 rounded border border-transparent text-amber-200" title="Strikethrough"><i class="fa-solid fa-strikethrough"></i></button>
+      <button type="button" id="ws-code" onmousedown="event.preventDefault()" onclick="WRITESPACE.applyRich('code')" class="p-1.5 rounded border border-transparent text-amber-200" title="Inline code"><i class="fa-solid fa-code"></i></button>
       <div class="h-4 w-px bg-amber-900/40 mx-1"></div>
-      <button type="button" onclick="WRITESPACE.applyRich('h2')" class="p-1.5 rounded border border-transparent text-amber-200 font-bold" title="Heading">H2</button>
-      <button type="button" onclick="WRITESPACE.applyRich('ul')" class="p-1.5 rounded border border-transparent text-amber-200" title="Bullet list"><i class="fa-solid fa-list-ul"></i></button>
-      <button type="button" onclick="WRITESPACE.applyRich('ol')" class="p-1.5 rounded border border-transparent text-amber-200" title="Numbered list"><i class="fa-solid fa-list-ol"></i></button>
-      <button type="button" onclick="WRITESPACE.applyRich('blockquote')" class="p-1.5 rounded border border-transparent text-amber-200" title="Quote"><i class="fa-solid fa-quote-left"></i></button>
-      <button type="button" onclick="WRITESPACE.applyRich('link')" class="p-1.5 rounded border border-transparent text-amber-200" title="Link"><i class="fa-solid fa-link"></i></button>
-      <button type="button" onclick="WRITESPACE.applyRich('hr')" class="p-1.5 rounded border border-transparent text-amber-200" title="Divider"><i class="fa-solid fa-minus"></i></button>
+      <button type="button" id="ws-h2" onmousedown="event.preventDefault()" onclick="WRITESPACE.applyRich('h2')" class="p-1.5 rounded border border-transparent text-amber-200 font-bold" title="Heading">H2</button>
+      <button type="button" id="ws-ul" onmousedown="event.preventDefault()" onclick="WRITESPACE.applyRich('ul')" class="p-1.5 rounded border border-transparent text-amber-200" title="Bullet list"><i class="fa-solid fa-list-ul"></i></button>
+      <button type="button" id="ws-ol" onmousedown="event.preventDefault()" onclick="WRITESPACE.applyRich('ol')" class="p-1.5 rounded border border-transparent text-amber-200" title="Numbered list"><i class="fa-solid fa-list-ol"></i></button>
+      <button type="button" id="ws-quote" onmousedown="event.preventDefault()" onclick="WRITESPACE.applyRich('blockquote')" class="p-1.5 rounded border border-transparent text-amber-200" title="Quote"><i class="fa-solid fa-quote-left"></i></button>
+      <button type="button" id="ws-link" onmousedown="event.preventDefault()" onclick="WRITESPACE.applyRich('link')" class="p-1.5 rounded border border-transparent text-amber-200" title="Link"><i class="fa-solid fa-link"></i></button>
+      <button type="button" id="ws-hr" onmousedown="event.preventDefault()" onclick="WRITESPACE.applyRich('hr')" class="p-1.5 rounded border border-transparent text-amber-200" title="Divider"><i class="fa-solid fa-minus"></i></button>
       <div class="ml-auto flex items-center gap-2.5 shrink-0 pl-3 text-[11px] font-mono text-amber-200/80">
         <span id="ws-stat-words">0 words</span>
         <span class="w-px h-3 bg-amber-900/50"></span>
@@ -379,7 +414,7 @@
             </div>
           </div>
 
-          <div id="ws-body" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Start typing your post or story..." class="ws-rich-body w-full min-h-[72vh] bg-transparent focus:outline-none leading-relaxed"></div>
+          <div id="ws-body" role="textbox" aria-multiline="true" data-placeholder="Start typing your post or story..." class="ws-rich-body w-full min-h-[72vh] bg-transparent focus:outline-none leading-relaxed"></div>
           <div id="ws-doc-footer" class="hidden text-[11px] text-[#666] mt-4" contenteditable="true" data-placeholder="Footer"></div>
 
           <div id="ws-word-foot" class="hidden mt-4 pt-2 text-center text-[11px] text-[#666666]" style="font-family:Calibri, 'Segoe UI', sans-serif">
@@ -412,6 +447,22 @@
         <button type="button" onclick="WRITESPACE.openSidebarTab('ai-editor')" title="WriteAI" class="p-2 rounded-lg text-amber-300/80 hover:bg-amber-500/10"><i class="fa-solid fa-sparkles"></i></button>
       </div>
     </div>
+  </div>
+
+  <div id="ws-link-dialog" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4" onclick="if(event.target===this)WRITESPACE.closeLinkDialog()">
+    <form class="w-full max-w-md rounded-2xl border border-amber-900/40 bg-[#16131c] p-4 space-y-3 text-amber-50 shadow-2xl" onsubmit="return WRITESPACE.submitLinkDialog(event)">
+      <div class="flex items-center justify-between gap-3">
+        <h3 id="ws-link-title" class="text-sm font-semibold text-amber-200">Add link</h3>
+        <button type="button" onclick="WRITESPACE.closeLinkDialog()" class="text-slate-400 hover:text-white text-sm" aria-label="Close link dialog">✕</button>
+      </div>
+      <p class="text-xs text-amber-100/70">Selected text: <span id="ws-link-text" class="text-amber-100"></span></p>
+      <label class="block text-xs text-amber-200/80" for="ws-link-url">URL</label>
+      <input id="ws-link-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" class="w-full rounded-lg border border-amber-900/50 bg-[#0d0b12] px-3 py-2 text-sm text-amber-50">
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="WRITESPACE.closeLinkDialog()" class="px-3 py-1.5 rounded-lg border border-amber-900/40 text-xs text-amber-100">Cancel</button>
+        <button type="submit" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-semibold">Apply link</button>
+      </div>
+    </form>
   </div>
 
   <div id="ws-preview-modal" class="hidden fixed inset-0 z-[350] bg-slate-950/85 backdrop-blur-md items-center justify-center p-4" onclick="if(event.target===this)WRITESPACE.closePreview()">

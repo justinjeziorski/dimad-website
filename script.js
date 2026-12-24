@@ -77,7 +77,7 @@ async function loadViews() {
   const container = document.getElementById('view-container');
   try {
     const fragments = await Promise.all(VIEW_FILES.map(async (id) => {
-      const res = await fetch(new URL(`../views/${id}.html?v=concierge-trips-17`, window.location.href), { cache: 'no-store' });
+      const res = await fetch(new URL(`../views/${id}.html?v=blog-body-text-1`, window.location.href), { cache: 'no-store' });
       if (!res.ok) throw new Error(`Failed to load views/${id}.html (${res.status})`);
       return res.text();
     }));
@@ -161,6 +161,35 @@ async function mountYerevanHeader() {
 /** Daily Briefing welcome island + animated header points. */
 const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=19';
 let _dailyWelcomeScriptPromise = null;
+const WRITESPACE_TIPTAP_BUNDLE = '/embeds/writespace-tiptap.js?v=11';
+let _writeSpaceTiptapScriptPromise = null;
+
+function ensureWriteSpaceTiptapBundle() {
+  if (window.WRITESPACE_TIPTAP && typeof window.WRITESPACE_TIPTAP.create === 'function') {
+    return Promise.resolve();
+  }
+  if (_writeSpaceTiptapScriptPromise) return _writeSpaceTiptapScriptPromise;
+  _writeSpaceTiptapScriptPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-writespace-tiptap-bundle]');
+    if (existing) {
+      if (window.WRITESPACE_TIPTAP && typeof window.WRITESPACE_TIPTAP.create === 'function') {
+        resolve();
+        return;
+      }
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('writespace_tiptap_bundle_failed')), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = WRITESPACE_TIPTAP_BUNDLE;
+    script.async = true;
+    script.dataset.writespaceTiptapBundle = '1';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('writespace_tiptap_bundle_failed'));
+    document.head.appendChild(script);
+  });
+  return _writeSpaceTiptapScriptPromise;
+}
 
 function ensureDailyWelcomeBundle() {
   if (typeof window.__DIMAD_MOUNT_DAILY_WELCOME === 'function') {
@@ -3856,12 +3885,36 @@ const BLOG_ADMIN = {
           <input id="blog-admin-date" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(post.date)}"></label>
         <label class="block space-y-1"><span class="text-[10px] uppercase tracking-wider text-slate-500">Slug</span>
           <input id="blog-admin-slug" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(post.slug)}"></label>
-        <label class="block space-y-1"><span class="text-[10px] uppercase tracking-wider text-slate-500">Cover image</span>
-          <input id="blog-admin-image" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(post.image)}"></label>
+        <div class="block space-y-1 sm:col-span-2">
+          <span class="text-[10px] uppercase tracking-wider text-slate-500">Cover image</span>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <img id="blog-admin-cover-preview" src="${this.escapeHtml(post.image)}" alt="" class="h-20 w-36 rounded-xl object-cover ring-1 ring-white/[0.08] bg-slate-900">
+            <div class="flex-1 space-y-2">
+              <input id="blog-admin-image" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-100" value="${this.escapeHtml(post.image)}" oninput="BLOG_ADMIN.syncCoverPreview()">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="BLOG_ADMIN.pickCover()" class="px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 text-xs font-semibold">Upload</button>
+                <button type="button" onclick="BLOG_ADMIN.recropCover()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-slate-200 hover:bg-white/[0.04] text-xs font-semibold">Rescale</button>
+                <input id="blog-admin-cover-file" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="BLOG_ADMIN.onCoverFile(this)">
+              </div>
+              <p class="text-[11px] text-slate-500">Uploaded covers save to admin assets. Drag and zoom to choose the cropped area.</p>
+            </div>
+          </div>
+        </div>
       </div>
-      <label class="block space-y-1"><span class="text-[10px] uppercase tracking-wider text-slate-500">Body</span>
-        <div id="blog-admin-body" contenteditable="true" class="min-h-[16rem] max-h-[28rem] overflow-y-auto rounded-xl bg-white/[0.03] ring-1 ring-white/[0.08] px-4 py-3 text-sm text-slate-100 leading-7">${post.bodyHtml || ''}</div>
-      </label>
+      <div class="block space-y-1">
+        <span class="text-[10px] uppercase tracking-wider text-slate-500">Body</span>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="blog-admin-format" onmousedown="event.preventDefault(); BLOG_ADMIN.rememberBodySelection()" onclick="BLOG_ADMIN.formatBody('h2')">Header</button>
+          <button type="button" class="blog-admin-format" onmousedown="event.preventDefault(); BLOG_ADMIN.rememberBodySelection()" onclick="BLOG_ADMIN.formatBody('h3')">Subhead</button>
+          <button type="button" class="blog-admin-format" title="Turn the selected heading back into body text" onmousedown="event.preventDefault(); BLOG_ADMIN.rememberBodySelection()" onclick="BLOG_ADMIN.formatBody('p')">Body text</button>
+          <button type="button" class="blog-admin-format" onmousedown="event.preventDefault(); BLOG_ADMIN.rememberBodySelection()" onclick="BLOG_ADMIN.formatBody('bold')"><strong>B</strong></button>
+          <button type="button" class="blog-admin-format" onmousedown="event.preventDefault(); BLOG_ADMIN.rememberBodySelection()" onclick="BLOG_ADMIN.formatBody('italic')"><em>I</em></button>
+          <button type="button" class="blog-admin-format" onmousedown="event.preventDefault(); BLOG_ADMIN.rememberBodySelection()" onclick="BLOG_ADMIN.formatBody('ul')">Bullets</button>
+          <button type="button" class="blog-admin-format" onmousedown="event.preventDefault(); BLOG_ADMIN.rememberBodySelection()" onclick="BLOG_ADMIN.formatBody('link')">Link</button>
+        </div>
+        <div id="blog-admin-body" contenteditable="true" class="blog-admin-body min-h-[16rem] max-h-[28rem] overflow-y-auto rounded-xl bg-white/[0.03] ring-1 ring-white/[0.08] px-4 py-3 text-sm text-slate-100 leading-7">${post.bodyHtml || ''}</div>
+        <p class="text-[11px] text-slate-500">Published header and body sizes stay fixed. Use Header for section titles, and Body text to turn a heading back into a paragraph. Citation links use [label](https://…).</p>
+      </div>
       <div class="flex flex-wrap gap-2 pt-1">
         <button type="button" onclick="BLOG_ADMIN.saveCurrent('save')" class="px-4 py-2 rounded-full ring-1 ring-white/[0.08] text-slate-200 hover:bg-white/[0.04] text-xs font-semibold">Save</button>
         <button type="button" onclick="BLOG_ADMIN.saveCurrent('publish')" class="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold">Publish</button>
@@ -3882,7 +3935,7 @@ const BLOG_ADMIN = {
       slug: document.getElementById('blog-admin-slug')?.value || this.currentSlug,
       image: document.getElementById('blog-admin-image')?.value || current.image || '',
       imageAlt: document.getElementById('blog-admin-title-input')?.value || current.title || '',
-      bodyHtml: document.getElementById('blog-admin-body')?.innerHTML || current.bodyHtml || '',
+      bodyHtml: this.normalizeBodyHtml(document.getElementById('blog-admin-body')?.innerHTML || current.bodyHtml || ''),
       writingId: current.writingId || '',
       featured: !!current.featured,
       status: current.status || 'draft'
@@ -3908,6 +3961,12 @@ const BLOG_ADMIN = {
       this.setStatus(action === 'publish' ? `Published “${post.title}”` : action === 'unpublish' ? `Moved “${post.title}” back to drafts` : `Saved “${post.title}”`);
       await this.load();
       this.edit(post.slug);
+      if (window.DIMAD_BLOG && typeof DIMAD_BLOG.refreshPosts === 'function') {
+        await DIMAD_BLOG.refreshPosts();
+        if (String(location.hash || '').indexOf('#nomad-guides') === 0 && typeof DIMAD_BLOG.mount === 'function') {
+          await DIMAD_BLOG.mount();
+        }
+      }
     } catch (err) {
       this.setStatus(err?.message || 'Could not save this post');
     }
@@ -3957,10 +4016,276 @@ const BLOG_ADMIN = {
       bodyText: String(post.bodyHtml || '').replace(/<[^>]+>/g, ' '),
       coverImage: post.image,
       slug: post.slug,
-      layoutStyle: 'substack'
+      layoutStyle: 'word'
     });
     if (typeof closeSettingsVaultNav === 'function') closeSettingsVaultNav();
     DIMDRIVE.openInWriteSpace(file.id);
+  },
+
+  syncCoverPreview() {
+    const src = document.getElementById('blog-admin-image')?.value || '';
+    const img = document.getElementById('blog-admin-cover-preview');
+    if (img) img.src = src;
+  },
+
+  pickCover() {
+    document.getElementById('blog-admin-cover-file')?.click();
+  },
+
+  onCoverFile(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => this.openCoverCrop(String(reader.result || ''), file.name || 'cover');
+    reader.readAsDataURL(file);
+    input.value = '';
+  },
+
+  recropCover() {
+    const src = document.getElementById('blog-admin-image')?.value || '';
+    if (!src) {
+      this.setStatus('Choose a cover image first.');
+      return;
+    }
+    this.openCoverCrop(src, 'cover');
+  },
+
+  openCoverCrop(src, name) {
+    this.closeCoverCrop();
+    const modal = document.createElement('div');
+    modal.id = 'blog-cover-crop';
+    modal.className = 'fixed inset-0 flex items-center justify-center bg-black/70 p-4';
+    modal.style.zIndex = '2147483000';
+    modal.innerHTML = `
+      <div class="w-full max-w-3xl rounded-2xl border border-slate-800 bg-slate-950 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-white">Rescale cover</p>
+            <p class="text-[11px] text-slate-500">Drag the photo and zoom. The framed area is what publishes.</p>
+          </div>
+          <button type="button" onclick="BLOG_ADMIN.closeCoverCrop()" class="text-slate-400 hover:text-white text-sm">Close</button>
+        </div>
+        <div id="blog-cover-stage" class="relative mx-auto overflow-hidden rounded-xl bg-black ring-1 ring-white/15 cursor-grab" style="width:min(640px, calc(42vh * 16 / 9)); aspect-ratio:16 / 9;">
+          <img id="blog-cover-crop-img" alt="" draggable="false" class="absolute max-w-none select-none">
+          <div class="pointer-events-none absolute inset-0 ring-2 ring-amber-300/80"></div>
+        </div>
+        <label class="flex items-center gap-3 text-[11px] text-slate-400">Zoom
+          <input id="blog-cover-zoom" type="range" min="1" max="3" step="0.01" value="1" class="flex-1">
+        </label>
+        <div class="flex items-center gap-3">
+          <img id="blog-cover-crop-preview" alt="" class="h-16 w-28 rounded-lg object-cover ring-1 ring-white/10 bg-black">
+          <p class="text-[11px] text-slate-500">Crop preview</p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="BLOG_ADMIN.closeCoverCrop()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-slate-200 text-xs font-semibold">Cancel</button>
+          <button type="button" id="blog-cover-save" onclick="BLOG_ADMIN.saveCoverCrop()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-xs font-semibold">Save to admin assets</button>
+        </div>
+      </div>`;
+    document.documentElement.appendChild(modal);
+    this._cropName = name || 'cover';
+    const img = document.getElementById('blog-cover-crop-img');
+    const stage = document.getElementById('blog-cover-stage');
+    const zoom = document.getElementById('blog-cover-zoom');
+    img.onload = () => this.layoutCoverCrop(true);
+    img.onerror = () => this.setStatus('Could not open that image for cropping.');
+    img.src = src;
+    zoom.addEventListener('input', () => this.layoutCoverCrop(false));
+    let drag = null;
+    stage.addEventListener('pointerdown', (event) => {
+      drag = { x: event.clientX, y: event.clientY };
+      stage.setPointerCapture(event.pointerId);
+      stage.classList.add('cursor-grabbing');
+    });
+    stage.addEventListener('pointermove', (event) => {
+      if (!drag || !this._crop) return;
+      this._crop.x += event.clientX - drag.x;
+      this._crop.y += event.clientY - drag.y;
+      drag = { x: event.clientX, y: event.clientY };
+      this.layoutCoverCrop(false);
+    });
+    const endDrag = () => {
+      drag = null;
+      stage.classList.remove('cursor-grabbing');
+    };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+  },
+
+  layoutCoverCrop(reset) {
+    const stage = document.getElementById('blog-cover-stage');
+    const img = document.getElementById('blog-cover-crop-img');
+    const zoom = document.getElementById('blog-cover-zoom');
+    if (!stage || !img || !img.naturalWidth) return;
+    const frameW = stage.clientWidth;
+    const frameH = stage.clientHeight;
+    const minScale = Math.max(frameW / img.naturalWidth, frameH / img.naturalHeight);
+    const zoomValue = reset ? 1 : Number(zoom?.value || 1);
+    if (reset && zoom) zoom.value = '1';
+    const scale = minScale * zoomValue;
+    const prev = this._crop;
+    let x = reset || !prev ? (frameW - img.naturalWidth * scale) / 2 : prev.x + (prev.scale ? (prev.frameW - img.naturalWidth * prev.scale) / 2 - prev.x : 0);
+    let y = reset || !prev ? (frameH - img.naturalHeight * scale) / 2 : prev.y;
+    if (!reset && prev && prev.scale) {
+      const cx = frameW / 2;
+      const cy = frameH / 2;
+      x = cx - ((cx - prev.x) / prev.scale) * scale;
+      y = cy - ((cy - prev.y) / prev.scale) * scale;
+    }
+    const minX = frameW - img.naturalWidth * scale;
+    const minY = frameH - img.naturalHeight * scale;
+    x = Math.min(0, Math.max(minX, x));
+    y = Math.min(0, Math.max(minY, y));
+    this._crop = { scale, x, y, frameW, frameH, minScale };
+    img.style.width = `${img.naturalWidth * scale}px`;
+    img.style.height = `${img.naturalHeight * scale}px`;
+    img.style.transform = `translate(${x}px, ${y}px)`;
+    this.paintCoverPreview();
+  },
+
+  paintCoverPreview() {
+    const dataUrl = this.coverCropDataUrl(480, 270);
+    const preview = document.getElementById('blog-cover-crop-preview');
+    if (preview && dataUrl) preview.src = dataUrl;
+  },
+
+  coverCropDataUrl(width, height) {
+    const img = document.getElementById('blog-cover-crop-img');
+    const crop = this._crop;
+    if (!img || !crop || !img.naturalWidth) return '';
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      const sx = -crop.x / crop.scale;
+      const sy = -crop.y / crop.scale;
+      const sw = crop.frameW / crop.scale;
+      const sh = crop.frameH / crop.scale;
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, width, height);
+      return canvas.toDataURL('image/jpeg', 0.9);
+    } catch (err) {
+      this.setStatus('This image cannot be cropped here. Upload the photo instead.');
+      return '';
+    }
+  },
+
+  closeCoverCrop() {
+    document.getElementById('blog-cover-crop')?.remove();
+    this._crop = null;
+  },
+
+  async saveCoverCrop() {
+    const dataUrl = this.coverCropDataUrl(1600, 900);
+    if (!dataUrl) return;
+    const button = document.getElementById('blog-cover-save');
+    if (button) button.textContent = 'Saving…';
+    try {
+      const headers = await this.authHeaders();
+      const res = await fetch('/api/admin/blog/asset', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataUrl, name: this._cropName || 'cover' })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) throw new Error(data.message || 'Could not save the cover.');
+      const input = document.getElementById('blog-admin-image');
+      if (input) input.value = data.url;
+      this.syncCoverPreview();
+      this.closeCoverCrop();
+      this.setStatus(`Cover saved to ${data.url}`);
+    } catch (err) {
+      this.setStatus(err?.message || 'Could not save the cover.');
+      if (button) button.textContent = 'Save to admin assets';
+    }
+  },
+
+  normalizeBodyHtml(html) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = String(html || '');
+    wrap.querySelectorAll('b').forEach((node) => {
+      const strong = document.createElement('strong');
+      strong.innerHTML = node.innerHTML;
+      node.replaceWith(strong);
+    });
+    wrap.querySelectorAll('i').forEach((node) => {
+      const em = document.createElement('em');
+      em.innerHTML = node.innerHTML;
+      node.replaceWith(em);
+    });
+    wrap.querySelectorAll('h1').forEach((node) => {
+      const h2 = document.createElement('h2');
+      h2.innerHTML = node.innerHTML;
+      node.replaceWith(h2);
+    });
+    const walker = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
+      const source = String(node.nodeValue || '');
+      if (!/\[[^\]]+\]\([^)]+\)/.test(source) || !node.parentNode || node.parentNode.closest('a')) return;
+      const frag = document.createElement('span');
+      frag.innerHTML = source.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, href) => {
+        const safe = String(href || '').trim();
+        if (!/^(https?:\/\/|mailto:|\/|#)/i.test(safe)) return this.escapeHtml(label);
+        return `<a href="${this.escapeHtml(safe)}">${this.escapeHtml(label)}</a>`;
+      });
+      if (frag.innerHTML === source) return;
+      while (frag.firstChild) node.parentNode.insertBefore(frag.firstChild, node);
+      node.parentNode.removeChild(node);
+    });
+    return wrap.innerHTML;
+  },
+
+  rememberBodySelection() {
+    const body = document.getElementById('blog-admin-body');
+    const sel = window.getSelection();
+    if (!body || !sel || !sel.rangeCount || !body.contains(sel.anchorNode)) return;
+    this._bodyRange = sel.getRangeAt(0).cloneRange();
+  },
+
+  restoreBodySelection() {
+    const body = document.getElementById('blog-admin-body');
+    if (!body) return;
+    body.focus();
+    if (!this._bodyRange) return;
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    try { sel.addRange(this._bodyRange); } catch (err) { /* selection may be stale */ }
+  },
+
+  setBodyBlock(tag) {
+    const body = document.getElementById('blog-admin-body');
+    const sel = window.getSelection();
+    if (!body || !sel || !sel.rangeCount || !body.contains(sel.anchorNode)) {
+      document.execCommand('formatBlock', false, tag);
+      return;
+    }
+    const blocks = [...body.querySelectorAll('p,h1,h2,h3,div')].filter((block) => sel.containsNode(block, true) || block.contains(sel.anchorNode) || block.contains(sel.focusNode));
+    const targets = blocks.filter((block) => block !== body && !blocks.some((other) => other !== block && other.contains(block)));
+    if (!targets.length) {
+      document.execCommand('formatBlock', false, tag);
+      return;
+    }
+    targets.forEach((block) => {
+      if (block.tagName.toLowerCase() === tag) return;
+      const next = document.createElement(tag);
+      next.innerHTML = block.innerHTML;
+      block.replaceWith(next);
+    });
+  },
+
+  formatBody(cmd) {
+    this.restoreBodySelection();
+    if (cmd === 'h2' || cmd === 'h3' || cmd === 'p') this.setBodyBlock(cmd);
+    else if (cmd === 'ul') document.execCommand('insertUnorderedList');
+    else if (cmd === 'link') {
+      const href = window.prompt('Link URL', 'https://');
+      if (href == null) return;
+      const trimmed = href.trim();
+      if (!trimmed) document.execCommand('unlink');
+      else document.execCommand('createLink', false, trimmed);
+    } else document.execCommand(cmd, false, null);
+    this.rememberBodySelection();
   }
 };
 window.BLOG_ADMIN = BLOG_ADMIN;
@@ -10929,9 +11254,9 @@ const DIMDRIVE = {
       subtitle: draft.subtitle || '',
       bodyText: draft.bodyText || '',
       bodyHtml: draft.bodyHtml || '',
-      layoutStyle: draft.layoutStyle || 'substack',
-      fontFamily: draft.fontFamily || 'Georgia',
-      fontSize: draft.fontSize || '18',
+      layoutStyle: draft.layoutStyle === 'journal' ? 'journal' : 'word',
+      fontFamily: draft.fontFamily || 'Calibri',
+      fontSize: draft.fontSize || '11',
       coverImage: draft.coverImage || '',
       focusKeyword: draft.focusKeyword || '',
       metaTitle: draft.metaTitle || '',
@@ -12421,14 +12746,14 @@ const WRITESPACE = {
   bound: false,
   tones: ['Conversational', 'Professional', 'Persuasive', 'Academic'],
   defaults: {
-    themeMode: 'night',
-    layoutStyle: 'substack',
+    themeMode: 'day',
+    layoutStyle: 'word',
     title: 'The Art of Deep Work in an Era of Digital Distraction',
     subtitle: 'How modern writers build concentration reserves and produce high-impact essays.',
     bodyText: 'In an age dominated by instant notifications and relentless feeds, the ability to maintain deep focus has become both extraordinarily rare and immensely valuable.\n\nFor essayists and newsletter creators, writing is not merely typing words onto a screen; it is an act of synthesis. When we allow our focus to fragment every six minutes, we severely impair our capacity for high-level creative thinking.\n\nTo construct compelling arguments and memorable prose, writers must cultivate dedicated zones of solitude. By removing visual noise and establishing intentional distribution pipelines, the friction between thought and published work disappears.\n\nHere are three core principles for maintaining a flow state:\n1. Eliminate non-essential visual triggers during draft mode.\n2. Separate the acts of drafting, line-editing, and publishing into distinct sessions.\n3. Leverage modern assistance tools for polishing, while preserving your authentic voice.',
     coverImage: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=80',
-    fontFamily: 'Georgia',
-    fontSize: '18',
+    fontFamily: 'Calibri',
+    fontSize: '11',
     bold: false,
     italic: false,
     underline: false,
@@ -12484,9 +12809,17 @@ const WRITESPACE = {
       const saved = JSON.parse(localStorage.getItem(this.storageKey) || '{}');
       const state = this.normalizeCustomTones({ ...this.defaults, ...saved });
       if (!state.currentFolderId || state.currentFolderId === 'f-documents') state.currentFolderId = 'f-writespace';
-      state.themeMode = state.themeMode === 'day' || state.themeMode === 'light' ? 'day' : 'night';
+      state.themeMode = 'day';
+      if (state.layoutStyle !== 'journal') state.layoutStyle = 'word';
       state.grammarIssues = [];
       state.grammarEnabled = false;
+      if (!['normal', 'narrow', 'wide'].includes(state.margins)) state.margins = 'normal';
+      if (state.fontSizeUnit !== 'pt') {
+        const legacyPx = { '16': '12', '18': '13.5', '20': '15', '24': '18' };
+        if (legacyPx[String(state.fontSize)]) state.fontSize = legacyPx[String(state.fontSize)];
+        state.fontSizeUnit = 'pt';
+      }
+      state.fontSize = this.normalizeFontSize(state.fontSize);
       return state;
     } catch (err) {
       return this.normalizeCustomTones({ ...this.defaults });
@@ -12509,12 +12842,23 @@ const WRITESPACE = {
     return document.getElementById('ws-body');
   },
 
+  tiptap() {
+    return this._tiptap || null;
+  },
+
+  editor() {
+    return this._tiptap && this._tiptap.editor ? this._tiptap.editor : null;
+  },
+
   isRichBody() {
+    if (this.tiptap()) return true;
     const el = this.bodyEl();
-    return !!(el && el.isContentEditable);
+    return !!(el && (el.isContentEditable || el.querySelector('.ProseMirror')));
   },
 
   getBodyText() {
+    const handle = this.tiptap();
+    if (handle) return String(handle.getText() || '').replace(/\u00a0/g, ' ');
     const el = this.bodyEl();
     if (!el) return '';
     if (this.isRichBody()) return String(el.innerText || '').replace(/\u00a0/g, ' ');
@@ -12522,6 +12866,8 @@ const WRITESPACE = {
   },
 
   getBodyHtml() {
+    const handle = this.tiptap();
+    if (handle) return handle.getHTML() || '';
     const el = this.bodyEl();
     if (!el) return '';
     if (this.isRichBody()) return el.innerHTML || '';
@@ -12532,6 +12878,15 @@ const WRITESPACE = {
     const el = this.bodyEl();
     if (!el) return;
     const value = text == null ? '' : String(text);
+    const handle = this.tiptap();
+    if (handle) {
+      this._settingEditor = true;
+      handle.setContent(value, false);
+      this._settingEditor = false;
+      this.syncRichEmpty();
+      this.paginateWord();
+      return;
+    }
     if (this.isRichBody()) {
       if (/<[a-z][\s\S]*>/i.test(value)) el.innerHTML = value;
       else el.innerText = value;
@@ -12543,47 +12898,191 @@ const WRITESPACE = {
 
   syncRichEmpty() {
     const el = this.bodyEl();
-    if (!el || !this.isRichBody()) return;
-    const empty = !String(el.innerText || '').trim();
+    if (!el) return;
+    const handle = this.tiptap();
+    const empty = handle ? handle.isEmpty() : !String(el.innerText || '').trim();
     el.classList.toggle('ws-empty', empty);
   },
 
   setBodyPlaceholder(text) {
     const el = this.bodyEl();
     if (!el) return;
-    if (this.isRichBody()) el.setAttribute('data-placeholder', text);
-    else el.placeholder = text;
+    el.setAttribute('data-placeholder', text);
+    const handle = this.tiptap();
+    if (handle) handle.setPlaceholder(text);
+    else if (!this.isRichBody()) el.placeholder = text;
+  },
+
+  runEditor(command) {
+    const editor = this.editor();
+    if (!editor) return false;
+    command(editor.chain().focus());
+    this.saveFromDom();
+    this.syncRichEmpty();
+    this.syncFormats();
+    this.paginateWord();
+    return true;
   },
 
   applyRich(cmd) {
     const el = this.bodyEl();
     if (!el) return;
-    if (!this.isRichBody()) {
-      el.focus();
+    const editor = this.editor();
+    if (!editor) {
+      if (!this.isRichBody()) el.focus();
       return;
     }
-    el.focus();
-    if (cmd === 'h2') document.execCommand('formatBlock', false, 'h2');
-    else if (cmd === 'ul') document.execCommand('insertUnorderedList');
-    else if (cmd === 'ol') document.execCommand('insertOrderedList');
-    else if (cmd === 'blockquote') document.execCommand('formatBlock', false, 'blockquote');
-    else if (cmd === 'hr') document.execCommand('insertHorizontalRule');
-    else if (cmd === 'code') {
-      const sel = window.getSelection();
-      if (!sel || sel.rangeCount === 0) return;
-      const range = sel.getRangeAt(0);
-      const code = document.createElement('code');
-      code.appendChild(range.extractContents());
-      range.insertNode(code);
-      sel.collapse(code, 1);
-    } else if (cmd === 'link') {
-      const href = window.prompt('Link URL', 'https://');
-      if (!href) return;
-      document.execCommand('createLink', false, href);
-    } else if (cmd === 'strikeThrough') document.execCommand('strikeThrough');
-    else document.execCommand(cmd);
-    this.saveFromDom();
+    if (cmd === 'h2') this.runEditor((chain) => chain.toggleHeading({ level: 2 }).run());
+    else if (cmd === 'ul') this.runEditor((chain) => chain.toggleBulletList().run());
+    else if (cmd === 'ol') this.runEditor((chain) => chain.toggleOrderedList().run());
+    else if (cmd === 'blockquote') this.runEditor((chain) => chain.toggleBlockquote().run());
+    else if (cmd === 'hr') this.runEditor((chain) => chain.setHorizontalRule().run());
+    else if (cmd === 'code') this.runEditor((chain) => chain.toggleCode().run());
+    else if (cmd === 'link') {
+      this.applyLink();
+    } else if (cmd === 'strikeThrough' || cmd === 'strike') this.runEditor((chain) => chain.toggleStrike().run());
+    else if (cmd === 'bold') this.runEditor((chain) => chain.toggleBold().run());
+    else if (cmd === 'italic') this.runEditor((chain) => chain.toggleItalic().run());
+    else if (cmd === 'underline') this.runEditor((chain) => chain.toggleUnderline().run());
+    else this.runEditor((chain) => chain.run());
+  },
+
+  normalizeLinkHref(value) {
+    const href = String(value || '').trim();
+    if (!href) return '';
+    if (/^(https?:\/\/|mailto:|\/|#)/i.test(href)) return href;
+    return `https://${href}`;
+  },
+
+  selectLinkTarget(editor) {
+    if (!editor.state.selection.empty) return;
+    if (editor.isActive('link')) {
+      editor.chain().focus().extendMarkRange('link').run();
+      return;
+    }
+    const { $from } = editor.state.selection;
+    if (!$from.parent.isTextblock) return;
+    const text = $from.parent.textBetween(0, $from.parent.content.size, '\0', '\0');
+    const offset = $from.parentOffset;
+    const match = [...text.matchAll(/[A-Za-z0-9][A-Za-z0-9'’-]*/g)].find((item) => {
+      const start = item.index || 0;
+      return offset >= start && offset <= start + item[0].length;
+    });
+    if (!match) return;
+    const start = $from.start() + (match.index || 0);
+    editor.chain().focus().setTextSelection({ from: start, to: start + match[0].length }).run();
+  },
+
+  trimLinkSelection(editor) {
+    const { from, to, empty } = editor.state.selection;
+    if (empty) return;
+    const text = editor.state.doc.textBetween(from, to, '\0', '\0');
+    const leading = (text.match(/^\s+/) || [''])[0].length;
+    const trailing = (text.match(/\s+$/) || [''])[0].length;
+    const nextFrom = from + leading;
+    const nextTo = to - trailing;
+    if (nextFrom >= nextTo || (nextFrom === from && nextTo === to)) return;
+    editor.chain().focus().setTextSelection({ from: nextFrom, to: nextTo }).run();
+  },
+
+  applyLink() {
+    const editor = this.editor();
+    if (!editor) return;
+    this.selectLinkTarget(editor);
+    this.trimLinkSelection(editor);
+    const saved = { from: editor.state.selection.from, to: editor.state.selection.to };
+    if (saved.from === saved.to) {
+      this.flashBanner('Select the text you want to link.');
+      return;
+    }
+    this._linkRange = saved;
+    const text = editor.state.doc.textBetween(saved.from, saved.to, ' ');
+    const previous = editor.getAttributes('link').href || 'https://';
+    this.openLinkDialog(text, previous, editor.isActive('link'));
+  },
+
+  openLinkDialog(text, href, editing) {
+    const dialog = document.getElementById('ws-link-dialog');
+    const input = document.getElementById('ws-link-url');
+    const label = document.getElementById('ws-link-text');
+    const title = document.getElementById('ws-link-title');
+    if (!dialog || !input) return;
+    if (dialog.parentElement !== document.body) document.body.appendChild(dialog);
+    if (title) title.textContent = editing ? 'Edit link' : 'Add link';
+    if (label) label.textContent = text || '';
+    input.value = href || 'https://';
+    dialog.classList.remove('hidden');
+    dialog.classList.add('flex');
+    this._linkEsc = (event) => {
+      if (event.key === 'Escape') this.closeLinkDialog();
+    };
+    document.addEventListener('keydown', this._linkEsc);
+    requestAnimationFrame(() => {
+      input.focus();
+      input.select();
+    });
+  },
+
+  closeLinkDialog() {
+    const dialog = document.getElementById('ws-link-dialog');
+    if (dialog) {
+      dialog.classList.add('hidden');
+      dialog.classList.remove('flex');
+    }
+    if (this._linkEsc) {
+      document.removeEventListener('keydown', this._linkEsc);
+      this._linkEsc = null;
+    }
+    const editor = this.editor();
+    const saved = this._linkRange;
+    if (editor && saved) editor.chain().focus().setTextSelection(saved).run();
+  },
+
+  submitLinkDialog(event) {
+    if (event) event.preventDefault();
+    const entered = document.getElementById('ws-link-url')?.value || '';
+    const saved = this._linkRange;
+    const editor = this.editor();
+    this.closeLinkDialog();
+    if (!editor || !saved) return false;
+    editor.chain().focus().setTextSelection(saved).run();
+    const href = this.normalizeLinkHref(entered);
+    if (!href) this.runEditor((chain) => chain.extendMarkRange('link').unsetLink().run());
+    else {
+      this.runEditor((chain) => chain.extendMarkRange('link').setLink({ href }).run());
+      if ((this.editor()?.getAttributes('link').href || '') !== href) this.flashBanner('That link could not be added.');
+    }
+    this._linkRange = null;
+    return false;
+  },
+
+  onEditorUpdate() {
+    if (this._settingEditor) return;
     this.syncRichEmpty();
+    this.paginateWord();
+    this.saveFromDom();
+    this.syncFormats();
+  },
+
+  ensureEditor() {
+    const body = this.bodyEl();
+    if (!body || !window.WRITESPACE_TIPTAP || typeof window.WRITESPACE_TIPTAP.create !== 'function') return false;
+    const live = this._tiptap && this._tiptap.editor && this._tiptap.editor.view && body.contains(this._tiptap.editor.view.dom);
+    if (live) return true;
+    if (this._tiptap) {
+      try { this._tiptap.destroy(); } catch (err) { /* remount on a fresh canvas */ }
+      this._tiptap = null;
+    }
+    body.innerHTML = '';
+    this._tiptap = window.WRITESPACE_TIPTAP.create({
+      element: body,
+      content: '',
+      placeholder: body.getAttribute('data-placeholder') || 'Start typing...',
+      onUpdate: () => this.onEditorUpdate(),
+      onSelectionUpdate: () => this.syncFormats(),
+      onLink: () => this.applyLink()
+    });
+    return !!this._tiptap;
   },
 
   previewBodyHtml(text) {
@@ -12618,8 +13117,10 @@ const WRITESPACE = {
       const onlyBreaks = node.querySelector && node.querySelector('br') && ![...node.children].some((el) => el.tagName !== 'BR');
       if (onlyBreaks) return this.previewBodyHtml(node.innerText || '');
       node.querySelectorAll('*').forEach((el) => {
+        const size = el.style.fontSize;
         el.removeAttribute('style');
         el.removeAttribute('class');
+        if (size) el.style.fontSize = size;
       });
       node.removeAttribute('class');
       node.setAttribute('style', 'margin:0 0 10pt;');
@@ -12627,14 +13128,32 @@ const WRITESPACE = {
     }).join('') || '<p style="margin:0 0 10pt;">&nbsp;</p>';
   },
 
+  marginSpec(kind) {
+    const key = kind || this.state().margins || 'normal';
+    if (key === 'narrow') return { x: 48, y: 48, xIn: 0.5, yIn: 0.5 };
+    if (key === 'wide') return { x: 192, y: 96, xIn: 2, yIn: 1 };
+    return { x: 96, y: 96, xIn: 1, yIn: 1 };
+  },
+
   docMetrics() {
     const s = this.state();
     const landscape = s.pageOrientation === 'landscape';
     const pageW = landscape ? 1056 : 816;
     const pageH = landscape ? 816 : 1056;
-    const marginX = s.margins === 'narrow' ? 48 : s.margins === 'wide' ? 144 : 96;
-    const marginY = s.margins === 'narrow' ? 48 : 96;
-    return { pageW, pageH, marginX, marginY };
+    const margins = this.marginSpec(s.margins);
+    return {
+      pageW,
+      pageH,
+      marginX: margins.x,
+      marginY: margins.y,
+      marginXIn: margins.xIn,
+      marginYIn: margins.yIn
+    };
+  },
+
+  pageMarginCss() {
+    const { pageW, pageH, marginXIn, marginYIn } = this.docMetrics();
+    return `@page{size:${pageW / 96}in ${pageH / 96}in;margin:${marginYIn}in ${marginXIn}in}`;
   },
 
   docFlowHtml(layout, title, subtitle, dateLabel, bodyMarkup, titleInk) {
@@ -12772,7 +13291,7 @@ const WRITESPACE = {
     const stage = document.getElementById('ws-preview-stage');
     const kind = document.getElementById('ws-preview-kind');
     if (!modal || !stage) return;
-    const layout = s.layoutStyle || 'substack';
+    const layout = s.layoutStyle === 'journal' ? 'journal' : 'word';
     const face = `'${s.fontFamily || 'Georgia'}', Georgia, serif`;
     const size = this.sizePx(s.fontSize);
     const day = this.pageMode() === 'day';
@@ -12792,7 +13311,7 @@ const WRITESPACE = {
       : (String(body || '').trim() ? this.previewBodyHtml(body) : '<p style="margin:0;">&nbsp;</p>');
     const bodyMarkup = this.normalizePreviewBlocks(bodySource);
     if (kind) {
-      kind.textContent = layout === 'word' ? '· Word Document' : layout === 'journal' ? '· Journal .doc' : '· Substack';
+      kind.textContent = layout === 'journal' ? '· Journal .doc' : '· Word Document';
     }
     const paperBg = day ? '#ffffff' : '#0c1220';
     const paperInk = day ? '#111111' : '#fffbeb';
@@ -13060,8 +13579,7 @@ const WRITESPACE = {
       this.persistJournal(j);
       this.applyJournalToDom();
       this.renderJournalNav();
-      const body = document.getElementById('ws-body');
-      if (body) body.focus();
+      this.focusBody();
       return;
     }
     const entry = {
@@ -13079,8 +13597,7 @@ const WRITESPACE = {
     this.persistJournal(j);
     this.applyJournalToDom();
     this.renderJournalNav();
-    const body = document.getElementById('ws-body');
-    if (body) body.focus();
+    this.focusBody();
   },
 
   customFolderCount(j) {
@@ -13173,8 +13690,7 @@ const WRITESPACE = {
     this.renderJournalNav();
     const menu = document.getElementById('ws-journal-folder-menu');
     if (menu) menu.classList.add('hidden');
-    const body = document.getElementById('ws-body');
-    if (body) body.focus();
+    this.focusBody();
   },
 
   switchJournalFolder(folderId) {
@@ -13472,9 +13988,8 @@ const WRITESPACE = {
   saveFromDom() {
     const s = this.state();
     s.fontFamily = document.getElementById('ws-font')?.value || s.fontFamily;
-    s.fontSize = document.getElementById('ws-size')?.value || s.fontSize;
-    const layoutEl = document.getElementById('ws-layout');
-    if (layoutEl && s.layoutStyle !== 'journal') s.layoutStyle = layoutEl.value || s.layoutStyle;
+    s.fontSizeUnit = 'pt';
+    if (s.layoutStyle !== 'journal') s.layoutStyle = 'word';
     s.focusKeyword = document.getElementById('ws-keyword')?.value || '';
     s.metaTitle = document.getElementById('ws-meta-title')?.value || '';
     s.metaDescription = document.getElementById('ws-meta-desc')?.value || '';
@@ -13487,7 +14002,11 @@ const WRITESPACE = {
       this.syncLayout();
       return;
     }
-    s.title = document.getElementById('ws-title')?.value || '';
+    const wordTitle = document.getElementById('ws-title-word');
+    const titleEl = document.getElementById('ws-title');
+    s.title = (wordTitle && !wordTitle.classList.contains('hidden') ? wordTitle.value : (titleEl?.value || '')) || '';
+    if (titleEl) titleEl.value = s.title;
+    if (wordTitle) wordTitle.value = s.title;
     s.subtitle = document.getElementById('ws-subtitle')?.value || '';
     s.bodyText = this.getBodyText();
     s.bodyHtml = this.isRichBody() ? this.getBodyHtml() : '';
@@ -13587,6 +14106,23 @@ const WRITESPACE = {
     const sub = document.getElementById('ws-subtitle');
     const body = document.getElementById('ws-body');
     if (!body) return;
+    if (!window.WRITESPACE_TIPTAP) {
+      if (!this._tiptapLoading) {
+        this._tiptapLoading = true;
+        ensureWriteSpaceTiptapBundle()
+          .then(() => {
+            this._tiptapLoading = false;
+            this.mount();
+          })
+          .catch((err) => {
+            this._tiptapLoading = false;
+            console.error(err);
+            this.flashBanner('WriteSpace editor failed to load.');
+          });
+      }
+      return;
+    }
+    this.ensureEditor();
     if (title) title.value = s.title;
     if (titleWord) titleWord.value = s.title;
     this.syncDocTitleDisplay();
@@ -13595,10 +14131,10 @@ const WRITESPACE = {
     else this.setBodyText(s.bodyHtml || s.bodyText);
     const font = document.getElementById('ws-font');
     const size = document.getElementById('ws-size');
-    const layout = document.getElementById('ws-layout');
+    if (s.layoutStyle !== 'journal') s.layoutStyle = 'word';
     if (font) font.value = s.fontFamily;
-    if (size) size.value = s.fontSize;
-    if (layout && s.layoutStyle !== 'journal') layout.value = s.layoutStyle;
+    this.fillSizeMenu(s.fontSize);
+    if (size && !size.dataset.ready) size.value = s.fontSize;
     const kw = document.getElementById('ws-keyword');
     const mt = document.getElementById('ws-meta-title');
     const md = document.getElementById('ws-meta-desc');
@@ -13634,7 +14170,16 @@ const WRITESPACE = {
       document.addEventListener('click', (e) => {
         if (!e.target.closest || !e.target.closest('#view-creator-writespace .ws-menu')) this.closeAllMenus();
       });
-      ['ws-title', 'ws-subtitle', 'ws-body', 'ws-font', 'ws-size', 'ws-layout', 'ws-keyword', 'ws-meta-title', 'ws-meta-desc', 'ws-slug', 'ws-ai-prompt', 'ws-journal-title'].forEach((id) => {
+      document.addEventListener('mousedown', (e) => {
+        const btn = e.target.closest && e.target.closest('#view-creator-writespace .ws-formatbar button, #view-creator-writespace .ws-menu-item, #view-creator-writespace .ws-submenu-trigger');
+        if (btn) e.preventDefault();
+      });
+      window.addEventListener('ws-spellcheck-refresh', () => {
+        if (this._paginatingWord || this._ignoreSpellPaginate) return;
+        if (this.state().layoutStyle === 'word') this.paginateWord();
+      });
+      this.bindSizeCombo();
+      ['ws-title', 'ws-subtitle', 'ws-body', 'ws-font', 'ws-keyword', 'ws-meta-title', 'ws-meta-desc', 'ws-slug', 'ws-ai-prompt', 'ws-journal-title'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('input', () => {
           if (id === 'ws-title' && titleWord) titleWord.value = title.value;
@@ -13648,30 +14193,7 @@ const WRITESPACE = {
         });
         if (el && id === 'ws-body') el.addEventListener('keydown', (event) => this.handleBodyKeydown(event));
         if (el && el.tagName === 'SELECT') el.addEventListener('change', () => {
-          const prevLayout = this.state().layoutStyle;
-          if (id === 'ws-layout' && prevLayout === 'journal' && el.value !== 'journal') {
-            this.saveCurrentJournalEntry();
-            this._inJournal = false;
-            this.state().layoutStyle = el.value;
-            this.setBodyText(this.state().bodyHtml || this.state().bodyText || '');
-            const titleEl = document.getElementById('ws-title');
-            if (titleEl) titleEl.value = this.state().title || '';
-          }
-          if (id === 'ws-layout' && el.value === 'word') {
-            const st = this.state();
-            if (st.fontFamily === 'Georgia') {
-              st.fontFamily = 'Calibri';
-              const font = document.getElementById('ws-font');
-              if (font) font.value = 'Calibri';
-            }
-            if (st.fontSize === '18') {
-              st.fontSize = '11';
-              const sizeEl = document.getElementById('ws-size');
-              if (sizeEl) sizeEl.value = '11';
-            }
-          }
           this.saveFromDom();
-          if (id === 'ws-layout' && el.value === 'journal') this.enterJournal();
         });
       });
       if (titleWord) titleWord.addEventListener('input', () => {
@@ -14170,8 +14692,7 @@ const WRITESPACE = {
   },
 
   pageMode() {
-    const mode = this.state().themeMode;
-    return mode === 'day' || mode === 'light' ? 'day' : 'night';
+    return 'day';
   },
 
   syncModeButton() {
@@ -14194,10 +14715,9 @@ const WRITESPACE = {
     btn.innerHTML = `<i class="fa-${on ? 'solid' : 'regular'} fa-star"></i>`;
   },
 
-  setThemeMode(mode) {
-    this.closeAllMenus();
+  setThemeMode() {
     const s = this.state();
-    s.themeMode = mode === 'day' || mode === 'light' ? 'day' : 'night';
+    s.themeMode = 'day';
     this.persist(s);
     this.syncLayout();
     this.syncTheme();
@@ -14287,8 +14807,6 @@ const WRITESPACE = {
     const btn = document.getElementById('ws-journal-btn');
     const brand = document.getElementById('ws-brand-title');
     const brandJournal = document.getElementById('ws-brand-journal');
-    const layoutWrap = document.getElementById('ws-layout-wrap');
-    const layoutRule = document.getElementById('ws-layout-rule');
     const on = this.state().layoutStyle === 'journal';
     if (btn) {
       btn.className = on
@@ -14301,26 +14819,16 @@ const WRITESPACE = {
     }
     if (brand) brand.textContent = 'WriteSpace';
     if (brandJournal) brandJournal.classList.toggle('hidden', !on);
-    if (layoutWrap) {
-      layoutWrap.classList.toggle('hidden', on);
-      layoutWrap.classList.toggle('sm:flex', !on);
-    }
-    if (layoutRule) {
-      layoutRule.classList.add('hidden');
-      layoutRule.classList.toggle('sm:block', !on);
-    }
     this.syncDocTitleDisplay();
   },
 
   toggleJournalMode() {
     const s = this.state();
-    const layoutEl = document.getElementById('ws-layout');
     if (s.layoutStyle === 'journal') {
       this.saveCurrentJournalEntry();
       this.flushJournalBackup();
       this._inJournal = false;
-      s.layoutStyle = s.prevLayout && s.prevLayout !== 'journal' ? s.prevLayout : 'substack';
-      if (layoutEl) layoutEl.value = s.layoutStyle;
+      s.layoutStyle = 'word';
       this.persist(s);
       const titleEl = document.getElementById('ws-title');
       const titleWord = document.getElementById('ws-title-word');
@@ -14337,8 +14845,7 @@ const WRITESPACE = {
     this.flushDriveBackup();
     this._inJournal = false;
     this.saveFromDom();
-    s.prevLayout = layoutEl ? layoutEl.value : (s.layoutStyle || 'substack');
-    if (s.prevLayout === 'journal') s.prevLayout = 'substack';
+    s.prevLayout = 'word';
     s.layoutStyle = 'journal';
     this.persist(s);
     this.enterJournal();
@@ -14423,10 +14930,137 @@ const WRITESPACE = {
     }
   },
 
+  fontSizePresets() {
+    return [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 36, 48, 72];
+  },
+
+  parseFontSize(value) {
+    const raw = String(value || '').replace(/pt/ig, '').trim();
+    if (!raw) return null;
+    const size = Number(raw);
+    if (!Number.isFinite(size) || size < 1 || size > 150) return null;
+    return String(Math.round(size * 2) / 2);
+  },
+
+  normalizeFontSize(value) {
+    return this.parseFontSize(value) || '11';
+  },
+
+  fillSizeMenu(selected) {
+    const size = document.getElementById('ws-size');
+    const menu = document.getElementById('ws-size-menu');
+    if (!size) return;
+    const current = this.normalizeFontSize(selected || this.state().fontSize || '11');
+    if (menu && menu.dataset.ready !== '1') {
+      menu.innerHTML = this.fontSizePresets().map((pt) => (
+        `<button type="button" data-size="${pt}">${pt}pt</button>`
+      )).join('');
+      menu.dataset.ready = '1';
+    }
+    if (document.activeElement !== size) size.value = `${current}pt`;
+    menu?.querySelectorAll('button').forEach((button) => {
+      button.classList.toggle('is-active', button.dataset.size === current);
+    });
+  },
+
+  closeSizeMenu() {
+    document.getElementById('ws-size-menu')?.classList.add('hidden');
+  },
+
+  openSizeMenu() {
+    const input = document.getElementById('ws-size');
+    const menu = document.getElementById('ws-size-menu');
+    if (!input || !menu) return;
+    this.fillSizeMenu(this.state().fontSize);
+    if (menu.parentElement !== document.body) document.body.appendChild(menu);
+    const rect = input.getBoundingClientRect();
+    menu.classList.remove('hidden');
+    menu.style.left = `${Math.max(8, rect.left)}px`;
+    menu.style.top = `${rect.bottom + 4}px`;
+  },
+
+  applyTypedFontSize() {
+    const input = document.getElementById('ws-size');
+    const current = this.normalizeFontSize(this.state().fontSize || '11');
+    const next = this.parseFontSize(input?.value);
+    if (!next) {
+      this.fillSizeMenu(current);
+      this.flashBanner('Enter a font size from 1 to 150 pt.');
+      return;
+    }
+    const handle = this.tiptap();
+    if (handle?.setFontSize) {
+      handle.setFontSize(`${next}pt`, this._sizeSelection || handle.getSelectionRange());
+    }
+    this.fillSizeMenu(next);
+    this.saveFromDom();
+  },
+
+  rememberEditorSelection() {
+    const handle = this.tiptap();
+    if (!handle?.getSelectionRange) return;
+    this._sizeSelection = handle.getSelectionRange();
+  },
+
+  bindSizeCombo() {
+    if (this._sizeComboBound) return;
+    const input = document.getElementById('ws-size');
+    const toggle = document.getElementById('ws-size-toggle');
+    const menu = document.getElementById('ws-size-menu');
+    if (!input || !toggle || !menu) return;
+    this._sizeComboBound = true;
+    this.fillSizeMenu(this.state().fontSize);
+    input.addEventListener('mousedown', () => this.rememberEditorSelection());
+    toggle.addEventListener('mousedown', () => this.rememberEditorSelection());
+    toggle.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (menu.classList.contains('hidden')) this.openSizeMenu();
+      else this.closeSizeMenu();
+    });
+    menu.addEventListener('mousedown', (event) => event.preventDefault());
+    menu.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-size]');
+      if (!button) return;
+      input.value = `${button.dataset.size}pt`;
+      this.applyTypedFontSize();
+      this.closeSizeMenu();
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        this.applyTypedFontSize();
+        this.closeSizeMenu();
+        input.blur();
+      } else if (event.key === 'Escape') {
+        this.fillSizeMenu(this.state().fontSize);
+        this.closeSizeMenu();
+        input.blur();
+      }
+    });
+    input.addEventListener('blur', () => {
+      window.setTimeout(() => {
+        if (document.activeElement === input) return;
+        this.applyTypedFontSize();
+      }, 0);
+    });
+    document.addEventListener('mousedown', (event) => {
+      if (event.target.closest?.('#ws-size-combo, #ws-size-menu')) return;
+      this.closeSizeMenu();
+    });
+  },
+
+  selectionFontSizePt() {
+    const handle = this.tiptap();
+    const raw = handle?.getFontSize ? handle.getFontSize() : '';
+    if (!raw) return this.normalizeFontSize(this.state().fontSize || '11');
+    if (/px$/i.test(raw)) return this.normalizeFontSize((parseFloat(raw) * 72) / 96);
+    return this.normalizeFontSize(raw);
+  },
+
   sizePx(size) {
-    if (size === '11') return '14.67px';
-    if (size === '12') return '16px';
-    return `${size || 18}px`;
+    const pt = Number(this.normalizeFontSize(size));
+    return `${(pt * 96 / 72).toFixed(2)}px`;
   },
 
   syncLayout() {
@@ -14504,18 +15138,26 @@ const WRITESPACE = {
           const font = document.getElementById('ws-font');
           if (font) font.value = 'Calibri';
         }
-        if (s.fontSize === '18') {
-          s.fontSize = '11';
-          const sizeEl = document.getElementById('ws-size');
-          if (sizeEl) sizeEl.value = '11';
-        }
         this.persist(s);
       }
       if (stage) stage.style.backgroundColor = '';
       const landscape = s.pageOrientation === 'landscape';
       const pageW = landscape ? 1056 : 816;
       const pageH = landscape ? 816 : 1056;
-      const pad = s.margins === 'narrow' ? '36px 48px' : s.margins === 'wide' ? '96px 144px' : '64px 96px';
+      const { marginX, marginY } = this.docMetrics();
+      const pad = `${marginY}px ${marginX}px`;
+      if (ruler) {
+        ruler.style.width = `${pageW}px`;
+        ruler.style.maxWidth = `${pageW}px`;
+        const marks = ruler.querySelectorAll('span');
+        if (marks[0]) marks[0].style.width = `${marginX}px`;
+        if (marks[2]) marks[2].style.width = `${marginX}px`;
+        const inset = ruler.children[1];
+        if (inset) {
+          inset.style.left = `${marginX}px`;
+          inset.style.right = `${marginX}px`;
+        }
+      }
       if (canvas) {
         canvas.style.width = `${pageW}px`;
         canvas.style.maxWidth = `${pageW}px`;
@@ -14574,7 +15216,7 @@ const WRITESPACE = {
       if (grammar) grammar.classList.remove('hidden');
       if (grammarBtn) grammarBtn.classList.remove('hidden');
     }
-    if (body) {
+    if (body && !this.tiptap()) {
       body.classList.toggle('font-bold', !!s.bold);
       body.classList.toggle('italic', !!s.italic);
       body.classList.toggle('underline', !!s.underline);
@@ -14585,6 +15227,10 @@ const WRITESPACE = {
   },
 
   toggleFormat(key) {
+    if (this.editor()) {
+      this.applyRich(key);
+      return;
+    }
     if (this.isRichBody()) {
       const map = { bold: 'bold', italic: 'italic', underline: 'underline' };
       this.applyRich(map[key] || key);
@@ -14601,14 +15247,36 @@ const WRITESPACE = {
     this.syncLayout();
   },
 
+  markFormatButton(id, on, extra) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.className = on
+      ? `p-1.5 rounded border bg-amber-500/20 border-brand-gold text-brand-gold${extra || ''}`
+      : `p-1.5 rounded border border-transparent text-amber-200${extra || ''}`;
+  },
+
   syncFormats() {
+    const editor = this.editor();
+    if (editor) {
+      this.markFormatButton('ws-bold', editor.isActive('bold'));
+      this.markFormatButton('ws-italic', editor.isActive('italic'));
+      this.markFormatButton('ws-underline', editor.isActive('underline'));
+      this.markFormatButton('ws-strike', editor.isActive('strike'));
+      this.markFormatButton('ws-code', editor.isActive('code'));
+      this.markFormatButton('ws-h2', editor.isActive('heading', { level: 2 }), ' font-bold');
+      this.markFormatButton('ws-ul', editor.isActive('bulletList'));
+      this.markFormatButton('ws-ol', editor.isActive('orderedList'));
+      this.markFormatButton('ws-quote', editor.isActive('blockquote'));
+      this.markFormatButton('ws-link', editor.isActive('link'));
+      const sizeInput = document.getElementById('ws-size');
+      if (sizeInput && document.activeElement !== sizeInput) {
+        this.fillSizeMenu(this.selectionFontSizePt());
+      }
+      return;
+    }
     const s = this.state();
     ['bold', 'italic', 'underline'].forEach((key) => {
-      const btn = document.getElementById(`ws-${key}`);
-      if (!btn) return;
-      btn.className = s[key]
-        ? 'p-1.5 rounded border bg-amber-500/20 border-brand-gold text-brand-gold'
-        : 'p-1.5 rounded border border-transparent text-amber-200';
+      this.markFormatButton(`ws-${key}`, !!s[key]);
     });
   },
 
@@ -14735,6 +15403,7 @@ const WRITESPACE = {
     s.bodyText = s.lastAi;
     this.persist(s);
     this.setBodyText(s.bodyText);
+    this.saveFromDom();
     this.syncMetrics();
   },
 
@@ -14879,7 +15548,7 @@ const WRITESPACE = {
     if (dirty && !window.confirm('Start a new document? Unsaved changes stay only if you Save first.')) return;
     const keep = {
       themeMode: s.themeMode,
-      layoutStyle: s.layoutStyle === 'journal' ? 'substack' : s.layoutStyle,
+      layoutStyle: 'word',
       fontFamily: s.fontFamily,
       fontSize: s.fontSize,
       sidebarCollapsed: s.sidebarCollapsed,
@@ -15115,7 +15784,7 @@ const WRITESPACE = {
       currentFileId: file.id,
       fileName: file.name || '',
       currentFolderId: file.folder || s.currentFolderId || DIMDRIVE.ensureDocumentsFolder(),
-      layoutStyle: file.payload.layoutStyle === 'journal' ? 'substack' : (file.payload.layoutStyle || s.layoutStyle || 'substack')
+      layoutStyle: 'word'
     });
     this._inJournal = false;
     this.persist(s);
@@ -15218,11 +15887,24 @@ const WRITESPACE = {
   },
 
   focusBody() {
+    const handle = this.tiptap();
+    if (handle) {
+      handle.focus();
+      return;
+    }
     const body = this.bodyEl();
     if (body) body.focus();
   },
 
   insertHtml(html) {
+    const handle = this.tiptap();
+    if (handle) {
+      handle.insertHtml(html);
+      this.saveFromDom();
+      this.syncRichEmpty();
+      this.paginateWord();
+      return;
+    }
     this.focusBody();
     try {
       document.execCommand('insertHTML', false, html);
@@ -15321,13 +16003,13 @@ const WRITESPACE = {
       'dl-pdf': () => this.downloadAs('pdf'),
       'dl-txt': () => this.downloadAs('txt'),
       'dl-htmlzip': () => this.downloadAs('htmlzip'),
-      undo: () => { this.focusBody(); document.execCommand('undo'); },
-      redo: () => { this.focusBody(); document.execCommand('redo'); },
-      cut: () => { this.focusBody(); document.execCommand('cut'); },
+      undo: () => { const handle = this.tiptap(); if (handle) handle.undo(); else { this.focusBody(); document.execCommand('undo'); } this.saveFromDom(); },
+      redo: () => { const handle = this.tiptap(); if (handle) handle.redo(); else { this.focusBody(); document.execCommand('redo'); } this.saveFromDom(); },
+      cut: () => { this.focusBody(); document.execCommand('cut'); this.saveFromDom(); },
       copy: () => { this.focusBody(); document.execCommand('copy'); },
       paste: () => this.pasteRich(),
       'paste-plain': () => this.pastePlain(),
-      'select-all': () => { this.focusBody(); document.execCommand('selectAll'); },
+      'select-all': () => { const handle = this.tiptap(); if (handle) handle.selectAll(); else { this.focusBody(); document.execCommand('selectAll'); } },
       find: () => this.openFindModal(),
       'img-computer': () => document.getElementById('ws-image-file')?.click(),
       'img-dimdrive': () => this.openDimDriveImages(),
@@ -15380,11 +16062,11 @@ const WRITESPACE = {
         icon: 'fa-circle-question',
         heading: 'Help',
         html: `
-          <p>WriteSpace is your drafting studio for Substack posts, Word-style documents, and private journal entries.</p>
+          <p>WriteSpace is your drafting studio for Word-style documents and private journal entries.</p>
           <ul class="list-disc pl-4 space-y-1.5 text-amber-200/85">
             <li><span class="text-brand-gold font-semibold">Save</span> stores the file name in dimDrive without changing the title inside your document.</li>
             <li><span class="text-brand-gold font-semibold">Star</span> saves the current draft into Starred in dimDrive.</li>
-            <li>Use <span class="text-brand-gold font-semibold">File / Edit / Insert / Format</span> for document commands, and the layout control for Word vs Substack.</li>
+            <li>Use <span class="text-brand-gold font-semibold">File / Edit / Insert / Format</span> for document commands.</li>
             <li><span class="text-brand-gold font-semibold">WriteSpace Journal</span> opens a separate writing window with its own entry titles.</li>
           </ul>`
       },
@@ -15394,10 +16076,9 @@ const WRITESPACE = {
         html: `
           <p class="font-semibold text-brand-gold">Quick start</p>
           <ol class="list-decimal pl-4 space-y-1.5 text-amber-200/85">
-            <li>Pick Substack or Microsoft Word layout from the top bar.</li>
-            <li>Write in the canvas, then use the AI sidebar to revise tone, flow, or SEO.</li>
+            <li>Write in the Word-style document canvas, then use the AI sidebar to revise tone, flow, or SEO.</li>
             <li>Double-click the header file name to rename the dimDrive file.</li>
-            <li>Save to dimDrive, Preview your post, then publish when ready.</li>
+            <li>Save to dimDrive, Preview your document, then send it onward when ready.</li>
           </ol>
           <p class="pt-1">Tip: Journal mode is for private daily writing — use Back to return to your document without carrying the journal title over.</p>`
       },
@@ -15499,7 +16180,9 @@ const WRITESPACE = {
         this.flashBanner('Allow popups to export PDF.');
         return;
       }
-      win.document.write(`<!doctype html><html><head><title>${this.escape(s.title || 'Document')}</title><style>body{font-family:Georgia,serif;padding:24px;line-height:1.5} @media print{body{padding:0}}</style></head><body><h1>${this.escape(s.title || '')}</h1><p><em>${this.escape(s.subtitle || '')}</em></p>${s.bodyHtml || this.previewBodyHtml(s.bodyText || '')}<script>window.onload=()=>window.print()<\/script></body></html>`);
+      const face = `${s.fontFamily || 'Calibri'}, Calibri, 'Segoe UI', sans-serif`;
+      const size = this.sizePx(s.fontSize || '11');
+      win.document.write(`<!doctype html><html><head><title>${this.escape(s.title || 'Document')}</title><style>${this.pageMarginCss()}html,body{margin:0;padding:0}body{font-family:${face};font-size:${size};line-height:${s.lineSpacing || 1.15};color:#111}h1{font-size:16pt;margin:0 0 12pt}p{margin:0 0 8pt}@media screen{body{padding:${this.docMetrics().marginY}px ${this.docMetrics().marginX}px}}</style></head><body><h1>${this.escape(s.title || '')}</h1>${s.subtitle ? `<p><em>${this.escape(s.subtitle)}</em></p>` : ''}${s.bodyHtml || this.previewBodyHtml(s.bodyText || '')}<script>window.onload=()=>window.print()<\/script></body></html>`);
       win.document.close();
       return;
     }
@@ -15564,10 +16247,27 @@ const WRITESPACE = {
 
   async pasteRich() {
     this.focusBody();
+    const handle = this.tiptap();
     try {
+      if (navigator.clipboard && navigator.clipboard.read) {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          if (item.types.includes('text/html')) {
+            const html = await (await item.getType('text/html')).text();
+            if (html) {
+              if (handle) handle.insertHtml(html);
+              else document.execCommand('insertHTML', false, html);
+              this.saveFromDom();
+              return;
+            }
+          }
+        }
+      }
       const text = await navigator.clipboard.readText();
-      if (text) document.execCommand('insertHTML', false, text.replace(/\n/g, '<br>'));
-      else document.execCommand('paste');
+      if (text) {
+        if (handle) handle.insertHtml(this.escape(text).replace(/\n/g, '<br>'));
+        else document.execCommand('insertHTML', false, text.replace(/\n/g, '<br>'));
+      } else document.execCommand('paste');
     } catch (err) {
       document.execCommand('paste');
     }
@@ -15576,9 +16276,11 @@ const WRITESPACE = {
 
   async pastePlain() {
     this.focusBody();
+    const handle = this.tiptap();
     try {
       const text = await navigator.clipboard.readText();
-      document.execCommand('insertText', false, text || '');
+      if (handle) handle.insertText(text || '');
+      else document.execCommand('insertText', false, text || '');
     } catch (err) {
       document.execCommand('paste');
     }
@@ -15610,12 +16312,10 @@ const WRITESPACE = {
     const q = document.getElementById('ws-find-input')?.value || '';
     const r = document.getElementById('ws-replace-input')?.value || '';
     if (!q) return;
-    const body = this.bodyEl();
-    if (!body) return;
-    const html = body.innerHTML;
+    const html = this.getBodyHtml();
     const idx = html.indexOf(q);
     if (idx < 0) return this.flashBanner('No match found.');
-    body.innerHTML = html.slice(0, idx) + r + html.slice(idx + q.length);
+    this.setBodyText(html.slice(0, idx) + r + html.slice(idx + q.length));
     this.saveFromDom();
   },
 
@@ -15623,9 +16323,7 @@ const WRITESPACE = {
     const q = document.getElementById('ws-find-input')?.value || '';
     const r = document.getElementById('ws-replace-input')?.value || '';
     if (!q) return;
-    const body = this.bodyEl();
-    if (!body) return;
-    body.innerHTML = body.innerHTML.split(q).join(r);
+    this.setBodyText(this.getBodyHtml().split(q).join(r));
     this.saveFromDom();
     this.flashBanner('Replaced all matches.');
   },
@@ -15726,7 +16424,28 @@ const WRITESPACE = {
     this.insertHtml(`<table class="ws-table"><thead><tr><th>Column 1</th><th>Column 2</th><th>Column 3</th></tr></thead><tbody><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table><p></p>`);
   },
 
+  runTableCommand(command, missingMessage) {
+    const editor = this.editor();
+    if (!editor) return false;
+    if (!editor.isActive('table')) {
+      this.flashBanner(missingMessage || 'Click inside a table first.');
+      return true;
+    }
+    command(editor.chain().focus());
+    this.saveFromDom();
+    this.paginateWord();
+    return true;
+  },
+
   tableTitleRow() {
+    const editor = this.editor();
+    if (editor) {
+      if (!editor.isActive('table')) return this.insertTable();
+      editor.chain().focus().toggleHeaderRow().run();
+      this.saveFromDom();
+      this.paginateWord();
+      return;
+    }
     const table = this.activeTable();
     if (!table) return this.insertTable();
     if (table.tHead) return;
@@ -15742,6 +16461,7 @@ const WRITESPACE = {
   },
 
   tableInsertRow(where) {
+    if (this.runTableCommand((chain) => (where === 'below' ? chain.addRowAfter() : chain.addRowBefore()).run())) return;
     const cell = this.activeCell();
     const table = this.activeTable();
     if (!cell || !table) return this.flashBanner('Click inside a table first.');
@@ -15756,6 +16476,7 @@ const WRITESPACE = {
   },
 
   tableInsertCol(where) {
+    if (this.runTableCommand((chain) => (where === 'right' ? chain.addColumnAfter() : chain.addColumnBefore()).run())) return;
     const cell = this.activeCell();
     const table = this.activeTable();
     if (!cell || !table) return this.flashBanner('Click inside a table first.');
@@ -15771,6 +16492,7 @@ const WRITESPACE = {
   },
 
   tableDeleteRow() {
+    if (this.runTableCommand((chain) => chain.deleteRow().run())) return;
     const cell = this.activeCell();
     const table = this.activeTable();
     if (!cell || !table) return;
@@ -15779,6 +16501,7 @@ const WRITESPACE = {
   },
 
   tableDeleteCol() {
+    if (this.runTableCommand((chain) => chain.deleteColumn().run())) return;
     const cell = this.activeCell();
     const table = this.activeTable();
     if (!cell || !table) return;
@@ -15790,6 +16513,7 @@ const WRITESPACE = {
   },
 
   tableDelete() {
+    if (this.runTableCommand((chain) => chain.deleteTable().run())) return;
     const table = this.activeTable();
     if (!table) return;
     table.remove();
@@ -15797,6 +16521,22 @@ const WRITESPACE = {
   },
 
   insertChecklist() {
+    const editor = this.editor();
+    if (editor) {
+      editor.chain().focus().insertContent([
+        {
+          type: 'checklist',
+          content: [
+            { type: 'checklistItem', content: [{ type: 'text', text: 'Checklist item' }] },
+            { type: 'checklistItem', content: [{ type: 'text', text: 'Checklist item' }] }
+          ]
+        },
+        { type: 'paragraph' }
+      ]).run();
+      this.saveFromDom();
+      this.paginateWord();
+      return;
+    }
     this.insertHtml('<ul class="ws-checklist"><li><input type="checkbox"> Checklist item</li><li><input type="checkbox"> Checklist item</li></ul><p></p>');
   },
 
@@ -15908,10 +16648,11 @@ const WRITESPACE = {
 
   setMargins(kind) {
     const s = this.state();
-    s.margins = kind;
+    s.margins = ['narrow', 'wide'].includes(kind) ? kind : 'normal';
     this.persist(s);
     this.syncLayout();
-    this.flashBanner(`Margins: ${kind}.`);
+    this.paginateWord();
+    this.flashBanner(`Margins: ${s.margins}.`);
   },
 
   setOrientation(kind) {
@@ -15926,13 +16667,45 @@ const WRITESPACE = {
   handleBodyKeydown(event) {
     if (event.key === 'Tab') {
       event.preventDefault();
-      document.execCommand('insertHTML', false, '&emsp;&emsp;');
+      const handle = this.tiptap();
+      if (handle) handle.insertText('\u2003\u2003');
+      else document.execCommand('insertHTML', false, '&emsp;&emsp;');
       this.saveFromDom();
       return;
     }
   },
 
   paginateWord() {
+    if (this._paginatingWord) return;
+    this._paginatingWord = true;
+    try {
+      this.paginateWordNow();
+    } finally {
+      this._paginatingWord = false;
+    }
+  },
+
+  wordScrollParent() {
+    const stage = document.getElementById('ws-stage');
+    let el = stage;
+    while (el) {
+      const overflow = getComputedStyle(el).overflowY;
+      if ((overflow === 'auto' || overflow === 'scroll') && el.scrollHeight > el.clientHeight + 2) return el;
+      el = el.parentElement;
+    }
+    return stage;
+  },
+
+  keepWordCaretVisible(scroller) {
+    const view = this._tiptap && this._tiptap.editor && this._tiptap.editor.view;
+    if (!view || !scroller || !view.hasFocus()) return;
+    const caret = view.coordsAtPos(view.state.selection.from);
+    const box = scroller.getBoundingClientRect();
+    if (caret.bottom > box.bottom - 12) scroller.scrollTop += caret.bottom - box.bottom + 24;
+    else if (caret.top < box.top + 12) scroller.scrollTop -= box.top - caret.top + 24;
+  },
+
+  paginateWordNow() {
     const s = this.state();
     const canvas = document.getElementById('ws-canvas');
     const body = this.bodyEl();
@@ -15940,6 +16713,9 @@ const WRITESPACE = {
     const pageOf = document.getElementById('ws-page-of');
     const pageNum = document.getElementById('ws-word-page-num');
     if (!canvas || !body) return;
+    const scroller = this.wordScrollParent();
+    const keepScroll = scroller ? scroller.scrollTop : 0;
+    if (scroller) scroller.style.overflowAnchor = 'none';
     if (s.layoutStyle !== 'word') {
       if (guides) {
         guides.classList.add('hidden');
@@ -15958,11 +16734,18 @@ const WRITESPACE = {
     const pageW = landscape ? 1056 : 816;
     this._wordPageHeight = pageH;
     this._wordPageWidth = pageW;
-    this.PAGE_CONTENT_HEIGHT = Math.max(600, pageH - 156);
+    this.PAGE_CONTENT_HEIGHT = Math.max(600, pageH - this.docMetrics().marginY * 2);
     canvas.style.width = `${pageW}px`;
     canvas.style.maxWidth = `${pageW}px`;
+    const view = this._tiptap?.editor?.view;
+    this._ignoreSpellPaginate = true;
+    view?.domObserver?.stop();
+    this.clearWordPageInsets();
+    this.applyWordPageInsets(canvas, pageH);
+    view?.domObserver?.start();
+    window.setTimeout(() => { this._ignoreSpellPaginate = false; }, 80);
     const contentH = Math.max(body.scrollHeight, this.PAGE_CONTENT_HEIGHT);
-    const pages = Math.max(1, Math.ceil(contentH / this.PAGE_CONTENT_HEIGHT));
+    const pages = Math.max(1, Math.ceil((canvas.scrollHeight || contentH) / pageH));
     canvas.style.minHeight = `${pages * pageH}px`;
     if (guides) {
       guides.classList.remove('hidden');
@@ -15971,7 +16754,7 @@ const WRITESPACE = {
         const show = s.pageNumShowFirst !== false || i > 0;
         const align = s.pageNumAlign === 'left' ? 'flex-start' : s.pageNumAlign === 'right' ? 'flex-end' : 'center';
         const pos = s.pageNumPos === 'top' ? 'top:10px' : 'bottom:10px';
-        return `<div class="ws-word-page-guide" style="height:${pageH}px;position:relative;border-bottom:14px solid #d4d4d4">
+        return `<div class="ws-word-page-guide" style="height:${pageH}px;box-sizing:border-box;position:relative;border-bottom:14px solid #d4d4d4">
           ${show ? `<div style="position:absolute;left:24px;right:24px;${pos};display:flex;justify-content:${align};color:#666;font-size:11px;font-family:Calibri,sans-serif">${n}</div>` : ''}
         </div>`;
       }).join('');
@@ -15980,6 +16763,46 @@ const WRITESPACE = {
     if (pageNum) pageNum.textContent = String(pages);
     this.syncHeaderFooterChrome();
     this.syncMetrics();
+    if (scroller) {
+      scroller.scrollTop = keepScroll;
+      this.keepWordCaretVisible(scroller);
+    }
+  },
+
+  clearWordPageInsets() {
+    document.querySelectorAll('#ws-body .ProseMirror > [data-ws-page-inset]').forEach((block) => {
+      block.style.marginTop = block.dataset.wsPrevMargin || '';
+      delete block.dataset.wsPageInset;
+      delete block.dataset.wsPrevMargin;
+    });
+  },
+
+  applyWordPageInsets(canvas, pageH) {
+    const editor = document.querySelector('#ws-body .ProseMirror');
+    if (!canvas || !editor || !pageH) return;
+    this._applyingPageInsets = true;
+    const { marginY } = this.docMetrics();
+    const blocks = [...editor.children];
+    blocks.forEach((block) => {
+      const canvasTop = canvas.getBoundingClientRect().top;
+      const rect = block.getBoundingClientRect();
+      const top = rect.top - canvasTop;
+      const bottom = rect.bottom - canvasTop;
+      const pageIndex = Math.max(0, Math.floor((top + 1) / pageH));
+      const contentTop = pageIndex * pageH + marginY;
+      const contentBottom = (pageIndex + 1) * pageH - marginY;
+      let push = 0;
+      if (top < contentTop - 1) push = contentTop - top;
+      else if (bottom > contentBottom + 1 && rect.height < pageH - marginY * 2) {
+        push = (pageIndex + 1) * pageH + marginY - top;
+      }
+      if (push <= 1) return;
+      const current = parseFloat(getComputedStyle(block).marginTop) || 0;
+      block.dataset.wsPrevMargin = block.style.marginTop || '';
+      block.dataset.wsPageInset = '1';
+      block.style.marginTop = `${current + push}px`;
+    });
+    this._applyingPageInsets = false;
   }
 };
 
@@ -21190,7 +22013,7 @@ const TRAVEL_GUIDES = {
       await this.loadScript("/landing/blog/posts.js?v=blog-17");
       await this.loadScript("/landing/blog/citations.js?v=blog-17");
       await this.loadScript("/landing/blog/citation-drawer.js?v=blog-17");
-      await this.loadScript("/landing/blog/blog.js?v=blog-17");
+      await this.loadScript("/landing/blog/blog.js?v=blog-21");
     })();
     try {
       await this.loading;
