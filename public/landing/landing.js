@@ -112,17 +112,17 @@
     privacy: {
       file: "/landing/legal/privacy.html",
       title: "Privacy Policy",
-      meta: "Dimad Co, LLC · Effective November 30, 2026 · Last updated December 5, 2026"
+      meta: "Justin Jeziorski, d/b/a dimad · Effective November 30, 2026 · Last updated December 24, 2026"
     },
     security: {
       file: "/landing/legal/security.html",
       title: "Security and Compliance",
-      meta: "Dimad Co, LLC · Effective November 30, 2026 · Last updated December 5, 2026"
+      meta: "Justin Jeziorski, d/b/a dimad · Effective November 30, 2026 · Last updated December 24, 2026"
     },
     cookies: {
       file: "/landing/legal/cookies.html",
       title: "Cookie Policy",
-      meta: "Dimad Co, LLC · Effective November 30, 2026 · Last updated December 5, 2026"
+      meta: "Justin Jeziorski, d/b/a dimad · Effective November 30, 2026 · Last updated December 24, 2026"
     }
   };
 

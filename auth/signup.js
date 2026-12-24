@@ -632,12 +632,12 @@ export function initAuthPage() {
     terms: {
       file: "/landing/legal/terms.html",
       title: "Terms of Service",
-      meta: "Dimad Co, LLC · Effective November 30, 2026 · Last updated December 5, 2026"
+      meta: "Justin Jeziorski, d/b/a dimad · Effective November 30, 2026 · Last updated December 24, 2026"
     },
     privacy: {
       file: "/landing/legal/privacy.html",
       title: "Privacy Policy",
-      meta: "Dimad Co, LLC · Effective November 30, 2026 · Last updated December 5, 2026"
+      meta: "Justin Jeziorski, d/b/a dimad · Effective November 30, 2026 · Last updated December 24, 2026"
     }
   };
 
