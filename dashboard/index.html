@@ -25,14 +25,14 @@
   </script>
 
   <!-- Native React islands: preload before views so mount is not blocked -->
-  <link rel="preload" href="/embeds/yerevan-header.js?v=60" as="script" />
+  <link rel="preload" href="/embeds/yerevan-header.js?v=61" as="script" />
   <link rel="preload" href="/embeds/dashboard-snapshots.js?v=1" as="script" />
 
   <!-- TAILWIND & FONTS DEPENDENCIES -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Lora:ital,wght@0;400;0;600;0;700;1;400&family=JetBrains+Mono:wght@300;400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/theme.css?v=theme-cream-3">
+  <link rel="stylesheet" href="../assets/theme.css?v=theme-cream-4">
   <link rel="stylesheet" href="/landing/blog/blog.css?v=blog-17">
 
   <script>
@@ -1010,9 +1010,9 @@
             <span class="nav-text-label">Inbox</span>
           </button>
 
-          <button onclick="switchTab('dimad-calendar')" title="DIMAD Calendar" class="nav-item-btn w-full bg-transparent hover:bg-white/5 border border-hairline text-slate-200 py-2 px-2.5 rounded-lg font-medium flex items-center gap-2 transition-all">
+          <button onclick="switchTab('dimad-calendar')" title="dimad Calendar" class="nav-item-btn w-full bg-transparent hover:bg-white/5 border border-hairline text-slate-200 py-2 px-2.5 rounded-lg font-medium flex items-center gap-2 transition-all">
             <i class="fa-solid fa-calendar-days text-brand-accent text-xs"></i>
-            <span class="nav-text-label">Dimad Calendar</span>
+            <span class="nav-text-label"><span class="dimad-brand">dimad</span> Calendar</span>
           </button>
 
           <button onclick="switchTab('dimad-dimdrive')" title="dimDrive" class="nav-item-btn w-full bg-transparent hover:bg-white/5 border border-hairline text-slate-200 py-2 px-2.5 rounded-lg font-medium flex items-center gap-2 transition-all">
@@ -1025,9 +1025,9 @@
             <span class="nav-text-label">dimPad</span>
           </button>
 
-          <button onclick="openDimadAiNav()" title="DIMAD AI" class="nav-item-btn nav-quick-ai w-full bg-gradient-to-r from-brand-gold/15 to-brand-accent/15 hover:from-brand-gold/25 hover:to-brand-accent/25 border border-gold-soft text-slate-100 py-2 px-2.5 rounded-lg font-semibold flex items-center gap-2 transition-all group">
+          <button onclick="openDimadAiNav()" title="dimad AI" class="nav-item-btn nav-quick-ai w-full bg-gradient-to-r from-brand-gold/15 to-brand-accent/15 hover:from-brand-gold/25 hover:to-brand-accent/25 border border-gold-soft text-slate-100 py-2 px-2.5 rounded-lg font-semibold flex items-center gap-2 transition-all group">
             <i class="fa-solid fa-bolt text-brand-gold text-xs"></i>
-            <span class="nav-text-label">Dimad AI</span>
+            <span class="nav-text-label"><span class="dimad-brand">dimad</span> AI</span>
           </button>
 
         </div>
@@ -1092,11 +1092,11 @@
 <!-- DIMAD AI COMMAND CENTER PANEL -->
 <!-- Dimad AI footer dock + logo launcher + expandable floating chat -->
 <form id="cc-dimad-ai-form" data-cc-module="dimad-ai" onsubmit="event.preventDefault(); ccDimadAiSend();" class="cc-dimad-ai-dock rounded-xl px-2.5 py-2 flex items-center gap-2">
-  <button type="button" onclick="switchTab('dimad-ai-hub')" title="Open Dimad AI" class="inline-flex items-center gap-1.5 shrink-0 text-[10px] font-semibold text-sky-50 tracking-wide hover:text-sky-200 transition">
+  <button type="button" onclick="switchTab('dimad-ai-hub')" title="Open dimad AI" class="inline-flex items-center gap-1.5 shrink-0 text-[10px] font-semibold text-sky-50 tracking-wide hover:text-sky-200 transition">
     <i class="fa-solid fa-bolt text-sky-200 text-[9px]"></i>
-    Dimad AI
+    <span class="dimad-brand">dimad</span> AI
   </button>
-  <input id="cc-dimad-ai-input" type="text" placeholder="Ask Dimad AI…" class="flex-1 min-w-0 bg-sky-950/20 border border-sky-200/25 rounded-lg px-2.5 py-1.5 text-[11px] text-sky-50 placeholder-sky-100/50 focus:outline-none focus:border-sky-200/55">
+  <input id="cc-dimad-ai-input" type="text" placeholder="Ask dimad AI…" class="flex-1 min-w-0 bg-sky-950/20 border border-sky-200/25 rounded-lg px-2.5 py-1.5 text-[11px] text-sky-50 placeholder-sky-100/50 focus:outline-none focus:border-sky-200/55">
   <button type="submit" class="shrink-0 bg-sky-300/90 hover:bg-sky-200 text-slate-950 font-bold text-[10px] px-3 py-1.5 rounded-lg transition">Send</button>
   <button type="button" onclick="ccDimPadOpen()" title="Open dimPad" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-400/45 bg-amber-500/20 text-amber-200 hover:bg-amber-400/30 hover:text-amber-50 transition" aria-label="Open dimPad">
     <i class="fa-solid fa-note-sticky text-[12px]"></i>
@@ -1104,23 +1104,23 @@
   <button type="button" onclick="ccSopQuickOpen()" title="Open Checklists & SOPs" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-400/45 bg-amber-500/20 text-amber-200 hover:bg-amber-400/30 hover:text-amber-50 transition" aria-label="Open Checklists and SOPs">
     <i class="fa-solid fa-list-check text-[12px]"></i>
   </button>
-  <button type="button" onclick="ccDimadAiCollapseDock()" title="Minimize to logo" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-200/30 bg-sky-950/25 text-sky-100 hover:bg-sky-300/20 transition" aria-label="Minimize Dimad AI">
+  <button type="button" onclick="ccDimadAiCollapseDock()" title="Minimize to logo" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-200/30 bg-sky-950/25 text-sky-100 hover:bg-sky-300/20 transition" aria-label="Minimize dimad AI">
     <i class="fa-solid fa-minus text-[10px]"></i>
   </button>
-  <button type="button" onclick="ccDimadAiExpand()" title="Expand Dimad AI" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-200/30 bg-sky-950/25 hover:bg-sky-300/20 transition" aria-label="Expand Dimad AI">
+  <button type="button" onclick="ccDimadAiExpand()" title="Expand dimad AI" class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-200/30 bg-sky-950/25 hover:bg-sky-300/20 transition" aria-label="Expand dimad AI">
     <i class="fa-solid fa-up-right-and-down-left-from-center text-sky-100 text-[11px]"></i>
   </button>
 </form>
 
-<button type="button" id="cc-dimad-ai-logo" data-cc-module="dimad-ai" onclick="ccDimadAiRestoreDock()" title="Open Dimad AI" class="cc-dimad-ai-logo hidden" aria-label="Open Dimad AI">
-  <img src="/assets/dimad-logo.jpg" alt="Dimad">
+<button type="button" id="cc-dimad-ai-logo" data-cc-module="dimad-ai" onclick="ccDimadAiRestoreDock()" title="Open dimad AI" class="cc-dimad-ai-logo hidden" aria-label="Open dimad AI">
+  <img src="/assets/dimad-logo.jpg" alt="dimad">
 </button>
 
 <div id="cc-dimad-ai-float" class="cc-dimad-ai-float hidden fixed z-[250] rounded-2xl overflow-hidden flex flex-col" aria-hidden="true">
   <div id="cc-dimad-ai-float-drag" class="cc-dimad-ai-float-drag flex items-center justify-between gap-2 px-3 py-2 border-b border-sky-100/20 bg-sky-950/25">
     <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-50">
       <i class="fa-solid fa-bolt text-sky-200 text-[10px]"></i>
-      Dimad AI
+      <span class="dimad-brand">dimad</span> AI
     </span>
     <button type="button" onclick="ccDimadAiMinimize()" title="Minimize" class="w-7 h-7 rounded-lg border border-sky-100/25 bg-sky-950/30 text-sky-100 hover:bg-sky-300/20 flex items-center justify-center transition" aria-label="Minimize">
       <i class="fa-solid fa-minus text-[10px]"></i>
@@ -1128,7 +1128,7 @@
   </div>
   <div id="cc-dimad-ai-float-msgs" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 text-[11px] leading-relaxed"></div>
   <form id="cc-dimad-ai-float-form" onsubmit="event.preventDefault(); ccDimadAiFloatSend();" class="shrink-0 border-t border-sky-100/20 p-2.5 flex items-center gap-2 bg-sky-950/20">
-    <input id="cc-dimad-ai-float-input" type="text" placeholder="Ask Dimad AI…" class="flex-1 min-w-0 bg-sky-950/25 border border-sky-200/25 rounded-lg px-2.5 py-1.5 text-[11px] text-sky-50 placeholder-sky-100/50 focus:outline-none focus:border-sky-200/55">
+    <input id="cc-dimad-ai-float-input" type="text" placeholder="Ask dimad AI…" class="flex-1 min-w-0 bg-sky-950/25 border border-sky-200/25 rounded-lg px-2.5 py-1.5 text-[11px] text-sky-50 placeholder-sky-100/50 focus:outline-none focus:border-sky-200/55">
     <button type="submit" class="shrink-0 bg-sky-300/90 hover:bg-sky-200 text-slate-950 font-bold text-[10px] px-3 py-1.5 rounded-lg transition">Send</button>
   </form>
 </div>
@@ -1223,7 +1223,7 @@
   <main class="flex-1 flex flex-col h-screen overflow-hidden min-h-0">
     <header class="border-b border-white/[0.06] p-4 px-6 flex items-center justify-between gap-4 shrink-0">
       <div class="min-w-0">
-        <h3 class="page-title">Dimad AI</h3>
+        <h3 class="page-title"><span class="dimad-brand">dimad</span> AI</h3>
         <p class="page-subtitle">Business, Creator, and Nomad in one workspace.</p>
       </div>
       <div class="flex flex-col items-stretch gap-2 min-w-[240px] max-w-md w-full sm:w-auto">
@@ -1276,7 +1276,7 @@
 <div id="pinned-chats-panel" class="hidden fixed inset-0 z-[210] min-h-screen bg-slate-950 text-slate-100 flex-col">
   <div class="flex items-center justify-between border-b border-slate-800 px-6 py-4">
     <button type="button" onclick="closePinnedChatsPage()" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold px-4 py-2 rounded-xl transition">
-      ← Back to Dimad AI
+      ← Back to <span class="dimad-brand">dimad</span> AI
     </button>
     <span class="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Pinned Chats Explorer</span>
   </div>
@@ -1537,7 +1537,7 @@
           </div>
           <p id="sub-ai-usage-used" class="text-[11px] font-mono text-brand-mint">42% used this month</p>
         </div>
-        <p class="text-[11px] text-slate-400 leading-relaxed">One platform meter for Business AI, Creator AI, Nomad AI, and Dimad AI Hub. Usage resets on the first of each month.</p>
+        <p class="text-[11px] text-slate-400 leading-relaxed">One platform meter for Business AI, Creator AI, Nomad AI, and <span class="dimad-brand">dimad</span> AI Hub. Usage resets on the first of each month.</p>
         <div class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-3 py-2.5 flex items-center gap-3">
           <span class="text-[10px] text-slate-300 font-medium whitespace-nowrap">This cycle</span>
           <div class="flex-1 bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700">
@@ -1851,48 +1851,48 @@
 </div>
 
 <div id="dimad-cal-composer" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[320] items-center justify-center p-4">
-  <div class="bg-slate-900 border border-slate-700 max-w-md w-full rounded-2xl p-5 space-y-3 font-mono">
+  <div class="max-w-md w-full rounded-2xl p-5 space-y-3 bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08]">
     <div class="flex items-center justify-between">
-      <h3 id="cal-event-heading" class="text-sm font-bold text-brand-gold">Add meeting / event</h3>
+      <h3 id="cal-event-heading" class="text-sm font-semibold text-brand-gold">Add meeting / event</h3>
       <input type="hidden" id="cal-event-id" value="">
-      <button type="button" onclick="DIMAD_CAL.closeComposer()" class="text-slate-400 hover:text-white">✕</button>
+      <button type="button" onclick="DIMAD_CAL.closeComposer()" class="w-7 h-7 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.06]">✕</button>
     </div>
     <p id="cal-event-origin" class="hidden text-[10px] text-slate-400">
       Built in <button type="button" id="cal-event-source-link" onclick="DIMAD_CAL.openEventSource()" class="text-sky-300 hover:text-sky-200 underline underline-offset-2 font-semibold"></button>
     </p>
     <label class="block space-y-1">
-      <span class="text-[10px] text-slate-500">Title</span>
-      <input id="cal-event-title" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[12px] text-slate-100" placeholder="Strategy call">
+      <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Title</span>
+      <input id="cal-event-title" type="text" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-[12px] text-slate-100 outline-none focus:ring-amber-500/40" placeholder="Strategy call">
     </label>
     <label class="block space-y-1">
-      <span class="text-[10px] text-slate-500">Date</span>
-      <input id="cal-event-date" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[12px] text-slate-100">
+      <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Date</span>
+      <input id="cal-event-date" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-[12px] text-slate-100 outline-none focus:ring-amber-500/40">
     </label>
     <div class="grid grid-cols-2 gap-2">
       <label class="block space-y-1">
-        <span class="text-[10px] text-slate-500">Start time</span>
-        <input id="cal-event-start" type="time" step="60" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[12px] text-slate-100">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Start time</span>
+        <input id="cal-event-start" type="time" step="60" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-[12px] text-slate-100 outline-none focus:ring-amber-500/40">
       </label>
       <label class="block space-y-1">
-        <span class="text-[10px] text-slate-500">End time</span>
-        <input id="cal-event-end" type="time" step="60" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[12px] text-slate-100">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">End time</span>
+        <input id="cal-event-end" type="time" step="60" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-[12px] text-slate-100 outline-none focus:ring-amber-500/40">
       </label>
     </div>
-    <p class="text-[9px] text-slate-500 leading-tight">Set start and end to the minute (24-hour clock).</p>
+    <p class="text-[10px] text-slate-500 leading-tight">Set start and end to the minute (24-hour clock).</p>
     <label class="block space-y-1">
-      <span class="text-[10px] text-slate-500">Type</span>
-      <select id="cal-event-type" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[12px] text-slate-100">
+      <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Type</span>
+      <select id="cal-event-type" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-[12px] text-slate-100 outline-none">
         <option value="meeting">Meeting</option>
         <option value="task">Task</option>
       </select>
     </label>
     <label class="block space-y-1">
-      <span class="text-[10px] text-slate-500">Notes</span>
-      <textarea id="cal-event-notes" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[12px] text-slate-100" placeholder="Optional"></textarea>
+      <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Notes</span>
+      <textarea id="cal-event-notes" rows="2" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-[12px] text-slate-100 outline-none focus:ring-amber-500/40" placeholder="Optional"></textarea>
     </label>
     <label class="block space-y-1">
-      <span class="text-[10px] text-slate-500">Popup reminder</span>
-      <select id="cal-event-reminder" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[12px] text-slate-100">
+      <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Popup reminder</span>
+      <select id="cal-event-reminder" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-[12px] text-slate-100 outline-none">
         <option value="none">No reminder</option>
         <option value="0">At event time</option>
         <option value="5">5 minutes before</option>
@@ -1901,10 +1901,10 @@
       </select>
     </label>
     <div class="flex flex-wrap gap-2 pt-1">
-      <button type="button" onclick="DIMAD_CAL.saveComposer()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] py-2 rounded-xl">Save event</button>
-      <button type="button" id="cal-event-cancel" onclick="DIMAD_CAL.cancelFromComposer()" class="hidden px-3 text-[11px] text-slate-300 border border-slate-600 rounded-xl">Cancel event</button>
-      <button type="button" id="cal-event-delete" onclick="DIMAD_CAL.deleteFromComposer()" class="hidden px-3 text-[11px] text-rose-400 border border-rose-500/40 rounded-xl">Delete</button>
-      <button type="button" onclick="DIMAD_CAL.closeComposer()" class="px-3 text-[11px] text-slate-400 border border-slate-700 rounded-xl">Close</button>
+      <button type="button" onclick="DIMAD_CAL.saveComposer()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] py-2 rounded-full">Save event</button>
+      <button type="button" id="cal-event-cancel" onclick="DIMAD_CAL.cancelFromComposer()" class="hidden px-3 py-2 text-[11px] font-semibold text-slate-300 ring-1 ring-white/[0.08] rounded-full hover:bg-white/[0.04]">Cancel event</button>
+      <button type="button" id="cal-event-delete" onclick="DIMAD_CAL.deleteFromComposer()" class="hidden px-3 py-2 text-[11px] font-semibold text-rose-300 ring-1 ring-rose-500/30 rounded-full hover:bg-rose-500/10">Delete</button>
+      <button type="button" onclick="DIMAD_CAL.closeComposer()" class="px-3 py-2 text-[11px] font-semibold text-slate-400 ring-1 ring-white/[0.08] rounded-full hover:bg-white/[0.04] hover:text-slate-200">Close</button>
     </div>
   </div>
 </div>
@@ -1914,32 +1914,32 @@
   <button type="button" onclick="DIMAD_NOTEPAD.ctxAction('delete')" class="w-full text-left px-2.5 py-1.5 text-[11px] text-rose-400 hover:bg-slate-900">Delete</button>
 </div>
 
-<div id="dimad-cal-ctx" onclick="event.stopPropagation()" class="hidden fixed z-[340] min-w-[160px] bg-slate-950 border border-slate-700 rounded-xl overflow-hidden shadow-2xl font-mono text-[11px]">
-  <button type="button" onclick="DIMAD_CAL.ctxAction('edit')" class="w-full text-left px-3 py-2 text-slate-200 hover:bg-slate-900">Edit</button>
-  <button type="button" onclick="DIMAD_CAL.ctxAction('cancel')" class="w-full text-left px-3 py-2 text-slate-200 hover:bg-slate-900">Cancel</button>
-  <button type="button" onclick="DIMAD_CAL.ctxAction('delete')" class="w-full text-left px-3 py-2 text-rose-400 hover:bg-slate-900">Delete</button>
+<div id="dimad-cal-ctx" onclick="event.stopPropagation()" class="hidden fixed z-[340] min-w-[160px] bg-gradient-to-b from-white/[0.06] to-slate-950 ring-1 ring-white/[0.08] rounded-2xl overflow-hidden shadow-2xl text-[11px]">
+  <button type="button" onclick="DIMAD_CAL.ctxAction('edit')" class="w-full text-left px-3 py-2 text-slate-200 hover:bg-white/[0.04]">Edit</button>
+  <button type="button" onclick="DIMAD_CAL.ctxAction('cancel')" class="w-full text-left px-3 py-2 text-slate-200 hover:bg-white/[0.04]">Cancel</button>
+  <button type="button" onclick="DIMAD_CAL.ctxAction('delete')" class="w-full text-left px-3 py-2 text-rose-400 hover:bg-white/[0.04]">Delete</button>
 </div>
 
 <div id="dimad-cal-delete-confirm" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[350] items-center justify-center p-4">
-  <div class="bg-slate-900 border border-rose-500/40 max-w-sm w-full rounded-2xl p-5 space-y-4 font-mono">
-    <h3 class="text-sm font-bold text-rose-300">Delete event</h3>
+  <div class="max-w-sm w-full rounded-2xl p-5 space-y-4 bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-rose-500/30">
+    <h3 class="text-sm font-semibold text-rose-300">Delete event</h3>
     <p class="text-[12px] text-slate-200 leading-relaxed">Are you sure you want to permanently delete this event?</p>
     <div class="flex gap-2">
-      <button type="button" onclick="DIMAD_CAL.confirmDelete(true)" class="flex-1 bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-[11px] py-2 rounded-xl">Yes</button>
-      <button type="button" onclick="DIMAD_CAL.confirmDelete(false)" class="flex-1 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-[11px] py-2 rounded-xl">No</button>
+      <button type="button" onclick="DIMAD_CAL.confirmDelete(true)" class="flex-1 bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-[11px] py-2 rounded-full">Yes</button>
+      <button type="button" onclick="DIMAD_CAL.confirmDelete(false)" class="flex-1 bg-white/[0.03] hover:bg-white/[0.06] ring-1 ring-white/[0.08] text-slate-200 font-semibold text-[11px] py-2 rounded-full">No</button>
     </div>
   </div>
 </div>
 
 <div id="dimad-cal-settings" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[345] items-center justify-center p-4">
-  <div class="bg-slate-900 border border-slate-700 max-w-md w-full rounded-2xl p-5 space-y-4 font-mono">
+  <div class="max-w-md w-full rounded-2xl p-5 space-y-4 bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08]">
     <div class="flex items-center justify-between">
-      <h3 class="text-sm font-bold text-brand-gold">Calendar settings</h3>
-      <button type="button" onclick="CAL_SETTINGS.close()" class="text-slate-400 hover:text-white">✕</button>
+      <h3 class="text-sm font-semibold text-brand-gold">Calendar settings</h3>
+      <button type="button" onclick="CAL_SETTINGS.close()" class="w-7 h-7 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.06]">✕</button>
     </div>
-    <p class="text-[11px] text-slate-400 leading-relaxed">Customize how Dashboard and DIMAD Calendar display weeks and days.</p>
+    <p class="text-[11px] text-slate-400 leading-relaxed">Customize how Dashboard and <span class="dimad-brand">dimad</span> Calendar display weeks and days.</p>
     <div class="space-y-2">
-      <div class="text-[10px] font-semibold text-slate-300">Week starts on</div>
+      <div class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Week starts on</div>
       <label class="flex items-center gap-2 text-[12px] text-slate-200 cursor-pointer">
         <input type="radio" name="cal-week-start" value="monday" onchange="CAL_SETTINGS.setWeekStartsOn(this.value)" class="accent-amber-500">
         Monday
@@ -1949,15 +1949,15 @@
         Sunday
       </label>
     </div>
-    <div class="space-y-2 border-t border-slate-800 pt-3">
-      <div class="text-[10px] font-semibold text-slate-300">Schedule overlays</div>
+    <div class="space-y-2 pt-3 ring-1 ring-white/[0.06] rounded-xl p-3 bg-white/[0.02]">
+      <div class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Schedule overlays</div>
       <label class="flex items-center gap-2 text-[12px] text-slate-200 cursor-pointer">
         <input id="cal-show-content" type="checkbox" onchange="DIMAD_CAL.setShowContent(this.checked)" class="accent-amber-500">
         Content schedule
       </label>
       <p class="text-[10px] text-slate-500 leading-relaxed">When on, scheduled content posts appear on Daily and Weekly agenda views.</p>
     </div>
-    <button type="button" onclick="CAL_SETTINGS.close()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] py-2 rounded-xl">Done</button>
+    <button type="button" onclick="CAL_SETTINGS.close()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] py-2 rounded-full">Done</button>
   </div>
 </div>
 
@@ -2012,10 +2012,10 @@
 <script type="module" src="../firebase.js?v=auth-token-cache-1"></script>
 <script type="module" src="../auth/membership.js?v=membership-5"></script>
 <script type="module" src="../auth/dimdrive.js?v=dimdrive-overwrite-1"></script>
-<script type="module" src="../auth/sops.js?v=sops-lean-26"></script>
+<script type="module" src="../auth/sops.js?v=sops-lean-30"></script>
 <script type="module" src="../auth/aurinko-status.js?v=aurinko-connect-badge-2"></script>
-<script type="module" src="../auth/email.js?v=mail-glass-1"></script>
-<script src="../script.js?v=quote-fallback-2"></script>
+<script type="module" src="../auth/email.js?v=mail-glass-2"></script>
+<script src="../script.js?v=aesthetic-7"></script>
 </body>
 </html>
 

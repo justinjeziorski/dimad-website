@@ -262,9 +262,9 @@ export default function CityHeaderSettings({
           <p style={{ fontSize: 11, lineHeight: 1.45, color: "#94a3b8", margin: 0 }}>
             {locationServicesEnabled
               ? denied
-                ? "This toggle only controls Dimad OS. Because location is blocked in the browser, allow it in site settings first."
+                ? "This toggle only controls dimad OS. Because location is blocked in the browser, allow it in site settings first."
                 : "On requests location when allowed. Browsers keep their own permission separate from this switch."
-              : "Off stops Dimad OS from using your location. To fully revoke browser access, use the lock icon → Site settings → Location."}
+              : "Off stops dimad OS from using your location. To fully revoke browser access, use the lock icon → Site settings → Location."}
           </p>
         </section>
 

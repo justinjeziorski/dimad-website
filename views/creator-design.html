@@ -45,7 +45,7 @@
           <button type="button" onclick="DESIGN_SUITE.fit()" class="text-brand-gold hover:underline ml-1">Fit</button>
         </div>
         <button type="button" onclick="DESIGN_SUITE.switchPanel('brand')" class="bg-brand-gold/10 hover:bg-brand-gold/20 border border-brand-gold/30 text-brand-gold text-[10px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-brand-gold"></span> DIMAD Palette
+          <span class="w-1.5 h-1.5 rounded-full bg-brand-gold"></span> <span class="dimad-brand">dimad</span> Palette
         </button>
       </div>
       <div class="flex items-center gap-2">
@@ -73,7 +73,7 @@
           <button type="button" onclick="DESIGN_SUITE.toggleTemplates()" class="w-full flex items-center justify-between gap-2">
             <span class="flex items-center gap-2 min-w-0">
               <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Preset Templates</h2>
-              <span class="text-[9px] text-brand-gold bg-brand-gold/10 px-1.5 py-0.5 rounded border border-brand-gold/30 shrink-0">DIMAD Curated</span>
+              <span class="text-[9px] text-brand-gold bg-brand-gold/10 px-1.5 py-0.5 rounded border border-brand-gold/30 shrink-0"><span class="dimad-brand">dimad</span> Curated</span>
             </span>
             <i id="ds-templates-chevron" class="fa-solid fa-chevron-down text-[9px] text-slate-500"></i>
           </button>
@@ -106,7 +106,7 @@
 
         <div id="ds-panel-ai" class="ds-panel p-3 space-y-3">
           <div class="flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-brand-gold"></i><h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">AI Design Generator</h2></div>
-          <p class="text-[10px] text-slate-400">Prompt a layout. Compositions use the DIMAD gold/slate kit.</p>
+          <p class="text-[10px] text-slate-400">Prompt a layout. Compositions use the <span class="dimad-brand">dimad</span> gold/slate kit.</p>
           <textarea id="ds-ai-prompt" rows="3" placeholder="e.g. Da Nang coffee masterclass cover with amber accents..." class="w-full bg-brand-black border border-brand-border rounded-xl p-2.5 text-[10px] text-slate-100 placeholder-slate-600 focus:outline-none focus:border-brand-gold"></textarea>
           <select id="ds-ai-style" class="w-full bg-brand-black border border-brand-border rounded-xl p-2 text-[10px] text-slate-100">
             <option value="sovereign">Sovereign Dark (#070A0F)</option>
@@ -172,7 +172,7 @@
         <div id="ds-panel-brand" class="ds-panel hidden p-3 space-y-4">
           <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Brand Kit</h2>
           <div>
-            <span class="text-[9px] font-bold text-slate-500 uppercase block mb-1.5">Official DIMAD Palette</span>
+            <span class="text-[9px] font-bold text-slate-500 uppercase block mb-1.5">Official <span class="dimad-brand">dimad</span> Palette</span>
             <div class="grid grid-cols-5 gap-1.5">
               <button type="button" onclick="DESIGN_SUITE.applyColor('#070A0F')" class="h-7 rounded-lg bg-[#070A0F] border border-brand-border" title="Black"></button>
               <button type="button" onclick="DESIGN_SUITE.applyColor('#F59E0B')" class="h-7 rounded-lg bg-brand-gold border border-brand-border" title="Gold"></button>

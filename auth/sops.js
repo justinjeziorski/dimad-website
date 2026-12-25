@@ -213,10 +213,27 @@ function stripUndefined(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+function brandTitle(title) {
+  return String(title || "")
+    .replace(/\bDimad Daily Checklist\b/g, "dimad Daily Checklist")
+    .replace(/\bDimad Checklist\b/g, "dimad Checklist")
+    .replace(/\bDimad SOP\b/g, "dimad SOP");
+}
+
 function readLocal() {
   try {
     const parsed = JSON.parse(localStorage.getItem(LS_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    let changed = false;
+    const rows = parsed.map((row) => {
+      if (!row || typeof row !== "object") return row;
+      const nextTitle = brandTitle(row.title);
+      if (nextTitle === row.title) return row;
+      changed = true;
+      return { ...row, title: nextTitle };
+    });
+    if (changed) writeLocal(rows);
+    return rows;
   } catch {
     return [];
   }
@@ -237,7 +254,23 @@ function persistLocal(sop) {
 function readLocalLogs() {
   try {
     const parsed = JSON.parse(localStorage.getItem(LS_LOGS_KEY) || "{}");
-    return parsed && typeof parsed === "object" ? parsed : {};
+    if (!parsed || typeof parsed !== "object") return {};
+    let changed = false;
+    Object.keys(parsed).forEach((sopId) => {
+      const days = parsed[sopId];
+      if (!days || typeof days !== "object") return;
+      Object.keys(days).forEach((dateKey) => {
+        const record = days[dateKey];
+        if (!record || typeof record !== "object" || typeof record.title !== "string") return;
+        const nextTitle = brandTitle(record.title);
+        if (nextTitle !== record.title) {
+          record.title = nextTitle;
+          changed = true;
+        }
+      });
+    });
+    if (changed) writeLocalLogs(parsed);
+    return parsed;
   } catch {
     return {};
   }
@@ -261,7 +294,7 @@ function removeLocalLogs(sopId) {
   writeLocalLogs(map);
 }
 
-/** "Nov 30, 2026 Dimad Daily Checklist" */
+/** "Nov 30, 2026 dimad Daily Checklist" */
 function formatRecordTitle(dateKey, checklistTitle) {
   const parts = String(dateKey || "").split("-");
   if (parts.length !== 3) return String(checklistTitle || "Checklist");
@@ -419,7 +452,7 @@ function emptySop() {
   const now = new Date().toISOString();
   return {
     id: newId(),
-    title: "Dimad Checklist",
+    title: "dimad Checklist",
     kind: "checklist",
     cadence: "daily",
     resetHourLocal: 0,
@@ -846,6 +879,7 @@ async function listSops() {
         {
           id: row.id,
           ...data,
+          title: brandTitle(data.title),
           kind: normalizeKind(data.kind),
           cadence: normalizeCadence(data.cadence),
           placement: ensurePlacement(data.placement)
@@ -896,7 +930,7 @@ async function listRecords(sopId) {
         return {
           id: row.id,
           date: data.date || row.id,
-          title: data.title || formatRecordTitle(data.date || row.id, ""),
+          title: brandTitle(data.title || formatRecordTitle(data.date || row.id, "")),
           completedCount: data.completedCount || 0,
           totalCount: data.totalCount || 0,
           completedItemIds: data.completedItemIds || [],
@@ -1451,11 +1485,11 @@ const SOP_UI = {
         if (!this.sops.some((s) => s.id === this.draft.id)) {
           this.draft.title =
             kind === "sop"
-              ? this.draft.title === "Dimad Checklist"
-                ? "Dimad SOP"
+              ? this.draft.title === "Dimad Checklist" || this.draft.title === "dimad Checklist"
+                ? "dimad SOP"
                 : this.draft.title
-              : this.draft.title === "Dimad SOP"
-                ? "Dimad Checklist"
+              : this.draft.title === "Dimad SOP" || this.draft.title === "dimad SOP"
+                ? "dimad Checklist"
                 : this.draft.title;
         }
         this.render();
@@ -1903,7 +1937,7 @@ const SOP_UI = {
     const rows = past
       .map((row) => {
         const on = row.date === activeDate;
-        const label = row.title || formatRecordTitle(row.date, template.title);
+        const label = brandTitle(row.title || formatRecordTitle(row.date, template.title));
         return `<button type="button" data-sop-action="open-record" data-date="${escapeHtml(row.date)}" class="w-full text-left group px-3.5 py-3 rounded-xl hover:bg-white/[0.04] transition ${on ? "bg-amber-500/10 ring-1 ring-amber-500/25" : ""}">
           <div class="text-[12px] font-semibold ${on ? "text-amber-300" : "text-slate-100"} truncate">${escapeHtml(label)}</div>
           <div class="text-[10px] text-slate-500 mt-0.5">${row.completedCount || 0}/${row.totalCount || 0} complete</div>
@@ -1918,7 +1952,7 @@ const SOP_UI = {
       </div>
       <div class="space-y-1 overflow-y-auto flex-1 min-h-0">
         <button type="button" data-sop-action="open-record" data-date="${escapeHtml(today)}" class="w-full text-left group px-3.5 py-3 rounded-xl hover:bg-white/[0.04] transition ${activeDate === today ? "bg-amber-500/10 ring-1 ring-amber-500/25" : ""}">
-          <div class="text-[12px] font-semibold ${activeDate === today ? "text-amber-300" : "text-slate-100"} truncate">${escapeHtml(todayRecord?.title || formatRecordTitle(today, template.title))}</div>
+          <div class="text-[12px] font-semibold ${activeDate === today ? "text-amber-300" : "text-slate-100"} truncate">${escapeHtml(brandTitle(todayRecord?.title || formatRecordTitle(today, template.title)))}</div>
           <div class="text-[10px] text-slate-500 mt-0.5">${todayRecord ? `${todayRecord.completedCount || 0}/${todayRecord.totalCount || 0} · today` : "Today · blank until first check"}</div>
         </button>
         ${rows ? `<div class="h-px bg-white/[0.06] my-2"></div>${rows}` : `<p class="px-3.5 py-4 text-[11px] text-slate-500">No earlier records yet.</p>`}
@@ -1938,7 +1972,7 @@ const SOP_UI = {
     const heading =
       dateKey === today && !record
         ? template.title
-        : record?.title || formatRecordTitle(dateKey, template.title);
+        : brandTitle(record?.title || formatRecordTitle(dateKey, template.title));
 
     const sections = sortedSections(sop)
       .map((section, sectionIndex) => {
@@ -2144,13 +2178,13 @@ const SOP_UI = {
     return `<div class="space-y-2 px-0.5">
       <div class="flex items-center gap-2">
         <span class="w-1.5 h-1.5 rounded-full bg-amber-400/90 shadow-[0_0_8px_rgba(251,191,36,0.35)]"></span>
-        <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Add to Dimad</div>
+        <div class="text-[10px] font-bold tracking-[0.14em] text-slate-400">Add to <span class="dimad-brand">dimad</span></div>
       </div>
       <div class="flex flex-wrap gap-4 pl-3.5">
         <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer select-none">
           <input type="checkbox" data-placement-field="addToCalendar" ${placement.addToCalendar ? "checked" : ""} class="peer sr-only" />
           <span class="w-[15px] h-[15px] rounded-full border border-slate-600/80 peer-checked:bg-amber-500 peer-checked:border-amber-400 peer-checked:shadow-[0_0_0_3px_rgba(245,158,11,0.15)] flex items-center justify-center text-transparent peer-checked:text-slate-950 shrink-0"><i class="fa-solid fa-check text-[8px]"></i></span>
-          Dimad Calendar
+          <span class="dimad-brand">dimad</span> Calendar
         </label>
         <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer select-none">
           <input type="checkbox" data-placement-field="addToTaskManager" ${placement.addToTaskManager ? "checked" : ""} class="peer sr-only" />
@@ -2659,7 +2693,7 @@ const SOP_QUICK = {
       const rows = recent.length
         ? recent
             .map((row) => {
-              const label = row.title || formatRecordTitle(row.date, sop.title);
+              const label = brandTitle(row.title || formatRecordTitle(row.date, sop.title));
               const doneBit = `${row.completedCount || 0}/${row.totalCount || countItems(sop)}`;
               const meta = row.finishedAt ? `${doneBit} · completed` : row.date === today ? `${doneBit} · today` : doneBit;
               return `<button type="button" data-sop-quick-action="open-record" data-date="${escapeHtml(row.date)}" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-white/[0.04] transition">
@@ -2718,7 +2752,7 @@ const SOP_QUICK = {
 
       const done = countDone(run);
       const total = countItems(run);
-      const heading = record?.title || formatRecordTitle(dateKey, sop.title);
+      const heading = brandTitle(record?.title || formatRecordTitle(dateKey, sop.title));
       const completed = !!(record && record.finishedAt);
 
       body.innerHTML = `

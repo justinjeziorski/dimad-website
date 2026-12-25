@@ -531,7 +531,7 @@ window.DIMAD_MAIL = {
       signature = "";
     }
     if (!signature) {
-      signature = window.prompt("Save a signature to insert in replies", "—\nSent from DIMAD OS") || "";
+      signature = window.prompt("Save a signature to insert in replies", "—\nSent from dimad OS") || "";
       if (!signature) return;
       try {
         localStorage.setItem("dimad_mail_signature", signature);

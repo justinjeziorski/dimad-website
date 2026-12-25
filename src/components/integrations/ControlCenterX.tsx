@@ -108,7 +108,7 @@ export default function ControlCenterX() {
         setSignedOut(true);
         setProfileData(null);
         postToDashboard({ type: "dimad-x-status", connected: false });
-        setError("Sign in to DIMAD, then connect X.");
+        setError("Sign in to dimad, then connect X.");
         return;
       }
       cacheWorkspaceResponse("x", data as Record<string, unknown>, res.ok, res.status);
@@ -246,8 +246,8 @@ export default function ControlCenterX() {
         <>
           <p className="dimad-int-note">
             {signedOut
-              ? "Sign in to DIMAD, then connect X."
-              : "Connect with read-only X access to track social reach and impressions. DIMAD never posts on your behalf."}
+              ? "Sign in to dimad, then connect X."
+              : "Connect with read-only X access to track social reach and impressions. dimad never posts on your behalf."}
           </p>
           <button type="button" className="dimad-int-primary x" disabled={connecting} onClick={() => void startConnect()}>
             {connecting ? "Connecting…" : "Connect X"}

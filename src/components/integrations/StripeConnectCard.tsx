@@ -124,7 +124,7 @@ export default function StripeConnectCard() {
   }
 
   async function disconnect() {
-    if (!window.confirm("Disconnect Stripe? DIMAD will stop reading this account.")) return;
+    if (!window.confirm("Disconnect Stripe? dimad will stop reading this account.")) return;
     setLoading(true);
     setError("");
     try {
@@ -221,8 +221,8 @@ export default function StripeConnectCard() {
         <>
           <p className="dimad-int-note">
             {signedOut
-              ? "Sign in to DIMAD, then connect the Stripe account you already use."
-              : "Connect your existing Stripe account so DIMAD can load live balance, charges, and subscription revenue."}
+              ? "Sign in to dimad, then connect the Stripe account you already use."
+              : "Connect your existing Stripe account so dimad can load live balance, charges, and subscription revenue."}
           </p>
           <button type="button" className="dimad-int-primary" disabled={connecting} onClick={() => void startConnect()}>
             {connecting ? "Connecting…" : "Connect with Stripe"}

@@ -142,7 +142,7 @@ export async function exportRevenueWorkbook(opts: {
 
 export function exportSummaryFallback(kpis: RevenueKpis) {
   return [
-    "DIMAD Executive P&L",
+    "dimad Executive P&L",
     `Gross Revenue: ${money(kpis.grossRevenue)}`,
     `Net Revenue: ${money(kpis.netRevenue)}`,
     `Expenses: ${money(kpis.totalExpenses)}`,

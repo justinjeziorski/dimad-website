@@ -75,7 +75,7 @@ export async function createPlaidLinkToken(userId: string) {
   const redirectUri = plaidRedirectUri();
   const request: Parameters<PlaidApi["linkTokenCreate"]>[0] = {
     user: { client_user_id: userId },
-    client_name: "Dimad",
+    client_name: "dimad",
     products: [Products.Transactions],
     country_codes: [CountryCode.Us],
     language: "en"

@@ -4,7 +4,7 @@
  * outline cleanly. The crosshair matches the brand artwork.
  * Gold on transparent, meant to sit on the navy welcome field.
  */
-export const DIMAD_LOGO_NAME = "Dimad logo";
+export const DIMAD_LOGO_NAME = "dimad logo";
 export const DIMAD_LOGO_GOLD = "#ECB034";
 export const DIMAD_LOGO_NAVY = "#060911";
 export const DIMAD_LOGO_VIEWBOX = "0 0 925.07 533.98";

@@ -101,7 +101,7 @@ export async function exportFinancePdf(opts: FinancePdfOptions | FinanceExportPa
   const filename =
     opts && "filename" in opts && opts.filename
       ? opts.filename
-      : `Dimad_Financial_Report_${new Date().toISOString().slice(0, 10)}.pdf`;
+      : `dimad_Financial_Report_${new Date().toISOString().slice(0, 10)}.pdf`;
 
   const target = document.getElementById(rootId);
   if (!target) {
@@ -208,7 +208,7 @@ export type EmailDispatchPayload = {
 /** Secure client dispatch via mailto with structured snapshot body. */
 export function buildFinanceMailto(payload: EmailDispatchPayload): string {
   const lines = [
-    `DIMAD Finances snapshot — ${payload.periodLabel}`,
+    `dimad Finances snapshot — ${payload.periodLabel}`,
     "",
     `Gross Revenue: ${money(payload.kpis.grossRevenue)}`,
     `Net Profit: ${money(payload.kpis.netProfit)}`,
@@ -219,7 +219,7 @@ export function buildFinanceMailto(payload: EmailDispatchPayload): string {
     payload.briefing.title + ":",
     ...payload.briefing.bullets.map((b, i) => `${i + 1}. ${b}`),
     "",
-    "— Sent from DIMAD OS Finances Command Center"
+    "— Sent from dimad OS Finances Command Center"
   ];
   const subject = encodeURIComponent(payload.subject);
   const body = encodeURIComponent(lines.join("\n"));

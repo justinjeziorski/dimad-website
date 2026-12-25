@@ -103,7 +103,7 @@ export default function ControlCenterYouTube() {
         setSignedOut(true);
         setChannelData(null);
         postToDashboard({ type: "dimad-youtube-status", connected: false });
-        setError("Sign in to DIMAD, then connect YouTube.");
+        setError("Sign in to dimad, then connect YouTube.");
         return;
       }
       cacheWorkspaceResponse("youtube", data as Record<string, unknown>, res.ok, res.status);
@@ -241,8 +241,8 @@ export default function ControlCenterYouTube() {
         <>
           <p className="dimad-int-note">
             {signedOut
-              ? "Sign in to DIMAD, then connect YouTube."
-              : "Connect with read-only YouTube access to track channel performance and traffic. DIMAD never uploads or edits videos."}
+              ? "Sign in to dimad, then connect YouTube."
+              : "Connect with read-only YouTube access to track channel performance and traffic. dimad never uploads or edits videos."}
           </p>
           <button type="button" className="dimad-int-primary youtube" disabled={connecting} onClick={() => void startConnect()}>
             {connecting ? "Connecting…" : "Connect YouTube"}

@@ -278,7 +278,7 @@ function calendarEvent(tripId: string, trip: Record<string, unknown>, confirmed:
     endTime: consult.endTime || consult.startTime,
     time: consult.startTime,
     type: "meeting",
-    source: "Dimad Concierge",
+    source: "dimad Concierge",
     tone: "amber",
     notes: `${clip(trip.origin, 80)} → ${clip(trip.destination, 80)}${consult.mode ? ` · ${consult.mode}` : ""}`,
     reminder: "none",
@@ -356,7 +356,7 @@ export async function createTrip(memberUid: string, body: Record<string, unknown
         sender: "system",
         text: consultation.skipped
           ? "Trip request received and sent to the Admin Portal as an open ticket. No consultation call requested."
-          : `Trip request received and sent to the Admin Portal as an open ticket. Consultation requested for ${consultation.label}. It is on your Dimad Calendar and will be confirmed when a concierge claims the ticket.`,
+          : `Trip request received and sent to the Admin Portal as an open ticket. Consultation requested for ${consultation.label}. It is on your dimad Calendar and will be confirmed when a concierge claims the ticket.`,
         time: "Just now",
         at: now
       },

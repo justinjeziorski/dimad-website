@@ -935,8 +935,8 @@ const WELCOME_CSS = `
     text-transform: none;
     color: inherit;
   }
-  .dw-brand-kicker .dimad-wordmark__name { color: #f1f5f9; }
-  .dw-brand-kicker .dimad-wordmark__os { color: #f5b942; }
+  .dw-brand-kicker .dimad-wordmark__name { color: #f5b942; }
+  .dw-brand-kicker .dimad-wordmark__os { color: #f1f5f9; }
   .dw-status {
     margin: 0.2rem 0 0;
     font-size: 12px;

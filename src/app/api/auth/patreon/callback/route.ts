@@ -20,7 +20,7 @@ function finish(query: string) {
   const html = `<!doctype html>
 <html><head><meta charset="utf-8"><title>Patreon</title></head>
 <body style="margin:0;background:#070A0F;color:#e2e8f0;font:14px/1.4 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh">
-<p>${status === "connected" ? "Patreon connected. Returning to DIMAD…" : "Patreon connection finished."}</p>
+<p>${status === "connected" ? "Patreon connected. Returning to dimad…" : "Patreon connection finished."}</p>
 <script>
 (function () {
   var payload = { type: "dimad-patreon-oauth-done", status: ${JSON.stringify(status)}, reason: ${JSON.stringify(reason)} };

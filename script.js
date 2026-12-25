@@ -1,4 +1,7 @@
 let timerInterval = null, isTimerRunning = false, weeklyLoggedSeconds = 14.5 * 3600;
+function dimadBrandLabel(label) {
+  return String(label || '').replace(/dimad/gi, '<span class="dimad-brand">dimad</span>');
+}
 function setTimerRunning(next) {
   isTimerRunning = !!next;
   try { window.isTimerRunning = isTimerRunning; } catch (err) { /* ignore */ }
@@ -55,7 +58,7 @@ const MODE_NAV = {
       { id: 'creator-writespace', label: 'WriteSpace' },
       { id: 'creator-design', label: 'Design Suite', badge: 'Demo' },
       { id: 'creator-pipeline', label: 'Creator Pipeline' },
-      { id: 'creator-scheduler', label: 'Content Scheduler' },
+      { id: 'creator-scheduler', label: 'Content Calendar' },
       { id: 'creator-vault', label: 'Asset & Media Vault' }
     ]
   },
@@ -63,7 +66,7 @@ const MODE_NAV = {
     defaultTab: 'nomad-city',
     items: [
       { id: 'nomad-city', label: 'Your City', icon: 'fa-city', highlight: true },
-      { id: 'nomad-concierge', label: 'Dimad Concierge' },
+      { id: 'nomad-concierge', label: 'dimad Concierge' },
       { id: 'nomad-maps', label: 'Digital Maps', comingSoon: true },
       { id: 'nomad-guides', label: 'Travel Guides' },
       { id: 'nomad-language', label: 'Language Survival Kit' },
@@ -96,7 +99,7 @@ async function loadViews() {
 }
 
 /** Native React City Header island (replaces slow iframe). */
-const YEREVAN_HEADER_BUNDLE = '/embeds/yerevan-header.js?v=60';
+const YEREVAN_HEADER_BUNDLE = '/embeds/yerevan-header.js?v=61';
 let _yerevanHeaderScriptPromise = null;
 
 function ensureYerevanHeaderBundle() {
@@ -159,7 +162,7 @@ async function mountYerevanHeader() {
 }
 
 /** Daily Briefing welcome island + animated header points. */
-const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=22';
+const DAILY_WELCOME_BUNDLE = '/embeds/daily-welcome.js?v=24';
 let _dailyWelcomeScriptPromise = null;
 const WRITESPACE_TIPTAP_BUNDLE = '/embeds/writespace-tiptap.js?v=11';
 let _writeSpaceTiptapScriptPromise = null;
@@ -689,7 +692,7 @@ const DIMAD_GEO = {
     if (copy) {
       copy.textContent = denied
         ? 'This site cannot read your location until you change tracking permissions in the browser, then refresh again.'
-        : 'Refresh Your City from this device. Allow location tracking for this site so DIMAD can pin your current node.';
+        : 'Refresh Your City from this device. Allow location tracking for this site so dimad can pin your current node.';
     }
     if (help) help.classList.toggle('hidden', !denied);
     if (allow) allow.textContent = denied ? 'Change permissions' : 'Allow & update';
@@ -2054,7 +2057,7 @@ function renderModeNav(mode) {
       : item.badge
         ? `<span class="text-[9px] leading-none font-semibold text-amber-300 ring-1 ring-amber-500/35 px-1.5 py-0.5 rounded-full shrink-0">${item.badge}</span>`
         : '';
-    const label = `<span class="inline-flex items-center gap-1.5 min-w-0">${item.icon ? `<i class="fa-solid ${item.icon} text-[10px] w-3 text-center"></i>` : ''}<span>${item.label}</span></span>`;
+    const label = `<span class="inline-flex items-center gap-1.5 min-w-0">${item.icon ? `<i class="fa-solid ${item.icon} text-[10px] w-3 text-center"></i>` : ''}<span>${dimadBrandLabel(item.label)}</span></span>`;
     if (locked) {
       return `
         <div data-nav-id="${item.id}" class="sub-nav-btn ${color} flex items-center justify-between gap-1.5 w-full text-left py-1.5 px-2 rounded-md" aria-disabled="true">
@@ -2436,7 +2439,7 @@ const DIMAD_AI_USAGE = {
     { id: 'business', label: 'Business AI', icon: '💼' },
     { id: 'creator', label: 'Creator AI', icon: '🎨' },
     { id: 'travel', label: 'Nomad AI', icon: '✈️' },
-    { id: 'hub', label: 'Dimad AI Hub', icon: '⚡' }
+    { id: 'hub', label: 'dimad AI Hub', icon: '⚡' }
   ],
 
   monthKey() {
@@ -2522,7 +2525,7 @@ const DIMAD_AI_USAGE = {
       const share = Math.round((value / total) * 100);
       return `<div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
         <div class="flex items-center justify-between gap-2 text-[11px]">
-          <span class="text-slate-200 font-semibold">${engine.icon} ${engine.label}</span>
+          <span class="text-slate-200 font-semibold">${engine.icon} ${dimadBrandLabel(engine.label)}</span>
           <span class="font-mono text-brand-gold">${value}%</span>
         </div>
         <div class="bg-slate-800 rounded-full h-1.5 overflow-hidden">
@@ -4965,7 +4968,7 @@ function closeDimadAiNav() {
 
 const CC_DIMAD_AI_FLOAT = {
   messages: [
-    { role: 'ai', text: 'Dimad AI online. Ask anything — or expand for the full floating chat.' }
+    { role: 'ai', text: 'dimad AI online. Ask anything — or expand for the full floating chat.' }
   ],
   dockCollapsed: false,
   dragBound: false,
@@ -4996,7 +4999,7 @@ const CC_DIMAD_AI_FLOAT = {
       if (msg.role === 'user') {
         return `<div class="flex justify-end"><div class="max-w-[85%] rounded-2xl px-3 py-2 bg-sky-300/85 text-slate-950 font-medium">${escapeAiHtml(msg.text)}</div></div>`;
       }
-      return `<div class="flex justify-start"><div class="cc-dimad-ai-msg-ai max-w-[90%] rounded-2xl px-3 py-2"><span class="block text-[9px] font-mono uppercase tracking-wide opacity-70 mb-1">Dimad AI</span>${escapeAiHtml(msg.text)}</div></div>`;
+      return `<div class="flex justify-start"><div class="cc-dimad-ai-msg-ai max-w-[90%] rounded-2xl px-3 py-2"><span class="block text-[9px] font-mono tracking-wide opacity-70 mb-1"><span class="dimad-brand">dimad</span> AI</span>${escapeAiHtml(msg.text)}</div></div>`;
     }).join('');
     root.scrollTop = root.scrollHeight;
   },
@@ -6272,7 +6275,7 @@ const DIMAD_GOALS = {
 
   defaults() {
     return {
-      brand: 'DIMAD is the dark-gold dashboard for operators who build companies with their own hands — one OS, one voice, no split attention.',
+      brand: 'dimad is the dark-gold dashboard for operators who build companies with their own hands — one OS, one voice, no split attention.',
       purpose: 'To turn focused hours into shipped work, clean books, and geographic freedom. Execution is the brand. Distraction is the enemy.',
       vision: 'A generation of sovereign founders who run product, finance, and travel from one room in the world — and still out-ship the studio down the street.',
       activeHorizon: 'daily',
@@ -6309,7 +6312,7 @@ const DIMAD_GOALS = {
         yearly: [
           { id: 'y1', text: 'Reach 200 paying Premium operator seats.', done: false },
           { id: 'y2', text: 'Clock in 365 days and claim the 12,000 DIM year award.', done: false },
-          { id: 'y3', text: 'Make DIMAD the default execution OS for independent operators.', done: false }
+          { id: 'y3', text: 'Make dimad the default execution OS for independent operators.', done: false }
         ],
         one_time: []
       }
@@ -6348,8 +6351,15 @@ const DIMAD_GOALS = {
         const raw = (saved.goals && Array.isArray(saved.goals[h.id])) ? saved.goals[h.id] : goals[h.id];
         goals[h.id] = (raw || []).map((g, i) => this.hydrateGoal(h.id, g, i));
       });
-      return {
-        brand: saved.brand != null ? String(saved.brand) : base.brand,
+      const yearly = goals.yearly || [];
+      yearly.forEach((goal) => {
+        if (goal && goal.id === 'y3' && goal.text === 'Make DIMAD the default execution OS for independent operators.') {
+          goal.text = 'Make dimad the default execution OS for independent operators.';
+        }
+      });
+      const savedBrand = saved.brand != null ? String(saved.brand) : base.brand;
+      const next = {
+        brand: savedBrand === 'DIMAD is the dark-gold dashboard for operators who build companies with their own hands — one OS, one voice, no split attention.' ? base.brand : savedBrand,
         purpose: saved.purpose != null ? String(saved.purpose) : base.purpose,
         vision: saved.vision != null ? String(saved.vision) : base.vision,
         activeHorizon: saved.activeHorizon === 'all' || this.horizons.some((h) => h.id === saved.activeHorizon) ? saved.activeHorizon : 'daily',
@@ -6364,6 +6374,10 @@ const DIMAD_GOALS = {
         reminderFired: saved.reminderFired && typeof saved.reminderFired === 'object' ? saved.reminderFired : {},
         goals
       };
+      if (next.brand !== savedBrand || (saved.goals && saved.goals.yearly || []).some((goal) => goal && goal.id === 'y3' && goal.text === 'Make DIMAD the default execution OS for independent operators.')) {
+        this.persist(next);
+      }
+      return next;
     } catch (err) {
       return this.defaults();
     }
@@ -11008,14 +11022,14 @@ const DESIGN_SUITE = {
       this.bg = '#0B0F17';
       this.elements = [
         { id: 1, type: 'text', text: 'SOVEREIGN FOUNDER', x: 80, y: 200, fontSize: 42, fontWeight: '700', fontFamily: F, fill: '#ffffff' },
-        { id: 2, type: 'text', text: 'DIMAD OS  ·  GOLD / SLATE', x: 80, y: 270, fontSize: 16, fontWeight: 'normal', fontFamily: F, fill: '#10B981' }
+        { id: 2, type: 'text', text: 'dimad OS  ·  GOLD / SLATE', x: 80, y: 270, fontSize: 16, fontWeight: 'normal', fontFamily: F, fill: '#10B981' }
       ];
     } else if (tpl === 'story-promo') {
       this.changePreset('1080x1920');
       this.elements = [
         { id: 1, type: 'text', text: 'WORKSTATION', x: 80, y: 640, fontSize: 56, fontWeight: '700', fontFamily: F, fill: '#ffffff' },
         { id: 2, type: 'text', text: 'SETUP', x: 80, y: 720, fontSize: 56, fontWeight: '700', fontFamily: F, fill: '#F59E0B' },
-        { id: 3, type: 'text', text: 'DIMAD DESIGN SUITE', x: 80, y: 820, fontSize: 18, fontWeight: 'normal', fontFamily: F, fill: '#38BDF8' }
+        { id: 3, type: 'text', text: 'dimad DESIGN SUITE', x: 80, y: 820, fontSize: 18, fontWeight: 'normal', fontFamily: F, fill: '#38BDF8' }
       ];
     }
     this.selectedId = null;
@@ -11040,7 +11054,7 @@ const DESIGN_SUITE = {
     this.elements = [
       { id: 1, type: 'shape', shape: 'rectangle', x: 60, y: 60, width: 8, height: 120, fill: pal.accent },
       { id: 2, type: 'text', text: promptText.toUpperCase(), x: 90, y: 70, fontSize: 36, fontWeight: '700', fontFamily: 'JetBrains Mono', fill: pal.text },
-      { id: 3, type: 'text', text: 'Generated via DIMAD Design Suite', x: 90, y: 150, fontSize: 14, fontWeight: 'normal', fontFamily: 'JetBrains Mono', fill: pal.accent }
+      { id: 3, type: 'text', text: 'Generated via dimad Design Suite', x: 90, y: 150, fontSize: 14, fontWeight: 'normal', fontFamily: 'JetBrains Mono', fill: pal.accent }
     ];
     this.selectedId = null;
     this.render();
@@ -11288,7 +11302,7 @@ const DIMDRIVE = {
       { id: 'f-writespace', name: 'WriteSpace', color: 'from-amber-500/20 to-amber-500/5', border: 'border-amber-500/30', locked: true },
       { id: 'f-journals', name: 'Journals', color: 'from-rose-500/20 to-rose-500/5', border: 'border-rose-500/30', locked: true },
       { id: 'f-notepad', name: 'dimPad', color: 'from-sky-500/20 to-sky-500/5', border: 'border-sky-500/30', locked: true },
-      { id: 'f-dimad-ai', name: 'Dimad AI', color: 'from-emerald-500/20 to-emerald-500/5', border: 'border-emerald-500/30', locked: true },
+      { id: 'f-dimad-ai', name: 'dimad AI', color: 'from-emerald-500/20 to-emerald-500/5', border: 'border-emerald-500/30', locked: true },
       { id: 'f-media', name: 'Media', color: 'from-amber-500/20 to-amber-500/5', border: 'border-amber-500/30', locked: true, icon: 'fa-photo-film' },
       { id: 'f-media-brand', name: 'Brand Kit', parent: 'f-media', color: 'from-amber-500/20 to-amber-500/5', border: 'border-amber-500/30', locked: true, icon: 'fa-palette' },
       { id: 'f-media-broll', name: 'B-Roll', parent: 'f-media', color: 'from-rose-500/20 to-rose-500/5', border: 'border-rose-500/30', locked: true, icon: 'fa-clapperboard' },
@@ -11327,7 +11341,13 @@ const DIMDRIVE = {
     const def = this.systemFolderDefs().find((folder) => folder.id === id);
     if (!def) return id;
     const ws = this.workspace();
-    if (ws.folders.some((folder) => folder.id === id)) return id;
+    const existing = ws.folders.find((folder) => folder.id === id);
+    if (existing) {
+      if (existing.name !== def.name) {
+        this.persistFolders(ws.folders.map((folder) => folder.id === id ? { ...folder, name: def.name } : folder));
+      }
+      return id;
+    }
     this.persistFolders(ws.folders.concat([{ ...def }]));
     return id;
   },
@@ -11377,7 +11397,7 @@ const DIMDRIVE = {
       'f-notepad': 'dimPad',
       'f-writespace': 'WriteSpace',
       'f-journals': 'Journals',
-      'f-dimad-ai': 'Dimad AI',
+      'f-dimad-ai': 'dimad AI',
       'f-sheets': 'Sales Workbooks',
       'f-media': 'Media',
       'f-media-brand': 'Brand Kit',
@@ -11403,6 +11423,7 @@ const DIMDRIVE = {
       Journals: 'f-journals',
       'f-journals': 'f-journals',
       'Dimad AI': 'f-dimad-ai',
+      'dimad AI': 'f-dimad-ai',
       'f-dimad-ai': 'f-dimad-ai',
       Media: 'f-media',
       'f-media': 'f-media',
@@ -11883,7 +11904,7 @@ const DIMDRIVE = {
     const folder = this.ensureDimadAiFolder();
     const rows = this.load();
     const now = Date.now();
-    const name = this.docFileName(draft.name || draft.title || 'Dimad AI report');
+    const name = this.docFileName(draft.name || draft.title || 'dimad AI report');
     const payload = {
       kind: 'dimad-ai',
       title: draft.title || name.replace(/\.doc$/i, ''),
@@ -11903,7 +11924,7 @@ const DIMDRIVE = {
           updatedAt: now,
           type: 'dimadai',
           folder,
-          category: 'Dimad AI',
+          category: 'dimad AI',
           size: this.formatBytes(sizeBytes),
           sizeBytes
         };
@@ -11916,12 +11937,12 @@ const DIMDRIVE = {
       id: `drv_ai_${now}`,
       name,
       type: 'dimadai',
-      kind: 'Dimad AI',
+      kind: 'dimad AI',
       createdAt: now,
       updatedAt: now,
       payload,
       folder,
-      category: 'Dimad AI',
+      category: 'dimad AI',
       owner: 'You',
       starred: false,
       sharedWith: 'Private',
@@ -12229,7 +12250,7 @@ const DIMDRIVE = {
   ensureCloudFolders(paths) {
     const ws = this.workspace();
     let folders = ws.folders.slice();
-    const reserved = new Set(['dimPad', 'Notepad', 'WriteSpace', 'Journals', 'Dimad AI', 'Media', 'Brand Kit', 'B-Roll', 'Photos & Graphics', 'Press & Sponsor Kit', 'Templates', 'f-notepad', 'f-writespace', 'f-journals', 'f-dimad-ai', 'f-media', 'f-media-brand', 'f-media-broll', 'f-media-photos', 'f-media-press', 'f-media-templates', 'user']);
+    const reserved = new Set(['dimPad', 'Notepad', 'WriteSpace', 'Journals', 'Dimad AI', 'dimad AI', 'Media', 'Brand Kit', 'B-Roll', 'Photos & Graphics', 'Press & Sponsor Kit', 'Templates', 'f-notepad', 'f-writespace', 'f-journals', 'f-dimad-ai', 'f-media', 'f-media-brand', 'f-media-broll', 'f-media-photos', 'f-media-press', 'f-media-templates', 'user']);
     (paths || []).forEach((path) => {
       const name = String(path || '').trim();
       if (!name || reserved.has(name) || this.folderIdFromPath(name) !== name || folders.some((folder) => folder.id === name || folder.name === name)) return;
@@ -12911,7 +12932,7 @@ const DIMDRIVE = {
       { id: 'writespace', label: 'WriteSpace', icon: 'fa-file-word' },
       { id: 'journals', label: 'Journals', icon: 'fa-book' },
       { id: 'notepad', label: 'dimPad', icon: 'fa-note-sticky' },
-      { id: 'dimadai', label: 'Dimad AI', icon: 'fa-wand-magic-sparkles' },
+      { id: 'dimadai', label: 'dimad AI', icon: 'fa-wand-magic-sparkles' },
       { id: 'media', label: 'Media', icon: 'fa-photo-film' },
       { id: 'trash', label: 'Trash', icon: 'fa-trash-can' }
     ];
@@ -12926,9 +12947,9 @@ const DIMDRIVE = {
     nav.innerHTML = items.map((item) => {
       const on = this.tab === item.id;
       const count = Object.prototype.hasOwnProperty.call(counts, item.id) ? counts[item.id] : null;
-      return `<button type="button" onclick="DIMDRIVE.setTab('${item.id}')" class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[10px] font-semibold transition ${on ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'}">
-        <span class="flex items-center gap-2"><i class="fa-solid ${item.icon} w-3.5 text-center text-[10px] ${on ? 'text-amber-500' : 'text-slate-400'}"></i>${item.label}</span>
-        ${count ? `<span class="text-[8px] bg-slate-950 px-1 py-0.5 rounded text-amber-400 border border-slate-800 font-mono">${count}</span>` : ''}
+      return `<button type="button" onclick="DIMDRIVE.setTab('${item.id}')" class="w-full flex items-center justify-between px-2 py-1.5 rounded-full text-[10px] font-semibold transition ${on ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}">
+        <span class="flex items-center gap-2"><i class="fa-solid ${item.icon} w-3.5 text-center text-[10px] ${on ? 'text-amber-400' : 'text-slate-400'}"></i>${dimadBrandLabel(item.label)}</span>
+        ${count ? `<span class="text-[8px] bg-white/[0.04] px-1.5 py-0.5 rounded-full text-amber-300 ring-1 ring-white/[0.06] font-mono">${count}</span>` : ''}
       </button>`;
     }).join('');
   },
@@ -12943,16 +12964,16 @@ const DIMDRIVE = {
       const on = this.folderId === folder.id;
       if (this.renamingFolderId === folder.id) {
         return `<div class="px-1.5 py-1">
-          <input id="dimdrive-folder-rename" type="text" value="${this.escape(folder.name)}" onkeydown="DIMDRIVE.folderKey(event,'rename')" onblur="DIMDRIVE.commitRenameFolder()" class="w-full bg-slate-900 border border-amber-500/40 rounded px-1.5 py-1 text-[10px] text-slate-100 outline-none">
+          <input id="dimdrive-folder-rename" type="text" value="${this.escape(folder.name)}" onkeydown="DIMDRIVE.folderKey(event,'rename')" onblur="DIMDRIVE.commitRenameFolder()" class="w-full bg-white/[0.03] ring-1 ring-amber-500/40 rounded-lg px-1.5 py-1 text-[10px] text-slate-100 outline-none">
         </div>`;
       }
-      return `<button type="button" onclick="DIMDRIVE.openFolder('${folder.id}')" oncontextmenu="DIMDRIVE.openFolderCtx(event, '${folder.id}')" class="w-full flex items-center justify-between px-2 py-1 rounded-md text-[10px] font-medium transition ${on ? 'bg-slate-800 text-amber-400 border border-slate-700' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}">
+      return `<button type="button" onclick="DIMDRIVE.openFolder('${folder.id}')" oncontextmenu="DIMDRIVE.openFolderCtx(event, '${folder.id}')" class="w-full flex items-center justify-between px-2 py-1 rounded-full text-[10px] font-medium transition ${on ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'}">
         <span class="flex items-center gap-1.5 min-w-0"><i class="fa-solid fa-folder text-amber-500 text-[9px] shrink-0"></i><span class="truncate">${this.escape(folder.name)}</span></span>
         <span class="text-[8px] font-mono text-slate-500">${count}</span>
       </button>`;
     }).join('');
     const composer = this.composingFolder ? `<div class="px-1.5 py-1">
-      <input id="dimdrive-folder-new" type="text" placeholder="Folder name" onkeydown="DIMDRIVE.folderKey(event,'new')" onblur="DIMDRIVE.commitNewFolder()" class="w-full bg-slate-900 border border-amber-500/40 rounded px-1.5 py-1 text-[10px] text-slate-100 outline-none placeholder:text-slate-600">
+      <input id="dimdrive-folder-new" type="text" placeholder="Folder name" onkeydown="DIMDRIVE.folderKey(event,'new')" onblur="DIMDRIVE.commitNewFolder()" class="w-full bg-white/[0.03] ring-1 ring-amber-500/40 rounded-lg px-1.5 py-1 text-[10px] text-slate-100 outline-none placeholder:text-slate-600">
     </div>` : '';
     root.innerHTML = `${composer}${rows || '<p class="px-2 py-1 text-[9px] text-slate-500">No folders yet. Create one.</p>'}`;
   },
@@ -12961,12 +12982,12 @@ const DIMDRIVE = {
     const files = this.load().filter((file) => !file.trashed);
     const folders = this.mediaFolders();
     return `<div class="space-y-1.5">
-      <h3 class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Media Library (${folders.length})</h3>
+      <h3 class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Media Library (${folders.length})</h3>
       <div class="grid grid-cols-2 xl:grid-cols-4 gap-1.5">
         ${folders.map((folder) => {
           const items = files.filter((file) => file.folder === folder.id);
           const bytes = items.reduce((sum, file) => sum + (file.sizeBytes || 0), 0);
-          return `<button type="button" onclick="DIMDRIVE.openFolder('${folder.id}')" class="px-2 py-1.5 rounded-lg border bg-gradient-to-br ${folder.color || 'from-amber-500/20 to-amber-500/5'} ${folder.border || 'border-amber-500/30'} hover:border-amber-500/60 transition cursor-pointer group flex items-center justify-between text-left">
+          return `<button type="button" onclick="DIMDRIVE.openFolder('${folder.id}')" class="px-2.5 py-2 rounded-2xl ring-1 ring-white/[0.06] bg-gradient-to-b from-white/[0.035] to-transparent hover:bg-white/[0.04] hover:ring-amber-500/30 transition cursor-pointer group flex items-center justify-between text-left">
             <div class="flex items-center gap-1.5 overflow-hidden min-w-0">
               <i class="fa-solid ${folder.icon || 'fa-folder'} text-[11px] text-amber-500"></i>
               <div class="truncate">
@@ -12989,12 +13010,12 @@ const DIMDRIVE = {
     const folders = this.visibleFolders().slice();
     if (!folders.length) return '';
     return `<div class="space-y-1.5">
-      <h3 class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Folders (${folders.length})</h3>
+      <h3 class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Folders (${folders.length})</h3>
       <div class="grid grid-cols-2 xl:grid-cols-4 gap-1.5">
         ${folders.map((folder) => {
           const items = files.filter((f) => f.folder === folder.id);
           const bytes = items.reduce((n, f) => n + (f.sizeBytes || 0), 0);
-          return `<button type="button" onclick="DIMDRIVE.openFolder('${folder.id}')" class="px-2 py-1.5 rounded-lg border bg-gradient-to-br ${folder.color} ${folder.border} hover:border-amber-500/60 transition cursor-pointer group flex items-center justify-between text-left">
+          return `<button type="button" onclick="DIMDRIVE.openFolder('${folder.id}')" class="px-2.5 py-2 rounded-2xl ring-1 ring-white/[0.06] bg-gradient-to-b from-white/[0.035] to-transparent hover:bg-white/[0.04] hover:ring-amber-500/30 transition cursor-pointer group flex items-center justify-between text-left">
             <div class="flex items-center gap-1.5 overflow-hidden min-w-0">
               <i class="fa-solid fa-folder text-[11px] text-amber-500 group-hover:scale-110 transition-transform"></i>
               <div class="truncate">
@@ -13011,18 +13032,18 @@ const DIMDRIVE = {
 
   loadingSkeleton() {
     return `<div class="space-y-2 animate-pulse" aria-busy="true" aria-label="Loading dimDrive">
-      ${Array.from({ length: 5 }, () => '<div class="h-11 rounded-xl border border-slate-800 bg-slate-900/80"></div>').join('')}
+      ${Array.from({ length: 5 }, () => '<div class="h-11 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03]"></div>').join('')}
     </div>`;
   },
 
   emptyDriveCard() {
-    return `<div class="text-center py-16 px-6 bg-slate-900/50 rounded-2xl border border-dashed border-slate-700 space-y-3">
-      <div class="w-12 h-12 mx-auto rounded-xl bg-slate-950 border border-amber-500/30 text-amber-400 flex items-center justify-center text-xl">
+    return `<div class="text-center py-16 px-6 rounded-2xl ring-1 ring-white/[0.06] bg-gradient-to-b from-white/[0.035] to-transparent space-y-3">
+      <div class="w-12 h-12 mx-auto rounded-xl bg-white/[0.03] ring-1 ring-amber-500/30 text-amber-400 flex items-center justify-center text-xl">
         <i class="fa-solid fa-cloud-arrow-up"></i>
       </div>
       <p class="text-sm text-slate-100 font-bold">Your drive is empty</p>
       <p class="text-[11px] text-slate-400 max-w-sm mx-auto leading-relaxed">Upload a file or create a folder. Everything you add is stored in your dimDrive account.</p>
-      <button type="button" onclick="document.getElementById('dimdrive-upload').click()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] px-3 py-1.5 rounded-lg">
+      <button type="button" onclick="document.getElementById('dimdrive-upload').click()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] px-3 py-1.5 rounded-full">
         <i class="fa-solid fa-plus text-[10px]"></i> Upload your first file
       </button>
     </div>`;
@@ -13034,37 +13055,37 @@ const DIMDRIVE = {
     const driveIsEmpty = !this.query && this.category === 'All' && !this.folderId && this.tab === 'drive' && !this.load().some((file) => !file.trashed);
     const empty = driveIsEmpty
       ? this.emptyDriveCard()
-      : `<div class="text-center py-16 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800 space-y-3">
+      : `<div class="text-center py-16 rounded-2xl ring-1 ring-white/[0.06] bg-white/[0.02] space-y-3">
       <i class="fa-solid fa-folder-open text-3xl text-slate-600"></i>
       <p class="text-xs text-slate-400 font-medium">${this.tab === 'media' ? 'This shelf is empty. Add files from the Asset & Media Vault.' : 'No files found matching your criteria.'}</p>
-      <button type="button" onclick="DIMDRIVE.setSearch(''); DIMDRIVE.category='All'; DIMDRIVE.folderId=null; DIMDRIVE.render();" class="text-xs text-amber-400 font-bold hover:underline">Reset Filters</button>
+      <button type="button" onclick="DIMDRIVE.setSearch(''); DIMDRIVE.category='All'; DIMDRIVE.folderId=null; DIMDRIVE.render();" class="text-xs text-amber-300 font-bold hover:underline">Reset Filters</button>
     </div>`;
     const grid = `<div class="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
-      ${files.map((file) => `<div onclick="DIMDRIVE.select('${file.id}')" class="group p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2 ${this.selectedId === file.id ? 'bg-slate-900 border-amber-500 shadow-lg shadow-amber-500/10 ring-1 ring-amber-500' : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 hover:bg-slate-900'}">
+      ${files.map((file) => `<div onclick="DIMDRIVE.select('${file.id}')" class="group p-2.5 rounded-2xl ring-1 transition-all cursor-pointer flex flex-col justify-between space-y-2 ${this.selectedId === file.id ? 'bg-amber-500/10 ring-amber-500/40' : 'bg-gradient-to-b from-white/[0.035] to-transparent ring-white/[0.06] hover:bg-white/[0.04]'}">
         <div class="flex items-start justify-between gap-1.5">
-          <div class="w-8 h-8 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-sm shrink-0">${this.fileIcon(file.type)}</div>
+          <div class="w-8 h-8 rounded-lg bg-white/[0.03] ring-1 ring-white/[0.08] flex items-center justify-center text-sm shrink-0">${this.fileIcon(file.type)}</div>
           <div class="flex items-center gap-0.5">
             <button type="button" onclick="DIMDRIVE.toggleStar('${file.id}', event)" class="text-[10px] p-0.5 hover:text-amber-400 transition ${file.starred ? 'text-amber-400' : 'text-slate-600 opacity-0 group-hover:opacity-100'}"><i class="fa-${file.starred ? 'solid' : 'regular'} fa-star"></i></button>
             <button type="button" onclick="DIMDRIVE.copyShareLink(${JSON.stringify(file.name)}, event)" class="text-[10px] p-0.5 text-slate-500 hover:text-slate-200 opacity-0 group-hover:opacity-100 transition"><i class="fa-solid fa-link"></i></button>
           </div>
         </div>
         <div>
-          <h4 class="text-[10px] font-bold text-slate-100 truncate group-hover:text-amber-400">${this.escape(file.name)}</h4>
-          <p class="line-clamp-2 mt-1 leading-snug bg-slate-950/60 p-1.5 rounded-md border border-slate-800/60 font-mono text-[9px] text-slate-400">"${this.escape(this.previewFromFile(file))}"</p>
+          <h4 class="text-[10px] font-bold text-slate-100 truncate group-hover:text-amber-200">${this.escape(file.name)}</h4>
+          <p class="line-clamp-2 mt-1 leading-snug bg-white/[0.03] p-1.5 rounded-md ring-1 ring-white/[0.06] font-mono text-[9px] text-slate-400">"${this.escape(this.previewFromFile(file))}"</p>
         </div>
-        <div class="pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[9px] text-slate-400">
+        <div class="pt-1.5 border-t border-white/[0.06] flex items-center justify-between text-[9px] text-slate-400">
           <span class="font-mono">${this.escape(file.size || '—')}</span>
           <span>${this.escape(this.formatStamp(file.updatedAt))}</span>
         </div>
       </div>`).join('')}
     </div>`;
-    const list = `<div class="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden">
-      <table class="w-full text-left border-collapse text-[10px]">
-        <thead><tr class="bg-slate-900 border-b border-slate-800 text-[9px] uppercase font-bold text-slate-400">
-          <th class="py-2 px-3">Name</th><th class="py-2 px-3 hidden sm:table-cell">Category</th><th class="py-2 px-3 hidden md:table-cell">Owner</th><th class="py-2 px-3">Last Modified</th><th class="py-2 px-3 text-right">Size</th><th class="py-2 px-3 text-center">Actions</th>
+    const list = `<div class="rounded-2xl ring-1 ring-white/[0.06] bg-gradient-to-b from-white/[0.035] to-transparent overflow-hidden">
+      <table class="w-full text-left text-[11px] text-slate-300">
+        <thead><tr class="bg-white/[0.02] text-slate-400 text-[9px] uppercase tracking-wider border-b border-white/[0.06]">
+          <th class="py-2.5 px-3">Name</th><th class="py-2.5 px-3 hidden sm:table-cell">Category</th><th class="py-2.5 px-3 hidden md:table-cell">Owner</th><th class="py-2.5 px-3">Last Modified</th><th class="py-2.5 px-3 text-right">Size</th><th class="py-2.5 px-3 text-center">Actions</th>
         </tr></thead>
-        <tbody class="divide-y divide-slate-800/60">
-          ${files.map((file) => `<tr onclick="DIMDRIVE.select('${file.id}')" class="cursor-pointer transition hover:bg-slate-800/50 ${this.selectedId === file.id ? 'bg-amber-500/10 border-l-2 border-l-amber-500' : ''}">
+        <tbody class="divide-y divide-white/[0.05]">
+          ${files.map((file) => `<tr onclick="DIMDRIVE.select('${file.id}')" class="cursor-pointer transition hover:bg-white/[0.03] ${this.selectedId === file.id ? 'bg-amber-500/10' : ''}">
             <td class="py-1.5 px-3 font-semibold text-slate-200">
               <div class="flex items-center gap-2"><span class="text-sm">${this.fileIcon(file.type)}</span><span class="truncate max-w-xs">${this.escape(file.name)}</span>${file.starred ? '<i class="fa-solid fa-star text-amber-400 text-[8px]"></i>' : ''}</div>
             </td>
@@ -13084,7 +13105,7 @@ const DIMDRIVE = {
     </div>`;
     return `<div class="space-y-2">
       <div class="flex items-center justify-between">
-        <h3 class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Files (${files.length})</h3>
+        <h3 class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Files (${files.length})</h3>
         <span class="text-[9px] text-slate-500 font-mono">Click a file to inspect</span>
       </div>
       ${files.length === 0 ? empty : (this.viewMode === 'grid' ? grid : list)}
@@ -13119,38 +13140,38 @@ const DIMDRIVE = {
           : `DIMDRIVE.openInWriteSpace('${selected.id}')`;
     panel.innerHTML = `
       <div class="space-y-3">
-        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-          <h3 class="text-[9px] font-bold text-slate-300 uppercase tracking-wider">File Details</h3>
+        <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+          <h3 class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">File Details</h3>
           <button type="button" onclick="DIMDRIVE.toggleDetails()" class="text-slate-500 hover:text-slate-200 text-[10px]"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center space-y-2">
-          <div class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 mx-auto flex items-center justify-center text-xl">${this.fileIcon(selected.type)}</div>
+        <div class="rounded-2xl ring-1 ring-white/[0.06] bg-gradient-to-b from-white/[0.035] to-transparent p-3 text-center space-y-2">
+          <div class="w-12 h-12 rounded-xl bg-white/[0.03] ring-1 ring-white/[0.08] mx-auto flex items-center justify-center text-xl">${this.fileIcon(selected.type)}</div>
           <div>
             <h4 class="text-[10px] font-bold text-slate-100 break-words">${this.escape(selected.name)}</h4>
-            <span class="text-[9px] text-amber-400 font-mono mt-0.5 block">${this.escape(String(selected.type || 'file').toUpperCase())} • ${this.escape(selected.size || '—')}</span>
+            <span class="text-[9px] text-amber-300 font-mono mt-0.5 block">${this.escape(String(selected.type || 'file').toUpperCase())} • ${this.escape(selected.size || '—')}</span>
           </div>
-          <div class="bg-slate-900/90 rounded-lg p-2 border border-slate-800 text-left font-mono text-[9px] text-slate-300 space-y-1">
-            <span class="text-[8px] text-slate-500 uppercase font-bold block">Text Preview</span>
+          <div class="rounded-xl p-2 ring-1 ring-white/[0.06] bg-white/[0.03] text-left font-mono text-[9px] text-slate-300 space-y-1">
+            <span class="text-[8px] text-slate-500 uppercase font-bold tracking-[0.14em] block">Text Preview</span>
             <p class="line-clamp-3 leading-snug italic">"${this.escape(this.previewFromFile(selected))}"</p>
           </div>
         </div>
         <div class="space-y-1.5 text-[10px]">
-          <h4 class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">System Metadata</h4>
-          <div class="bg-slate-950 rounded-lg p-2 border border-slate-800 space-y-1.5 text-[10px]">
+          <h4 class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">System Metadata</h4>
+          <div class="rounded-xl p-2 ring-1 ring-white/[0.06] bg-white/[0.03] space-y-1.5 text-[10px]">
             <div class="flex justify-between text-slate-400"><span>Category:</span><span class="text-slate-200 font-medium">${this.escape(selected.category || '—')}</span></div>
             <div class="flex justify-between text-slate-400"><span>Owner:</span><span class="text-slate-200 font-medium">${this.escape(selected.owner || 'You')}</span></div>
-            <div class="flex justify-between text-slate-400"><span>Sharing Status:</span><span class="text-amber-400 font-semibold">${this.escape(selected.permission || 'Private')}</span></div>
+            <div class="flex justify-between text-slate-400"><span>Sharing Status:</span><span class="text-amber-300 font-semibold">${this.escape(selected.permission || 'Private')}</span></div>
             <div class="flex justify-between text-slate-400"><span>Created:</span><span class="text-slate-300 font-mono">${this.escape(this.formatStamp(selected.createdAt))}</span></div>
             <div class="flex justify-between text-slate-400"><span>Last Modified:</span><span class="text-slate-300 font-mono">${this.escape(this.formatStamp(selected.updatedAt))}</span></div>
           </div>
         </div>
       </div>
-      <div class="space-y-1.5 pt-3 border-t border-slate-800">
-        ${canOpen ? `<button type="button" onclick="${openFn}" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] py-1.5 rounded-lg transition">${openLabel}</button>` : ''}
-        ${this.isMediaFolder(selected.folder) ? `<button type="button" onclick="DIMDRIVE.openInVault('${selected.id}')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] py-1.5 rounded-lg border border-slate-700 transition">Open in Media Vault</button>` : ''}
-        <button type="button" onclick='DIMDRIVE.copyShareLink(${JSON.stringify(selected.name)})' class="w-full ${canOpen ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'} font-bold text-[10px] py-1.5 rounded-lg transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-link"></i> Copy Public Link</button>
-        <button type="button" onclick="DIMDRIVE.download('${selected.id}')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[10px] py-1.5 rounded-lg border border-slate-700 transition">Download</button>
-        <button type="button" onclick="DIMDRIVE.remove('${selected.id}')" class="w-full bg-transparent hover:bg-rose-500/10 text-rose-400 font-medium text-[10px] py-1 rounded-lg transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-trash-can"></i> Delete File</button>
+      <div class="space-y-1.5 pt-3 border-t border-white/[0.06]">
+        ${canOpen ? `<button type="button" onclick="${openFn}" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] py-1.5 rounded-full transition">${openLabel}</button>` : ''}
+        ${this.isMediaFolder(selected.folder) ? `<button type="button" onclick="DIMDRIVE.openInVault('${selected.id}')" class="w-full bg-white/[0.03] hover:bg-white/[0.06] text-slate-200 font-bold text-[10px] py-1.5 rounded-full ring-1 ring-white/[0.08] transition">Open in Media Vault</button>` : ''}
+        <button type="button" onclick='DIMDRIVE.copyShareLink(${JSON.stringify(selected.name)})' class="w-full ${canOpen ? 'bg-white/[0.03] hover:bg-white/[0.06] text-slate-200 ring-1 ring-white/[0.08]' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'} font-bold text-[10px] py-1.5 rounded-full transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-link"></i> Copy Public Link</button>
+        <button type="button" onclick="DIMDRIVE.download('${selected.id}')" class="w-full bg-white/[0.03] hover:bg-white/[0.06] text-slate-200 font-semibold text-[10px] py-1.5 rounded-full ring-1 ring-white/[0.08] transition">Download</button>
+        <button type="button" onclick="DIMDRIVE.remove('${selected.id}')" class="w-full bg-transparent hover:bg-rose-500/10 text-rose-400 font-medium text-[10px] py-1 rounded-full transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-trash-can"></i> Delete File</button>
       </div>`;
   },
 
@@ -13174,8 +13195,8 @@ const DIMDRIVE = {
         const folder = this.workspace().folders.concat([{ id: 'user', name: 'WriteSpace & Uploads' }]).find((f) => f.id === this.folderId);
         title.innerHTML = `<button type="button" onclick="DIMDRIVE.folderId=null; DIMDRIVE.render();" class="text-slate-400 hover:text-amber-400 mr-1"><i class="fa-solid fa-arrow-left"></i></button> ${this.escape(folder ? folder.name : 'Folder')}`;
       } else {
-        const labels = { drive: 'My Drive', uploads: 'Uploads', recent: 'Recent', starred: 'Starred', writespace: 'WriteSpace', journals: 'Journals', notepad: 'dimPad', dimadai: 'Dimad AI', media: 'Media', trash: 'Trash' };
-        title.textContent = labels[this.tab] || this.tab;
+        const labels = { drive: 'My Drive', uploads: 'Uploads', recent: 'Recent', starred: 'Starred', writespace: 'WriteSpace', journals: 'Journals', notepad: 'dimPad', dimadai: 'dimad AI', media: 'Media', trash: 'Trash' };
+        title.innerHTML = dimadBrandLabel(labels[this.tab] || this.tab);
       }
     }
     const chip = document.getElementById('dimdrive-filter-chip');
@@ -15919,7 +15940,7 @@ const WRITESPACE = {
       else if (words < 600) lines.push(`You’re at ${words} words. Add a concrete example or FAQ block to pass thin-content filters.`);
       else lines.push(`${words} words is enough depth. Next: one descriptive subhead every 150–200 words.`);
       if (slug && kw && !slug.toLowerCase().includes(kw.toLowerCase().split(' ')[0])) lines.push(`Slug “${slug}” doesn’t echo the keyword. Use a short hyphenated version of the focus phrase.`);
-      lines.push('Add internal links to one related DIMAD post and one outbound source. Search engines treat that as topical confidence.');
+      lines.push('Add internal links to one related dimad post and one outbound source. Search engines treat that as topical confidence.');
       const text = lines.map((line, i) => `${i + 1}. ${line}`).join('\n');
       s.lastSeoFeedback = text;
       this.persist(s);
@@ -17286,16 +17307,20 @@ const WRITESPACE = {
 
 const PIPELINE = {
   storageKey: 'dimad_content_pipeline',
-  openStatuses: ['Target', 'Pitched', 'Negotiating', 'Active Collab', 'Paid'],
-  statuses: ['Target', 'Pitched', 'Negotiating', 'Active Collab', 'Paid', 'Closed'],
+  openStatuses: ['Pitched', 'Inbound', 'Active', 'Booked', 'Delivered', 'Invoiced', 'Paid'],
+  statuses: ['Pitched', 'Inbound', 'Active', 'Booked', 'Delivered', 'Invoiced', 'Paid', 'Lost'],
+  jobStatuses: ['Active', 'Booked', 'Delivered'],
+  closedStatuses: ['Lost'],
   showClosed: false,
+  showJobs: false,
   sortKey: '',
   sortDir: 'asc',
+  draftDeliverables: [],
   seed: [
-    { id: 1, name: 'Glossier', contact: 'sarah@glossier.com', sector: 'Beauty / Skincare', status: 'Negotiating', profit: '$1,200', websitePitch: 'https://glossier.com/pages/creators', origin: 'we', description: 'UGC skincare routine + unboxing for new cloud paint.', pitchDate: '2026-10-18', startDate: '2026-10-20', endDate: '2026-11-30', dueDate: '2026-11-07' },
+    { id: 1, name: 'Glossier', contact: 'sarah@glossier.com', sector: 'Beauty / Skincare', status: 'Pitched', profit: '$1,200', websitePitch: 'https://glossier.com/pages/creators', origin: 'we', description: 'UGC skincare routine + unboxing for new cloud paint.', pitchDate: '2026-10-18', startDate: '2026-10-20', endDate: '2026-11-30', dueDate: '2026-11-07' },
     { id: 2, name: 'Gymshark', contact: 'partnerships@gymshark.com', sector: 'Fitness', status: 'Pitched', profit: '$800', websitePitch: 'https://gymshark.com/pages/influencers', origin: 'we', description: 'Training-day reel series in new seamless drop.', pitchDate: '2026-10-28', startDate: '', endDate: '', dueDate: '2026-11-12' },
-    { id: 3, name: 'Article', contact: 'ugc@article.com', sector: 'Home / Living', status: 'Active Collab', profit: '$2,500', websitePitch: 'https://article.com/collabs', origin: 'them', description: 'They reached out for a living-room styling video.', pitchDate: '2026-09-22', startDate: '2026-10-01', endDate: '2026-12-15', dueDate: '2026-11-21' },
-    { id: 4, name: 'Notion', contact: 'creators@notion.so', sector: 'Tech / Productivity', status: 'Target', profit: '$1,500', websitePitch: '', origin: 'we', description: 'Shorts walkthrough of creator CRM in Notion.', pitchDate: '', startDate: '', endDate: '', dueDate: '2026-12-01' },
+    { id: 3, name: 'Article', contact: 'ugc@article.com', sector: 'Home / Living', status: 'Active', profit: '$2,500', websitePitch: 'https://article.com/collabs', origin: 'them', description: 'They reached out for a living-room styling video.', pitchDate: '2026-09-22', startDate: '2026-10-01', endDate: '2026-12-15', dueDate: '2026-11-21' },
+    { id: 4, name: 'Notion', contact: 'creators@notion.so', sector: 'Tech / Productivity', status: 'Pitched', profit: '$1,500', websitePitch: '', origin: 'we', description: 'Shorts walkthrough of creator CRM in Notion.', pitchDate: '', startDate: '', endDate: '', dueDate: '2026-12-01' },
     { id: 5, name: 'AG1 Athletic Greens', contact: 'influencers@drinkag1.com', sector: 'Wellness', status: 'Paid', profit: '$3,000', websitePitch: 'https://drinkag1.com/creators', origin: 'them', description: '30-day morning routine integration. Paid in full.', pitchDate: '2026-08-14', startDate: '2026-09-01', endDate: '2026-09-30', dueDate: '2026-09-30' }
   ],
 
@@ -17307,11 +17332,23 @@ const PIPELINE = {
       .replace(/"/g, '&quot;');
   },
 
+  emptyProduction() {
+    return { hooks: '', deliverables: [], driveUrl: '' };
+  },
+
+  emptyPublishing() {
+    return { goLiveDate: '', draftDue: '', platform: '', postedAt: '', writeSpaceDocId: '', caption: '' };
+  },
+
+  emptyBilling() {
+    return { amount: '', invoiceRef: '', paymentLink: '', accountId: '', dueDate: '', paidAt: '', invoiceId: '' };
+  },
+
   emptyRecord() {
     return {
       id: '',
       name: '',
-      status: 'Target',
+      status: 'Pitched',
       sector: '',
       contact: '',
       profit: '',
@@ -17322,40 +17359,163 @@ const PIPELINE = {
       pitchDate: '',
       startDate: '',
       endDate: '',
-      dueDate: ''
+      dueDate: '',
+      production: this.emptyProduction(),
+      publishing: this.emptyPublishing(),
+      billing: this.emptyBilling()
     };
+  },
+
+  mapLegacyStatus(status, origin) {
+    const raw = String(status || '').trim();
+    if (this.statuses.includes(raw)) return raw;
+    if (raw === 'Target' || raw === 'Sent') return origin === 'them' ? 'Inbound' : 'Pitched';
+    if (raw === 'Negotiating') return 'Pitched';
+    if (raw === 'Active Collab') return 'Active';
+    if (raw === 'Closed') return 'Lost';
+    return origin === 'them' ? 'Inbound' : 'Pitched';
+  },
+
+  normalizeDeliverable(item, index) {
+    const row = item && typeof item === 'object' ? item : { text: String(item || '') };
+    return {
+      id: String(row.id || `d-${index + 1}`),
+      text: String(row.text || row.title || '').trim(),
+      due: String(row.due || row.dueDate || ''),
+      done: !!(row.done || row.completed)
+    };
+  },
+
+  normalizeProduction(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const deliverables = Array.isArray(src.deliverables)
+      ? src.deliverables.map((item, i) => this.normalizeDeliverable(item, i)).filter((item) => item.text)
+      : [];
+    return {
+      hooks: String(src.hooks || src.script || ''),
+      deliverables,
+      driveUrl: String(src.driveUrl || src.driveLink || '')
+    };
+  },
+
+  normalizePublishing(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    return {
+      goLiveDate: String(src.goLiveDate || ''),
+      draftDue: String(src.draftDue || ''),
+      platform: String(src.platform || ''),
+      postedAt: String(src.postedAt || ''),
+      writeSpaceDocId: String(src.writeSpaceDocId || ''),
+      caption: String(src.caption || '')
+    };
+  },
+
+  normalizeBilling(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    return {
+      amount: String(src.amount || ''),
+      invoiceRef: String(src.invoiceRef || ''),
+      paymentLink: String(src.paymentLink || ''),
+      accountId: String(src.accountId || ''),
+      dueDate: String(src.dueDate || ''),
+      paidAt: String(src.paidAt || ''),
+      invoiceId: String(src.invoiceId || ''),
+      clientId: String(src.clientId || '')
+    };
+  },
+
+  parseMoney(value) {
+    const n = parseFloat(String(value || '').replace(/[^0-9.]/g, ''));
+    return Number.isFinite(n) ? n : 0;
+  },
+
+  formatMoney(value) {
+    const n = this.parseMoney(value);
+    if (!n) return String(value || '').trim();
+    return '$' + n.toLocaleString('en-US', { maximumFractionDigits: n % 1 ? 2 : 0 });
   },
 
   normalize(row) {
     const base = this.emptyRecord();
+    const src = row && typeof row === 'object' ? row : {};
+    const origin = src.origin === 'them' ? 'them' : 'we';
     return {
       ...base,
-      ...row,
-      sector: row.sector || row.niche || '',
-      profit: row.profit || row.value || '',
-      websitePitch: row.websitePitch || row.website || '',
-      origin: row.origin === 'them' ? 'them' : 'we',
-      description: row.description || '',
-      mediaIds: Array.isArray(row.mediaIds) ? row.mediaIds.map(String) : [],
-      pitchDate: row.pitchDate || row.startDate || '',
-      startDate: row.startDate || '',
-      endDate: row.endDate || '',
-      dueDate: row.dueDate || ''
+      ...src,
+      sector: src.sector || src.niche || '',
+      profit: src.profit || src.value || src.estValue || '',
+      websitePitch: src.websitePitch || src.website || '',
+      origin,
+      description: src.description || '',
+      mediaIds: Array.isArray(src.mediaIds) ? src.mediaIds.map(String) : [],
+      pitchDate: src.pitchDate || src.startDate || '',
+      startDate: src.startDate || '',
+      endDate: src.endDate || '',
+      dueDate: src.dueDate || src.followUpDate || '',
+      status: this.mapLegacyStatus(src.status, origin),
+      production: this.normalizeProduction(src.production),
+      publishing: this.normalizePublishing(src.publishing),
+      billing: this.normalizeBilling(src.billing)
     };
   },
 
+  migrateProductionOntoDeals(rows) {
+    if (typeof SCHEDULER === 'undefined' || typeof SCHEDULER.loadProd !== 'function') return rows;
+    let changed = false;
+    let prod = [];
+    try { prod = SCHEDULER.loadProd(); } catch (err) { prod = []; }
+    const next = rows.map((row) => {
+      const deal = this.normalize(row);
+      const match = prod.find((item) => String(item.brand || '').toLowerCase().includes(String(deal.name || '').toLowerCase())
+        || String(deal.name || '').toLowerCase().includes(String(item.brand || '').split('(')[0].trim().toLowerCase()));
+      if (!match) return deal;
+      const production = this.normalizeProduction(deal.production);
+      if (!production.hooks && match.script) {
+        production.hooks = match.script;
+        changed = true;
+      }
+      if (!production.driveUrl && match.driveLink) {
+        production.driveUrl = match.driveLink;
+        changed = true;
+      }
+      if (!production.deliverables.length && Array.isArray(match.checklists) && match.checklists.length) {
+        production.deliverables = match.checklists.map((check, i) => this.normalizeDeliverable({
+          id: check.id || `d-${i + 1}`,
+          text: check.text,
+          due: i === 0 ? (match.dueDate || '') : '',
+          done: !!check.completed
+        }, i));
+        changed = true;
+      }
+      return { ...deal, production };
+    });
+    if (changed) this.persist(next);
+    return next;
+  },
+
   load() {
+    let rows = null;
     try {
-      const rows = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
-      if (Array.isArray(rows) && rows.length) return rows.map((row) => this.normalize(row));
+      const parsed = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
+      if (Array.isArray(parsed) && parsed.length) rows = parsed.map((row) => this.normalize(row));
     } catch (err) { /* empty */ }
-    const seed = this.seed.map((row) => this.normalize(row));
-    this.persist(seed);
-    return seed;
+    if (!rows) {
+      rows = this.seed.map((row) => this.normalize(row));
+      this.persist(rows);
+    }
+    return this.migrateProductionOntoDeals(rows);
   },
 
   persist(brands) {
-    localStorage.setItem(this.storageKey, JSON.stringify(brands));
+    localStorage.setItem(this.storageKey, JSON.stringify(brands.map((row) => this.normalize(row))));
+  },
+
+  isClosed(row) {
+    return this.closedStatuses.includes(row.status) || row.status === 'Closed';
+  },
+
+  isJob(row) {
+    return this.jobStatuses.includes(row.status);
   },
 
   renderStudio() {
@@ -17382,13 +17542,18 @@ const PIPELINE = {
 
   statusBadgeClass(status) {
     const map = {
-      Target: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
       Pitched: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+      Inbound: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+      Active: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+      Booked: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+      Delivered: 'bg-cyan-500/15 text-cyan-200 border-cyan-500/30',
+      Invoiced: 'bg-amber-500/20 text-amber-200 border-amber-500/40',
+      Paid: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40',
+      Lost: 'bg-slate-600/20 text-slate-400 border-slate-600/30',
+      Target: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
       Negotiating: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
       'Active Collab': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-      Paid: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40',
-      Closed: 'bg-slate-600/20 text-slate-400 border-slate-600/30',
-      Sent: 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+      Closed: 'bg-slate-600/20 text-slate-400 border-slate-600/30'
     };
     return map[status] || 'bg-white/5 text-slate-300 border-white/10';
   },
@@ -17399,10 +17564,10 @@ const PIPELINE = {
     const status = document.getElementById('cc-pipeline-status')?.value || 'all';
     let rows = this.load();
     if (status === 'all') rows = rows.filter((row) => this.openStatuses.includes(row.status));
-    else rows = rows.filter((row) => row.status === status);
+    else rows = rows.filter((row) => row.status === this.mapLegacyStatus(status, row.origin) || row.status === status);
     rows = this.sorted(rows).slice(0, 8);
     if (!rows.length) {
-      root.innerHTML = `<p class="text-slate-500 px-1 py-2">${status === 'Closed' ? 'No closed deals.' : 'No pipeline deals for this status.'}</p>`;
+      root.innerHTML = `<p class="text-slate-500 px-1 py-2">${status === 'Lost' || status === 'Closed' ? 'No closed deals.' : 'No pipeline deals for this status.'}</p>`;
       return;
     }
     root.innerHTML = rows.map((row) => `
@@ -17428,7 +17593,7 @@ const PIPELINE = {
   },
 
   pipelineValue(brands) {
-    return brands.reduce((acc, curr) => acc + (parseInt(String(curr.profit || '').replace(/[^0-9]/g, ''), 10) || 0), 0);
+    return brands.reduce((acc, curr) => acc + this.parseMoney(curr.profit), 0);
   },
 
   parseDate(value) {
@@ -17472,8 +17637,9 @@ const PIPELINE = {
     const due = document.getElementById('pl-filter-due')?.value || 'all';
     const siteQ = (document.getElementById('pl-filter-site')?.value || '').trim().toLowerCase();
     return brands.filter((row) => {
-      const isClosed = row.status === 'Closed';
-      if (this.showClosed ? !isClosed : isClosed) return false;
+      const closed = this.isClosed(row);
+      if (this.showClosed ? !closed : closed) return false;
+      if (this.showJobs && !this.isJob(row)) return false;
       if (status !== 'all' && row.status !== status) return false;
       if (sector !== 'all' && row.sector !== sector) return false;
       const hasSite = !!(row.websitePitch || '').trim();
@@ -17491,12 +17657,12 @@ const PIPELINE = {
     const sectorEl = document.getElementById('pl-filter-sector');
     if (statusEl) {
       const current = statusEl.value || 'all';
-      const opts = this.showClosed ? ['Closed'] : this.openStatuses;
+      const opts = this.showClosed ? this.closedStatuses : this.openStatuses;
       statusEl.innerHTML = this.showClosed
-        ? '<option value="Closed">Closed</option>'
+        ? '<option value="Lost">Lost</option>'
         : `<option value="all">All statuses</option>${opts.map((s) => `<option value="${this.escape(s)}">${this.escape(s)}</option>`).join('')}`;
-      statusEl.value = opts.includes(current) || current === 'all' ? current : (this.showClosed ? 'Closed' : 'all');
-      if (this.showClosed) statusEl.value = 'Closed';
+      statusEl.value = opts.includes(current) || current === 'all' ? current : (this.showClosed ? 'Lost' : 'all');
+      if (this.showClosed) statusEl.value = 'Lost';
     }
     if (sectorEl) {
       const current = sectorEl.value || 'all';
@@ -17520,9 +17686,9 @@ const PIPELINE = {
     if (!key) return rows;
     const dir = this.sortDir === 'desc' ? -1 : 1;
     return [...rows].sort((a, b) => {
-      if (key === 'pitchDate') {
-        const av = a.pitchDate || '';
-        const bv = b.pitchDate || '';
+      if (key === 'pitchDate' || key === 'dueDate') {
+        const av = a[key] || '';
+        const bv = b[key] || '';
         if (!av && !bv) return 0;
         if (!av) return 1;
         if (!bv) return -1;
@@ -17549,11 +17715,68 @@ const PIPELINE = {
     });
   },
 
-  toggleClosedFolder() {
-    this.showClosed = !this.showClosed;
+  tabClass(on) {
+    return on
+      ? 'px-3 py-1.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35'
+      : 'px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200';
+  },
+
+  showAllJobs() {
+    this.showClosed = false;
+    this.showJobs = false;
     const statusEl = document.getElementById('pl-filter-status');
-    if (statusEl) statusEl.value = this.showClosed ? 'Closed' : 'all';
+    if (statusEl) statusEl.value = 'all';
     this.render();
+  },
+
+  toggleClosedFolder() {
+    this.showClosed = true;
+    this.showJobs = false;
+    const statusEl = document.getElementById('pl-filter-status');
+    if (statusEl) statusEl.value = 'Lost';
+    this.render();
+  },
+
+  toggleJobsFilter() {
+    this.showJobs = true;
+    this.showClosed = false;
+    const statusEl = document.getElementById('pl-filter-status');
+    if (statusEl) statusEl.value = 'all';
+    this.render();
+  },
+
+  renderJobsPanel(rows) {
+    const panel = document.getElementById('pl-jobs-panel');
+    const list = document.getElementById('pl-jobs-list');
+    const count = document.getElementById('pl-jobs-count');
+    const btn = document.getElementById('pl-jobs-btn');
+    const allBtn = document.getElementById('pl-all-btn');
+    const closedBtn = document.getElementById('pl-closed-btn');
+    const onAll = !this.showJobs && !this.showClosed;
+    if (allBtn) allBtn.className = this.tabClass(onAll);
+    if (btn) btn.className = this.tabClass(this.showJobs);
+    if (closedBtn) closedBtn.className = this.tabClass(this.showClosed);
+    if (!panel || !list) return;
+    panel.classList.toggle('hidden', !this.showJobs);
+    if (!this.showJobs) return;
+    const jobs = rows.filter((row) => this.isJob(row));
+    if (count) count.textContent = `${jobs.length} job${jobs.length === 1 ? '' : 's'}`;
+    if (!jobs.length) {
+      list.innerHTML = '<p class="text-[11px] text-slate-500">No active jobs yet. Move a deal to Active to open the job workspace.</p>';
+      return;
+    }
+    list.innerHTML = jobs.map((row) => {
+      const production = this.normalizeProduction(row.production);
+      const openItems = production.deliverables.filter((item) => !item.done).length;
+      const needsDate = production.deliverables.filter((item) => !item.due).length;
+      return `<button type="button" onclick="PIPELINE.openDetail(${Number(row.id)})" class="w-full flex items-center justify-between gap-2 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] px-3 py-2 text-left hover:bg-white/[0.05] hover:ring-amber-500/30">
+        <span class="min-w-0">
+          <span class="block text-[12px] font-semibold text-white truncate">${this.escape(row.name)}</span>
+          <span class="block text-[10px] text-slate-500">${this.escape(row.status)} · ${openItems} open deliverable${openItems === 1 ? '' : 's'}${needsDate ? ` · ${needsDate} need a date` : ''}</span>
+        </span>
+        <span class="text-[10px] text-amber-300 font-mono">${this.escape(row.profit || '')}</span>
+      </button>`;
+    }).join('');
   },
 
   mount() {
@@ -17568,47 +17791,47 @@ const PIPELINE = {
     const body = document.getElementById('pl-rows');
     const metrics = document.getElementById('pl-metrics');
     const all = this.load();
-    const openRows = all.filter((row) => row.status !== 'Closed');
-    const closedRows = all.filter((row) => row.status === 'Closed');
+    const openRows = all.filter((row) => !this.isClosed(row));
+    const closedRows = all.filter((row) => this.isClosed(row));
     if (body) {
       this.fillFilters(all);
       const rows = this.sorted(this.filtered());
       this.syncSortMarks();
+      this.renderJobsPanel(all);
       const heading = document.getElementById('pl-heading');
       const subhead = document.getElementById('pl-subhead');
       const closedBtn = document.getElementById('pl-closed-btn');
       if (heading) heading.textContent = this.showClosed ? 'Closed outreach' : 'Creator Pipeline';
       if (subhead) {
         subhead.textContent = this.showClosed
-          ? 'Closed folder. Change status on a record to move it back into the live pipeline.'
-          : 'Spreadsheet view. Click a business to open the full pitch record.';
+          ? 'Lost folder. Change status on a record to move it back into the live pipeline.'
+          : 'One deal record from first pitch through paid. Click a business to open the job.';
       }
       if (closedBtn) {
-        closedBtn.textContent = this.showClosed ? 'Back to Pipeline' : `View Closed${closedRows.length ? ` (${closedRows.length})` : ''}`;
+        closedBtn.textContent = closedRows.length ? `View Closed (${closedRows.length})` : 'View Closed';
       }
       if (metrics) {
         const metricRows = this.showClosed ? closedRows : openRows;
-        const statusHtml = (this.showClosed ? ['Closed'] : this.openStatuses).map((status) => {
+        const statusHtml = (this.showClosed ? this.closedStatuses : this.openStatuses).map((status) => {
           const n = all.filter((row) => row.status === status).length;
-          return `<div class="border-l border-slate-800 pl-5">
-            <span class="block text-slate-400">${this.escape(status)}</span>
-            <span class="text-base font-semibold text-white">${n}</span>
+          return `<div class="pl-kpi">
+            <div class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">${this.escape(status)}</div>
+            <div class="text-lg font-bold text-slate-50 tracking-tight mt-1">${n}</div>
           </div>`;
         }).join('');
-        metrics.innerHTML = `<div>
-              <span class="block text-slate-400">${this.showClosed ? 'Closed Value' : 'Total Pipeline'}</span>
-              <span id="pl-total" class="text-base font-semibold text-amber-400">$${this.pipelineValue(metricRows).toLocaleString()}</span>
+        metrics.innerHTML = `<div class="pl-kpi">
+              <div class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">${this.showClosed ? 'Closed Value' : 'Total Pipeline'}</div>
+              <div id="pl-total" class="text-lg font-bold text-amber-100 tracking-tight mt-1">$${this.pipelineValue(metricRows).toLocaleString()}</div>
             </div>${statusHtml}`;
       }
       if (!rows.length) {
-        body.innerHTML = `<tr><td colspan="3" class="px-4 py-10 text-center text-slate-500 text-xs">${this.showClosed ? 'No closed outreach yet.' : 'No businesses match these filters.'}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="3" class="px-3 py-10 text-center text-slate-500 text-xs">${this.showClosed ? 'No closed outreach yet.' : 'No businesses match these filters.'}</td></tr>`;
       } else {
-        body.innerHTML = rows.map((row, i) => {
-          const zebra = i % 2 ? 'bg-slate-900' : 'bg-slate-950';
-          return `<tr onclick="PIPELINE.openDetail(${Number(row.id)})" class="${zebra} hover:bg-amber-950/30 cursor-pointer border-b border-slate-800">
-            <td class="px-4 py-2.5 text-white font-medium whitespace-nowrap">${this.escape(row.name)}</td>
-            <td class="px-4 py-2.5 text-amber-400 whitespace-nowrap">${this.escape(row.status)}</td>
-            <td class="px-4 py-2.5 text-slate-300 whitespace-nowrap font-mono text-[12px]">${this.escape(this.formatPitchDate(row.pitchDate))}</td>
+        body.innerHTML = rows.map((row) => {
+          return `<tr onclick="PIPELINE.openDetail(${Number(row.id)})" class="hover:bg-white/[0.03] cursor-pointer">
+            <td class="py-2.5 px-3 text-slate-50 font-bold whitespace-nowrap">${this.escape(row.name)}</td>
+            <td class="py-2.5 px-3 text-amber-300 whitespace-nowrap">${this.escape(row.status)}</td>
+            <td class="py-2.5 px-3 text-slate-400 whitespace-nowrap font-mono text-[10px]">${this.escape(this.formatPitchDate(row.dueDate || row.pitchDate))}</td>
           </tr>`;
         }).join('');
       }
@@ -17617,30 +17840,419 @@ const PIPELINE = {
     if (typeof this.renderStudio === 'function') this.renderStudio();
   },
 
+  setOrigin(origin, opts) {
+    const next = origin === 'them' ? 'them' : 'we';
+    const hidden = document.getElementById('pl-origin');
+    if (hidden) hidden.value = next;
+    const we = document.getElementById('pl-origin-we');
+    const them = document.getElementById('pl-origin-them');
+    const on = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35';
+    const off = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200';
+    if (we) we.className = next === 'we' ? on : off;
+    if (them) them.className = next === 'them' ? on : off;
+    const statusEl = document.getElementById('pl-status');
+    const id = document.getElementById('pl-id')?.value;
+    if (statusEl && !id && !(opts && opts.keepStatus)) {
+      statusEl.value = next === 'them' ? 'Inbound' : 'Pitched';
+    }
+    this.syncDrawerSections();
+  },
+
+  formatValueField() {
+    const el = document.getElementById('pl-profit');
+    if (!el) return;
+    const formatted = this.formatMoney(el.value);
+    if (formatted) el.value = formatted;
+  },
+
+  formatInvoiceAmount() {
+    const el = document.getElementById('pl-inv-amount');
+    if (!el) return;
+    const formatted = this.formatMoney(el.value);
+    if (formatted) el.value = formatted;
+  },
+
+  pipelineClientDraft() {
+    const company = (document.getElementById('pl-name')?.value || '').trim();
+    const contact = (document.getElementById('pl-contact')?.value || '').trim();
+    const parts = contact.split(/[\/,|]/).map((part) => part.trim()).filter(Boolean);
+    const emailMatch = contact.match(/[^\s\/,|]+@[^\s\/,|]+/);
+    const email = emailMatch ? emailMatch[0] : '';
+    const name = parts.find((part) => !/@/.test(part)) || company;
+    return {
+      name: name || company,
+      company,
+      email,
+      location: '',
+      timezone: '',
+      currency: 'USD',
+      defaultTerms: 'Net 15'
+    };
+  },
+
+  matchClient(dealName, clientId) {
+    if (typeof INVOICES === 'undefined') return null;
+    INVOICES.load();
+    if (clientId) {
+      const saved = INVOICES.clients.find((row) => String(row.id) === String(clientId));
+      if (saved) return saved;
+    }
+    const needle = String(dealName || '').trim().toLowerCase();
+    if (!needle) return null;
+    return INVOICES.clients.find((row) => String(row.company || '').toLowerCase() === needle || String(row.name || '').toLowerCase() === needle) || null;
+  },
+
+  clientSearchText(client) {
+    return [client && client.company, client && client.name, client && client.email]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+  },
+
+  clientMatchesQuery(client, query) {
+    const needle = String(query || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!needle) return true;
+    return this.clientSearchText(client).includes(needle);
+  },
+
+  clientOptionLabel(client) {
+    const company = client.company || client.name || 'Client';
+    return client.company && client.name && client.company !== client.name ? `${company} · ${client.name}` : company;
+  },
+
+  bindClientMenu() {
+    if (this.clientMenuBound) return;
+    this.clientMenuBound = true;
+    document.addEventListener('click', (event) => {
+      const wrap = document.getElementById('pl-inv-client-wrap');
+      if (!wrap || wrap.contains(event.target)) return;
+      this.closeClientMenu();
+    });
+  },
+
+  closeClientMenu() {
+    const menu = document.getElementById('pl-inv-client-menu');
+    if (menu) menu.classList.add('hidden');
+  },
+
+  toggleClientMenu(event) {
+    if (event) event.stopPropagation();
+    this.bindClientMenu();
+    const menu = document.getElementById('pl-inv-client-menu');
+    if (!menu) return;
+    const opening = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !opening);
+    if (opening) {
+      const search = document.getElementById('pl-inv-client-search');
+      if (search) search.focus();
+    }
+  },
+
+  chooseClient(id) {
+    const select = document.getElementById('pl-inv-client');
+    if (select) select.value = id || '';
+    const search = document.getElementById('pl-inv-client-search');
+    if (search) search.value = '';
+    this.closeClientMenu();
+    this.fillClients(id || '__keep_empty__');
+    this.onClientChange();
+  },
+
+  filterClients() {
+    const select = document.getElementById('pl-inv-client');
+    this.fillClients(select ? (select.value || '__keep_empty__') : '');
+  },
+
+  clientToggleLabel(current, clients) {
+    if (current === '__new__') return '+ New Client';
+    const selected = (clients || []).find((client) => String(client.id) === String(current));
+    return selected ? this.clientOptionLabel(selected) : 'Select...';
+  },
+
+  fillClients(selectedId) {
+    const select = document.getElementById('pl-inv-client');
+    const list = document.getElementById('pl-inv-client-list');
+    const label = document.getElementById('pl-inv-client-label');
+    const note = document.getElementById('pl-inv-client-note');
+    if (!select || !list) return;
+    this.bindClientMenu();
+    if (typeof INVOICES !== 'undefined') INVOICES.load();
+    const clients = (typeof INVOICES !== 'undefined' && Array.isArray(INVOICES.clients)) ? INVOICES.clients : [];
+    const dealName = (document.getElementById('pl-name')?.value || '').trim();
+    const keepEmpty = selectedId === '__keep_empty__';
+    const matched = this.matchClient(dealName, selectedId === '__new__' || keepEmpty ? '' : selectedId);
+    let current = keepEmpty ? '' : selectedId;
+    if (!keepEmpty && current !== '__new__' && !(current && clients.some((client) => String(client.id) === String(current)))) {
+      current = matched ? matched.id : '';
+    }
+    select.value = current || '';
+    if (label) label.textContent = this.clientToggleLabel(current, clients);
+    const query = document.getElementById('pl-inv-client-search')?.value || '';
+    const matches = clients.filter((client) => this.clientMatchesQuery(client, query));
+    list.innerHTML = matches.length
+      ? matches.map((client) => `<button type="button" onclick="PIPELINE.chooseClient('${this.escape(client.id)}')" class="w-full text-left px-2 py-1 rounded-md text-xs leading-tight ${String(client.id) === String(current) ? 'bg-amber-500/15 text-amber-200' : 'text-slate-200 hover:bg-white/[0.04]'}">${this.escape(this.clientOptionLabel(client))}</button>`).join('')
+      : `<p class="px-2 py-1 text-[11px] text-slate-500">${clients.length ? 'No clients match that search.' : 'No Billing clients yet.'}</p>`;
+    if (note) {
+      if (!clients.length) {
+        note.textContent = 'No Billing clients yet. Use + New Client — the invoice cannot be generated until the client is saved.';
+      } else if (query.trim() && !matches.length) {
+        note.textContent = 'No clients match that search. Try consecutive letters from the name or company.';
+      } else {
+        note.textContent = 'Select a saved Billing client, or use + New Client.';
+      }
+    }
+    this.onClientChange(true);
+  },
+
+  resetNewClientForm() {
+    ['pl-cli-name', 'pl-cli-company', 'pl-cli-email', 'pl-cli-location', 'pl-cli-tz'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    const currency = document.getElementById('pl-cli-currency');
+    const terms = document.getElementById('pl-cli-terms');
+    if (currency) currency.value = 'USD';
+    if (terms) terms.value = 'Net 15';
+  },
+
+  fillNewClientForm() {
+    const draft = this.pipelineClientDraft();
+    const set = (id, value) => {
+      const el = document.getElementById(id);
+      if (el && !el.value) el.value = value || '';
+    };
+    set('pl-cli-name', draft.name);
+    set('pl-cli-company', draft.company);
+    set('pl-cli-email', draft.email);
+    set('pl-cli-currency', draft.currency);
+    set('pl-cli-terms', draft.defaultTerms);
+  },
+
+  onClientChange(keepForm) {
+    const select = document.getElementById('pl-inv-client');
+    const box = document.getElementById('pl-new-client');
+    const creating = select && select.value === '__new__';
+    if (box) box.classList.toggle('hidden', !creating);
+    if (creating) this.fillNewClientForm();
+  },
+
+  savePipelineClient() {
+    const note = document.getElementById('pl-handoff-note');
+    if (typeof INVOICES === 'undefined' || typeof INVOICES.saveClientRecord !== 'function') return;
+    const payload = {
+      name: (document.getElementById('pl-cli-name')?.value || '').trim(),
+      company: (document.getElementById('pl-cli-company')?.value || '').trim(),
+      email: (document.getElementById('pl-cli-email')?.value || '').trim(),
+      location: (document.getElementById('pl-cli-location')?.value || '').trim() || 'Remote',
+      timezone: (document.getElementById('pl-cli-tz')?.value || '').trim() || 'UTC',
+      currency: document.getElementById('pl-cli-currency')?.value || 'USD',
+      defaultTerms: document.getElementById('pl-cli-terms')?.value || 'Net 15'
+    };
+    if (!payload.name) {
+      if (note) {
+        note.textContent = 'Add a client name before saving.';
+        note.classList.remove('hidden');
+      }
+      return;
+    }
+    const client = INVOICES.saveClientRecord(payload);
+    const search = document.getElementById('pl-inv-client-search');
+    if (search) search.value = '';
+    this.fillClients(client.id);
+    if (note) {
+      note.textContent = `Client saved: ${client.company || client.name}. Invoice handoff can now create the Billing invoice.`;
+      note.classList.remove('hidden');
+    }
+  },
+
+  fillAccounts(selectedId) {
+    const select = document.getElementById('pl-inv-account');
+    if (!select) return;
+    const current = selectedId !== undefined ? selectedId : (select.value || '');
+    const accounts = (typeof INVOICES !== 'undefined' && INVOICES.paymentAccounts) ? INVOICES.paymentAccounts() : [];
+    select.innerHTML = `<option value="">${accounts.length ? 'Select account (optional)' : 'No saved accounts yet'}</option>${accounts.map((acct) => `<option value="${this.escape(acct.id)}">${this.escape(acct.name)}${acct.descriptor ? ` · ${this.escape(acct.descriptor)}` : ''}</option>`).join('')}<option value="__new_client__">+ Create new client</option>`;
+    select.value = current === '__new_client__' ? '' : current;
+  },
+
+  onAccountChange() {
+    const select = document.getElementById('pl-inv-account');
+    if (!select || select.value !== '__new_client__') return;
+    select.value = '';
+    this.chooseClient('__new__');
+    this.resetNewClientForm();
+    this.onClientChange();
+  },
+
+  openBillingSetup() {
+    this.closeDetail();
+    if (typeof switchTab === 'function') switchTab('ent-invoices');
+    window.setTimeout(() => {
+      if (typeof INVOICES !== 'undefined') {
+        INVOICES.mount();
+        INVOICES.setTab('accounts');
+      }
+    }, 80);
+  },
+
+  renderDeliverables() {
+    const root = document.getElementById('pl-deliverables');
+    if (!root) return;
+    const rows = this.draftDeliverables || [];
+    if (!rows.length) {
+      root.innerHTML = '<p class="text-[10px] text-slate-500">No deliverables yet.</p>';
+      return;
+    }
+    root.innerHTML = rows.map((item, index) => `
+      <div class="flex flex-wrap items-center gap-2 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] px-2 py-1.5">
+        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="PIPELINE.toggleDeliverable(${index})" class="accent-amber-500">
+        <input value="${this.escape(item.text)}" oninput="PIPELINE.updateDeliverable(${index}, 'text', this.value)" placeholder="Deliverable" class="flex-1 min-w-[8rem] bg-transparent text-[12px] text-white outline-none">
+        <input type="date" value="${this.escape(item.due || '')}" onchange="PIPELINE.updateDeliverable(${index}, 'due', this.value)" class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-lg px-2 py-1 text-[11px] text-slate-200 [color-scheme:dark]">
+        <span class="text-[9px] uppercase tracking-wide ${item.due ? 'text-slate-500' : 'text-amber-300'}">${item.due ? 'Dated' : 'Needs Date'}</span>
+        <button type="button" onclick="PIPELINE.removeDeliverable(${index})" class="text-slate-500 hover:text-rose-300 text-[11px]">✕</button>
+      </div>
+    `).join('');
+  },
+
+  addDeliverable() {
+    this.draftDeliverables = this.draftDeliverables || [];
+    this.draftDeliverables.push({ id: `d-${Date.now()}`, text: '', due: '', done: false });
+    this.renderDeliverables();
+  },
+
+  updateDeliverable(index, key, value) {
+    if (!this.draftDeliverables[index]) return;
+    this.draftDeliverables[index][key] = value;
+    if (key === 'due') this.renderDeliverables();
+  },
+
+  toggleDeliverable(index) {
+    if (!this.draftDeliverables[index]) return;
+    this.draftDeliverables[index].done = !this.draftDeliverables[index].done;
+    this.renderDeliverables();
+  },
+
+  removeDeliverable(index) {
+    this.draftDeliverables.splice(index, 1);
+    this.renderDeliverables();
+  },
+
+  collectProduction() {
+    const rows = Array.from(document.querySelectorAll('#pl-deliverables > div')).map((row, index) => {
+      const inputs = row.querySelectorAll('input');
+      const prev = (this.draftDeliverables || [])[index] || {};
+      return {
+        id: prev.id || `d-${index + 1}`,
+        text: (inputs[1] && inputs[1].value) || prev.text || '',
+        due: (inputs[2] && inputs[2].value) || prev.due || '',
+        done: !!(inputs[0] && inputs[0].checked)
+      };
+    });
+    this.draftDeliverables = rows;
+    return this.normalizeProduction({
+      hooks: document.getElementById('pl-hooks')?.value || '',
+      driveUrl: (document.getElementById('pl-drive')?.value || '').trim(),
+      deliverables: rows.filter((item) => String(item.text || '').trim())
+    });
+  },
+
+  collectPublishing(prev) {
+    const base = this.normalizePublishing(prev);
+    return {
+      ...base,
+      goLiveDate: document.getElementById('pl-golive')?.value || '',
+      draftDue: document.getElementById('pl-draft-due')?.value || '',
+      platform: document.getElementById('pl-platform')?.value || ''
+    };
+  },
+
+  collectBilling(prev) {
+    const base = this.normalizeBilling(prev);
+    return {
+      ...base,
+      amount: (document.getElementById('pl-inv-amount')?.value || '').trim(),
+      invoiceRef: (document.getElementById('pl-inv-ref')?.value || '').trim(),
+      paymentLink: (document.getElementById('pl-inv-link')?.value || '').trim(),
+      accountId: document.getElementById('pl-inv-account')?.value || '',
+      dueDate: document.getElementById('pl-inv-due')?.value || '',
+      clientId: document.getElementById('pl-inv-client')?.value === '__new__' ? '' : (document.getElementById('pl-inv-client')?.value || '')
+    };
+  },
+
+  syncDrawerSections() {
+    const status = document.getElementById('pl-status')?.value || 'Pitched';
+    const job = document.getElementById('pl-active-job');
+    const invoice = document.getElementById('pl-invoice');
+    if (job) job.classList.toggle('hidden', !this.jobStatuses.includes(status) && status !== 'Invoiced' && status !== 'Paid');
+    const showInvoice = status === 'Delivered' || status === 'Invoiced' || status === 'Paid';
+    if (invoice) invoice.classList.toggle('hidden', !showInvoice);
+    if (showInvoice) {
+      const clientEl = document.getElementById('pl-inv-client');
+      this.fillClients(clientEl ? (clientEl.value || '__keep_empty__') : '');
+      this.fillAccounts();
+      const amount = document.getElementById('pl-inv-amount');
+      if (amount && !amount.value) amount.value = document.getElementById('pl-profit')?.value || '';
+      const due = document.getElementById('pl-inv-due');
+      if (due && !due.value) due.value = document.getElementById('pl-due')?.value || '';
+    }
+  },
+
+  onStatusChange() {
+    this.syncDrawerSections();
+  },
+
   fillForm(row) {
+    const rec = this.normalize(row);
     const set = (id, value) => {
       const el = document.getElementById(id);
       if (el) el.value = value || '';
     };
-    set('pl-id', row.id);
-    set('pl-name', row.name);
-    set('pl-status', row.status || 'Target');
-    set('pl-sector', row.sector);
-    set('pl-contact', row.contact);
-    set('pl-profit', row.profit);
-    set('pl-website', row.websitePitch);
-    set('pl-origin', row.origin || 'we');
-    set('pl-description', row.description);
-    set('pl-pitch', row.pitchDate);
-    set('pl-start', row.startDate);
-    set('pl-end', row.endDate);
-    set('pl-due', row.dueDate);
+    set('pl-id', rec.id);
+    set('pl-name', rec.name);
+    set('pl-status', rec.status || (rec.origin === 'them' ? 'Inbound' : 'Pitched'));
+    set('pl-sector', rec.sector);
+    set('pl-contact', rec.contact);
+    set('pl-profit', rec.profit);
+    set('pl-website', rec.websitePitch);
+    set('pl-description', rec.description);
+    set('pl-pitch', rec.pitchDate);
+    set('pl-start', rec.startDate);
+    set('pl-end', rec.endDate);
+    set('pl-due', rec.dueDate);
+    set('pl-hooks', rec.production.hooks);
+    set('pl-drive', rec.production.driveUrl);
+    set('pl-draft-due', rec.publishing.draftDue);
+    set('pl-golive', rec.publishing.goLiveDate);
+    set('pl-platform', rec.publishing.platform);
+    set('pl-inv-amount', rec.billing.amount || rec.profit);
+    const legacyLink = /^https?:\/\//i.test(rec.billing.invoiceRef) ? rec.billing.invoiceRef : '';
+    set('pl-inv-ref', legacyLink ? '' : rec.billing.invoiceRef);
+    set('pl-inv-link', rec.billing.paymentLink || legacyLink);
+    set('pl-inv-due', rec.billing.dueDate);
+    this.draftDeliverables = rec.production.deliverables.map((item) => ({ ...item }));
+    this.renderDeliverables();
+    this.setOrigin(rec.origin, { keepStatus: true });
+    const statusEl = document.getElementById('pl-status');
+    if (statusEl) statusEl.value = rec.status;
+    this.resetNewClientForm();
+    const clientSearch = document.getElementById('pl-inv-client-search');
+    if (clientSearch) clientSearch.value = '';
+    this.fillClients(rec.billing.clientId);
+    this.fillAccounts(rec.billing.accountId);
     const title = document.getElementById('pl-detail-title');
-    if (title) title.textContent = row.id ? row.name || 'Business record' : 'New reach-out';
+    if (title) title.textContent = rec.id ? rec.name || 'Business record' : 'New reach-out';
+    const more = document.getElementById('pl-more');
+    if (more) more.open = !!(rec.id && (rec.sector || rec.websitePitch || rec.description));
     const media = document.getElementById('pl-media');
     if (media && typeof MEDIA_VAULT !== 'undefined') {
-      media.innerHTML = MEDIA_VAULT.chipsHtml(row.mediaIds, `PIPELINE.removeMedia('${row.id}'`) || '<span class="text-[10px] text-slate-500">Nothing attached yet.</span>';
+      media.innerHTML = MEDIA_VAULT.chipsHtml(rec.mediaIds, `PIPELINE.removeMedia('${rec.id}'`) || '<span class="text-[10px] text-slate-500">Nothing attached yet.</span>';
     }
+    const note = document.getElementById('pl-handoff-note');
+    if (note) {
+      note.textContent = '';
+      note.classList.add('hidden');
+    }
+    this.syncDrawerSections();
   },
 
   openDetail(id) {
@@ -17662,40 +18274,266 @@ const PIPELINE = {
     modal.classList.remove('flex');
   },
 
-  saveDetail(event) {
-    event.preventDefault();
-    const name = (document.getElementById('pl-name')?.value || '').trim();
-    if (!name) return;
-    const record = this.normalize({
-      id: document.getElementById('pl-id')?.value,
-      name,
-      status: document.getElementById('pl-status')?.value || 'Target',
+  invoiceSummaryText(row) {
+    const rec = this.normalize(row || this.readFormRecord());
+    const billing = rec.billing;
+    const lines = (rec.production.deliverables || []).map((item) => `- ${item.text}${item.due ? ` (due ${item.due})` : ''}`);
+    return [
+      `Invoice for ${rec.name}`,
+      rec.contact ? `Contact: ${rec.contact}` : '',
+      lines.length ? `Deliverables:\n${lines.join('\n')}` : (rec.description ? `Scope: ${rec.description}` : ''),
+      `Amount: ${billing.amount || rec.profit || 'TBD'}`,
+      billing.dueDate ? `Due: ${billing.dueDate}` : '',
+      billing.invoiceRef ? `Invoice #: ${billing.invoiceRef}` : '',
+      billing.paymentLink ? `Payment: ${billing.paymentLink}` : ''
+    ].filter(Boolean).join('\n');
+  },
+
+  copyInvoiceSummary() {
+    const text = this.invoiceSummaryText();
+    if (navigator.clipboard) navigator.clipboard.writeText(text);
+    const note = document.getElementById('pl-handoff-note');
+    if (note) {
+      note.textContent = 'Invoice summary copied.';
+      note.classList.remove('hidden');
+    }
+  },
+
+  openWriteSpace() {
+    const id = document.getElementById('pl-id')?.value;
+    const row = id ? this.load().find((item) => String(item.id) === String(id)) : null;
+    const docId = row && row.publishing && row.publishing.writeSpaceDocId;
+    if (docId && typeof DIMDRIVE !== 'undefined') {
+      const file = DIMDRIVE.get(docId);
+      if (file) {
+        this.closeDetail();
+        DIMDRIVE.openInWriteSpace(docId);
+        return;
+      }
+    }
+    this.closeDetail();
+    if (typeof openCreatorWriteSpace === 'function') openCreatorWriteSpace();
+  },
+
+  readFormRecord() {
+    const id = document.getElementById('pl-id')?.value;
+    const prev = id ? this.load().find((b) => String(b.id) === String(id)) : this.emptyRecord();
+    const origin = document.getElementById('pl-origin')?.value || 'we';
+    const status = document.getElementById('pl-status')?.value || (origin === 'them' ? 'Inbound' : 'Pitched');
+    return this.normalize({
+      ...(prev || {}),
+      id,
+      name: (document.getElementById('pl-name')?.value || '').trim(),
+      status,
       sector: (document.getElementById('pl-sector')?.value || '').trim(),
       contact: (document.getElementById('pl-contact')?.value || '').trim(),
       profit: (document.getElementById('pl-profit')?.value || '').trim(),
       websitePitch: (document.getElementById('pl-website')?.value || '').trim(),
-      origin: document.getElementById('pl-origin')?.value || 'we',
+      origin,
       description: (document.getElementById('pl-description')?.value || '').trim(),
       pitchDate: document.getElementById('pl-pitch')?.value || '',
       startDate: document.getElementById('pl-start')?.value || '',
       endDate: document.getElementById('pl-end')?.value || '',
-      dueDate: document.getElementById('pl-due')?.value || ''
+      dueDate: document.getElementById('pl-due')?.value || '',
+      production: this.collectProduction(),
+      publishing: this.collectPublishing(prev && prev.publishing),
+      billing: this.collectBilling(prev && prev.billing)
     });
+  },
+
+  saveDetail(event) {
+    if (event && event.preventDefault) event.preventDefault();
+    const name = (document.getElementById('pl-name')?.value || '').trim();
+    if (!name) return;
+    this.formatValueField();
+    const record = this.readFormRecord();
+    record.profit = this.formatMoney(record.profit) || record.profit;
     const brands = this.load();
+    const prev = record.id ? brands.find((b) => String(b.id) === String(record.id)) : null;
     if (record.id) {
-      const prev = brands.find((b) => String(b.id) === String(record.id));
       if (prev) record.mediaIds = Array.isArray(prev.mediaIds) ? prev.mediaIds : [];
       const idx = brands.findIndex((b) => String(b.id) === String(record.id));
       if (idx >= 0) brands[idx] = { ...brands[idx], ...record };
       else brands.push({ ...record, id: Date.now() });
     } else {
-      brands.push({ ...record, id: Date.now() });
+      record.id = Date.now();
+      brands.push(record);
+    }
+    if (record.status === 'Invoiced' || record.status === 'Paid') {
+      const selectedClient = document.getElementById('pl-inv-client')?.value || record.billing.clientId;
+      if (selectedClient === '__new__') this.savePipelineClient();
+      record.billing.clientId = document.getElementById('pl-inv-client')?.value || selectedClient || '';
+      if (!record.billing.clientId || record.billing.clientId === '__new__') {
+        record.status = prev && prev.status && prev.status !== 'Invoiced' && prev.status !== 'Paid' ? prev.status : 'Delivered';
+        const idxHold = brands.findIndex((b) => String(b.id) === String(record.id));
+        if (idxHold >= 0) brands[idxHold] = { ...brands[idxHold], ...record };
+        this.persist(brands);
+        this.fillForm(record);
+        const note = document.getElementById('pl-handoff-note');
+        if (note) {
+          note.textContent = 'Save the Billing client first, then save this deal as Invoiced.';
+          note.classList.remove('hidden');
+        }
+        this.render();
+        return;
+      }
+      if (typeof INVOICES !== 'undefined' && INVOICES.upsertFromPipeline) {
+        const synced = INVOICES.upsertFromPipeline(record);
+        if (synced && synced.error) {
+          this.persist(brands);
+          this.fillForm(record);
+          const note = document.getElementById('pl-handoff-note');
+          if (note) {
+            note.textContent = synced.error;
+            note.classList.remove('hidden');
+          }
+          this.render();
+          return;
+        }
+        if (synced) record.billing = this.normalizeBilling({ ...record.billing, ...synced });
+        const idx = brands.findIndex((b) => String(b.id) === String(record.id));
+        if (idx >= 0) brands[idx] = { ...brands[idx], ...record };
+      }
+    }
+    if (record.status === 'Paid') {
+      record.billing.paidAt = record.billing.paidAt || new Date().toISOString().slice(0, 10);
+      if (typeof INVOICES !== 'undefined' && INVOICES.markPaidFromPipeline) INVOICES.markPaidFromPipeline(record);
+    } else if (prev && prev.status === 'Paid' && record.status !== 'Paid') {
+      record.billing.paidAt = '';
+      if (typeof INVOICES !== 'undefined' && INVOICES.markUnpaidFromPipeline) INVOICES.markUnpaidFromPipeline(record);
     }
     this.persist(brands);
-    this.closeDetail();
-    if (record.status === 'Closed') this.showClosed = true;
-    else if (this.showClosed && record.status !== 'Closed') this.showClosed = false;
+    if (!(event && event.keepOpen)) this.closeDetail();
+    else this.fillForm(record);
+    if (this.isClosed(record)) {
+      this.showClosed = true;
+      this.showJobs = false;
+    } else if (this.showClosed && !this.isClosed(record)) {
+      this.showClosed = false;
+    }
     this.render();
+    if (typeof SCHEDULER !== 'undefined' && SCHEDULER.render) SCHEDULER.render();
+    if (typeof DIMAD_CAL !== 'undefined' && DIMAD_CAL.renderFull) DIMAD_CAL.renderFull();
+  },
+
+  applyInvoicePaid(invoiceId, paid) {
+    const brands = this.load();
+    let changed = false;
+    brands.forEach((row) => {
+      if (String(row.billing && row.billing.invoiceId) !== String(invoiceId)) return;
+      row.status = paid ? 'Paid' : 'Invoiced';
+      row.billing = this.normalizeBilling({
+        ...row.billing,
+        paidAt: paid ? (row.billing.paidAt || new Date().toISOString().slice(0, 10)) : ''
+      });
+      changed = true;
+    });
+    if (changed) {
+      this.persist(brands);
+      this.render();
+    }
+  },
+
+  calendarItems() {
+    const items = [];
+    this.load().forEach((row) => {
+      const publishing = this.normalizePublishing(row.publishing);
+      const production = this.normalizeProduction(row.production);
+      if (publishing.goLiveDate) {
+        items.push({
+          id: `deal-live-${row.id}`,
+          kind: 'deal',
+          dealId: row.id,
+          title: row.name,
+          platform: publishing.platform || 'Deal',
+          date: publishing.goLiveDate,
+          time: '12:00',
+          caption: publishing.caption || production.hooks || row.description || '',
+          driveUrl: production.driveUrl,
+          writeSpaceDocId: publishing.writeSpaceDocId,
+          posted: !!publishing.postedAt,
+          sponsored: true,
+          reminder: 'Go-live'
+        });
+      }
+      if (publishing.draftDue) {
+        items.push({
+          id: `deal-draft-${row.id}`,
+          kind: 'deal-draft',
+          dealId: row.id,
+          title: `${row.name} draft due`,
+          platform: publishing.platform || 'Deal',
+          date: publishing.draftDue,
+          time: '09:00',
+          caption: production.hooks || '',
+          driveUrl: production.driveUrl,
+          writeSpaceDocId: publishing.writeSpaceDocId,
+          posted: false,
+          sponsored: true,
+          reminder: 'Draft due'
+        });
+      }
+      production.deliverables.forEach((item) => {
+        if (!item.due) return;
+        items.push({
+          id: `deal-del-${row.id}-${item.id}`,
+          kind: 'deliverable',
+          dealId: row.id,
+          title: `${row.name}: ${item.text}`,
+          platform: 'Deliverable',
+          date: item.due,
+          time: '10:00',
+          caption: item.text,
+          driveUrl: production.driveUrl,
+          posted: !!item.done,
+          sponsored: true,
+          reminder: 'Deliverable'
+        });
+      });
+    });
+    return items;
+  },
+
+  ideaItems() {
+    return this.load()
+      .filter((row) => this.isJob(row) || row.status === 'Pitched' || row.status === 'Inbound')
+      .filter((row) => {
+        const publishing = this.normalizePublishing(row.publishing);
+        return !publishing.goLiveDate;
+      })
+      .map((row) => ({
+        id: row.id,
+        kind: 'deal',
+        title: row.name,
+        hooks: (row.production && row.production.hooks) || row.description || '',
+        status: row.status
+      }));
+  },
+
+  assignGoLive(id, date, platform, caption) {
+    const brands = this.load();
+    const row = brands.find((item) => String(item.id) === String(id));
+    if (!row) return;
+    row.publishing = this.normalizePublishing({
+      ...row.publishing,
+      goLiveDate: date || '',
+      platform: platform || row.publishing.platform || '',
+      caption: caption != null ? caption : row.publishing.caption
+    });
+    this.persist(brands);
+    this.render();
+  },
+
+  togglePosted(id) {
+    const brands = this.load();
+    const row = brands.find((item) => String(item.id) === String(id));
+    if (!row) return;
+    const posted = !(row.publishing && row.publishing.postedAt);
+    row.publishing = this.normalizePublishing({
+      ...row.publishing,
+      postedAt: posted ? new Date().toISOString() : ''
+    });
+    this.persist(brands);
   },
 
   attachMedia(id, fileId) {
@@ -17726,7 +18564,7 @@ const PIPELINE = {
       if (note) note.textContent = 'Save this reach-out first, then attach media.';
       return;
     }
-    this.saveDetail({ preventDefault() {} });
+    this.saveDetail({ preventDefault() {}, keepOpen: true });
     if (typeof MEDIA_VAULT !== 'undefined') {
       MEDIA_VAULT.openFor({ kind: 'deal', id, returnTab: 'creator-pipeline', label: name });
     }
@@ -18282,7 +19120,7 @@ const SCHEDULER = {
   renderStudio() {
     const root = document.getElementById('cs-scheduler-list');
     if (!root) return;
-    const items = this.load().slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).slice(0, 5);
+    const items = this.lensItems().slice(0, 5);
     if (!items.length) {
       root.innerHTML = '<p class="text-slate-500 px-1 py-2">No scheduled posts yet.</p>';
       return;
@@ -18293,16 +19131,197 @@ const SCHEDULER = {
           <span class="block text-[11px] font-semibold text-slate-100 truncate">${this.escape(item.title)}</span>
           <span class="block text-[9px] text-slate-500 truncate">${this.escape(item.platform || '')} · ${this.escape(item.date || '')}</span>
         </span>
-        <span class="text-[8px] font-bold px-1.5 py-0.5 rounded ${this.statusClass(item.status)}">${this.escape(item.status)}</span>
+        <span class="text-[8px] font-bold px-1.5 py-0.5 rounded ${this.statusClass(item.posted ? 'Published' : 'Scheduled')}">${this.escape(item.posted ? 'Posted' : (item.reminder || 'Dated'))}</span>
       </button>
     `).join('');
+  },
+
+  writeSpaceDrafts() {
+    if (typeof DIMDRIVE === 'undefined' || typeof DIMDRIVE.load !== 'function') return [];
+    try {
+      return DIMDRIVE.load().filter((file) => file && !file.trashed && file.type === 'writespace');
+    } catch (err) {
+      return [];
+    }
+  },
+
+  lensItems() {
+    const pipeline = (typeof PIPELINE !== 'undefined' && PIPELINE.calendarItems) ? PIPELINE.calendarItems() : [];
+    const drafts = this.writeSpaceDrafts()
+      .filter((file) => file.goLiveDate || (file.payload && file.payload.goLiveDate))
+      .map((file) => ({
+        id: `ws-${file.id}`,
+        kind: 'writespace',
+        writeSpaceDocId: file.id,
+        title: (file.payload && file.payload.title) || file.name || 'WriteSpace draft',
+        platform: file.platform || 'WriteSpace',
+        date: file.goLiveDate || file.payload.goLiveDate,
+        time: '12:00',
+        caption: (file.payload && (file.payload.bodyText || file.previewText)) || '',
+        driveUrl: '',
+        posted: !!file.postedAt,
+        sponsored: false,
+        reminder: 'Draft'
+      }));
+    const legacy = this.filtered().filter((item) => item.date).map((item) => ({
+      id: `sch-${item.id}`,
+      kind: 'legacy',
+      legacyId: item.id,
+      title: item.title,
+      platform: item.platform || 'Post',
+      date: item.date,
+      time: item.time || '12:00',
+      caption: item.caption || item.title,
+      driveUrl: item.driveUrl || '',
+      writeSpaceDocId: item.writeSpaceDocId || '',
+      posted: item.status === 'Published' || !!item.postedAt,
+      sponsored: item.type === 'UGC Brand Deal',
+      reminder: 'Scheduled',
+      brand: item.brand || ''
+    }));
+    return pipeline.concat(drafts).concat(legacy).filter((item) => {
+      if (this.selectedPlatform !== 'All' && item.platform && item.platform !== this.selectedPlatform && item.platform !== 'Deal' && item.platform !== 'Deliverable' && item.platform !== 'WriteSpace') {
+        if (item.platform !== this.selectedPlatform) return false;
+      }
+      if (this.selectedType === 'UGC Brand Deal' && !item.sponsored) return false;
+      if (this.selectedType === 'Owned Content' && item.sponsored) return false;
+      return !!item.date;
+    }).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  },
+
+  ideaItems() {
+    const deals = (typeof PIPELINE !== 'undefined' && PIPELINE.ideaItems) ? PIPELINE.ideaItems() : [];
+    const drafts = this.writeSpaceDrafts()
+      .filter((file) => !(file.goLiveDate || (file.payload && file.payload.goLiveDate)))
+      .map((file) => ({
+        id: file.id,
+        kind: 'writespace',
+        title: (file.payload && file.payload.title) || file.name || 'Untitled draft',
+        hooks: (file.previewText || (file.payload && file.payload.bodyText) || '').slice(0, 140),
+        status: 'Draft'
+      }));
+    return deals.concat(drafts);
+  },
+
+  renderIdeas() {
+    const root = document.getElementById('sch-ideas-list');
+    if (!root) return;
+    const ideas = this.ideaItems();
+    if (!ideas.length) {
+      root.innerHTML = '<p class="text-[11px] text-slate-500">No unscheduled hooks or drafts.</p>';
+      return;
+    }
+    root.innerHTML = ideas.map((idea) => `
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] px-3 py-2">
+        <div class="min-w-0">
+          <div class="text-[12px] font-semibold text-white truncate">${this.escape(idea.title)}</div>
+          <div class="text-[10px] text-slate-500 truncate">${this.escape(idea.status || '')}${idea.hooks ? ` · ${this.escape(idea.hooks)}` : ''}</div>
+        </div>
+        <button type="button" onclick="SCHEDULER.openAssign('${idea.kind}', '${this.escape(String(idea.id))}')" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Assign date</button>
+      </div>
+    `).join('');
+  },
+
+  openAssign(kind, id) {
+    const modal = document.getElementById('sch-modal');
+    const title = document.getElementById('sch-title');
+    const date = document.getElementById('sch-date');
+    const caption = document.getElementById('sch-caption');
+    const platform = document.getElementById('sch-platform');
+    const kindEl = document.getElementById('sch-edit-kind');
+    const idEl = document.getElementById('sch-edit-id');
+    if (kindEl) kindEl.value = kind || '';
+    if (idEl) idEl.value = id || '';
+    if (kind === 'deal' && typeof PIPELINE !== 'undefined') {
+      const row = PIPELINE.load().find((item) => String(item.id) === String(id));
+      if (title) title.value = row ? row.name : '';
+      if (caption) caption.value = (row && row.production && row.production.hooks) || (row && row.description) || '';
+      if (platform) platform.value = (row && row.publishing && row.publishing.platform) || 'TikTok';
+    } else if (kind === 'writespace' && typeof DIMDRIVE !== 'undefined') {
+      const file = DIMDRIVE.get(id);
+      if (title) title.value = (file && file.payload && file.payload.title) || (file && file.name) || '';
+      if (caption) caption.value = (file && file.payload && file.payload.bodyText) || '';
+    }
+    if (date) date.value = this.dateKey(new Date());
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  },
+
+  copyCaption(text) {
+    if (navigator.clipboard) navigator.clipboard.writeText(text || '');
+  },
+
+  openWriteSpaceDoc(id) {
+    if (id && typeof DIMDRIVE !== 'undefined') {
+      DIMDRIVE.openInWriteSpace(id);
+      return;
+    }
+    if (typeof openCreatorWriteSpace === 'function') openCreatorWriteSpace();
+  },
+
+  toggleLensPosted(kind, id, slotId) {
+    if ((kind === 'deal' || kind === 'deal-draft') && typeof PIPELINE !== 'undefined') PIPELINE.togglePosted(id);
+    if (kind === 'deliverable' && typeof PIPELINE !== 'undefined') {
+      const brands = PIPELINE.load();
+      const row = brands.find((item) => String(item.id) === String(id));
+      if (row) {
+        const production = PIPELINE.normalizeProduction(row.production);
+        production.deliverables = production.deliverables.map((item) => (
+          String(slotId || '').endsWith(String(item.id)) ? { ...item, done: !item.done } : item
+        ));
+        row.production = production;
+        PIPELINE.persist(brands);
+      }
+    }
+    if (kind === 'legacy') {
+      const row = this.load().find((item) => String(item.id) === String(id));
+      if (row) this.patch(id, { status: row.status === 'Published' ? 'Scheduled' : 'Published', postedAt: row.status === 'Published' ? '' : new Date().toISOString() });
+    }
+    if (kind === 'writespace' && typeof DIMDRIVE !== 'undefined') {
+      const rows = DIMDRIVE.load();
+      const file = rows.find((item) => String(item.id) === String(id));
+      if (file) {
+        file.postedAt = file.postedAt ? '' : new Date().toISOString();
+        DIMDRIVE.persist(rows);
+      }
+    }
+    this.render();
+  },
+
+  renderDatedSlots(items) {
+    if (!items.length) {
+      return '<div class="rounded-2xl ring-1 ring-white/[0.06] bg-white/[0.02] p-8 text-center text-xs text-slate-500">No dated publish slots or reminders in this range. Assign a date from Ideas when you are ready.</div>';
+    }
+    return `<div class="space-y-2">${items.map((item) => `
+      <article class="rounded-2xl ring-1 ring-white/[0.06] bg-gradient-to-b from-white/[0.035] to-transparent p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">${this.escape(item.platform || 'Post')}</span>
+              ${item.sponsored ? '<span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Sponsored/Deal</span>' : ''}
+              <span class="text-[10px] text-slate-500">${this.escape(item.reminder || '')}</span>
+            </div>
+            <h3 class="text-sm font-semibold text-white">${this.escape(item.title)}</h3>
+            <p class="text-[11px] text-slate-500 font-mono">${this.escape(item.date)}</p>
+          </div>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300">
+            <input type="checkbox" ${item.posted ? 'checked' : ''} onchange="SCHEDULER.toggleLensPosted('${item.kind}', '${this.escape(String(item.dealId || item.writeSpaceDocId || item.legacyId || ''))}', '${this.escape(String(item.id || ''))}')" class="accent-amber-500">
+            Posted
+          </label>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick='SCHEDULER.copyCaption(${JSON.stringify(item.caption || item.title)})' class="px-2.5 py-1 rounded-full ring-1 ring-white/10 text-[10px] font-bold text-slate-200">Copy Caption</button>
+          <button type="button" onclick="SCHEDULER.openWriteSpaceDoc('${this.escape(item.writeSpaceDocId || '')}')" class="px-2.5 py-1 rounded-full ring-1 ring-amber-500/35 text-[10px] font-bold text-amber-300">Open in WriteSpace</button>
+          ${item.driveUrl ? `<a href="${this.escape(item.driveUrl)}" target="_blank" rel="noreferrer" class="px-2.5 py-1 rounded-full ring-1 ring-white/10 text-[10px] font-bold text-amber-300">dimDrive asset</a>` : '<span class="text-[10px] text-slate-600 self-center">No asset link</span>'}
+        </div>
+      </article>
+    `).join('')}</div>`;
   },
 
   render() {
     const chips = document.getElementById('sch-platforms');
     const body = document.getElementById('sch-body');
-    const calBtn = document.getElementById('sch-view-calendar');
-    const listBtn = document.getElementById('sch-view-list');
     if (!body) return;
     if (chips) {
       chips.innerHTML = this.platforms.map((p) => {
@@ -18313,23 +19332,10 @@ const SCHEDULER = {
         return `<button type="button" onclick="SCHEDULER.setPlatform('${this.escape(p)}')" class="text-xs px-3 py-1.5 rounded-full transition-all whitespace-nowrap ${cls}">${this.escape(p)}</button>`;
       }).join('');
     }
-    if (calBtn) {
-      calBtn.className = this.viewMode === 'calendar'
-        ? 'px-3 py-1.5 rounded-full transition-all bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold'
-        : 'px-3 py-1.5 rounded-full transition-all text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
-    }
-    if (listBtn) {
-      listBtn.className = this.viewMode === 'list'
-        ? 'px-3 py-1.5 rounded-full transition-all bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold'
-        : 'px-3 py-1.5 rounded-full transition-all text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
-    }
     if (!this.platforms.includes(this.selectedPlatform)) this.selectedPlatform = 'All';
-    const items = this.filtered();
-    if (this.viewMode === 'list') {
-      body.innerHTML = this.renderProductionList();
-      return;
-    }
-    body.innerHTML = this.renderCalendarGrid(items);
+    this.viewMode = 'calendar';
+    body.innerHTML = this.renderCalendarGrid(this.lensItems());
+    this.renderIdeas();
   },
 
   calAnchor() {
@@ -18344,36 +19350,25 @@ const SCHEDULER = {
   },
 
   eventsAsCal(items) {
-    return (items || this.filtered()).filter((item) => item.date).map((item) => ({
-      id: `sch-${item.id}`,
+    return (items || this.lensItems()).filter((item) => item.date).map((item) => ({
+      id: item.id,
       title: `${item.platform}: ${item.title}`,
       date: item.date,
       startTime: item.time || '12:00',
       endTime: typeof DIMAD_CAL !== 'undefined' ? DIMAD_CAL.calculateEndTime(item.time || '12:00') : item.time,
       type: 'content',
-      source: 'Content Scheduler',
-      tone: 'sky',
+      source: 'Content Calendar',
+      tone: item.sponsored ? 'amber' : 'sky',
       cancelled: !!item.cancelled
     }));
   },
 
   prodAsCal() {
-    return this.loadProd().filter((item) => item.dueDate).map((item) => ({
-      id: `pcal-${item.id}`,
-      title: `${item.stage}: ${item.title}`,
-      date: item.dueDate,
-      startTime: '09:00',
-      endTime: '10:00',
-      type: 'production',
-      source: 'Production Calendar',
-      tone: 'amber',
-      cancelled: !!item.cancelled
-    }));
+    return [];
   },
 
   itemsOn(dateKey, items) {
-    const events = this.calKind === 'production' ? this.prodAsCal() : this.eventsAsCal(items);
-    return events.filter((ev) => ev.date === dateKey);
+    return this.eventsAsCal(items).filter((ev) => ev.date === dateKey);
   },
 
   setCalKind(kind) {
@@ -18429,40 +19424,52 @@ const SCHEDULER = {
     this.render();
   },
 
+  visibleLensItems(items) {
+    const rows = items || this.lensItems();
+    const anchor = this.calAnchor();
+    if (this.calView === 'day') {
+      const key = this.dateKey(anchor);
+      return rows.filter((item) => item.date === key);
+    }
+    if (this.calView === 'week') {
+      const start = CALENDAR_NAV.weekStart(anchor);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      const a = this.dateKey(start);
+      const b = this.dateKey(end);
+      return rows.filter((item) => item.date >= a && item.date <= b);
+    }
+    const month = anchor.getMonth();
+    const year = anchor.getFullYear();
+    return rows.filter((item) => {
+      const d = new Date(`${item.date}T00:00:00`);
+      return d.getFullYear() === year && d.getMonth() === month;
+    });
+  },
+
   renderCalendarGrid(items) {
-    const prod = this.calKind === 'production';
-    const active = (view) => {
-      if (this.calView !== view) return 'text-slate-400 hover:text-white';
-      return prod ? 'bg-amber-500 text-slate-950' : 'bg-brand-gold text-slate-950';
-    };
-    const kindOn = (kind) => this.calKind === kind
-      ? (kind === 'production' ? 'bg-amber-500 text-slate-950 font-semibold' : 'bg-brand-gold text-slate-950 font-semibold')
-      : 'text-slate-400 hover:text-white';
-    const chrome = prod ? 'border-amber-500/40' : 'border-slate-800';
+    const active = (view) => this.calView === view
+      ? 'px-3 py-1 text-[10px] font-bold rounded-full bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35'
+      : 'px-3 py-1 text-[10px] font-bold rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
+    const visible = this.visibleLensItems(items);
     return `<div class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border ${chrome} p-4 rounded-2xl">
-        <div class="flex items-center space-x-3">
-          <button type="button" onclick="SCHEDULER.shiftCal(-1)" class="bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold">◀ Prev</button>
-          <button type="button" onclick="SCHEDULER.shiftCal(1)" class="bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold">Next ▶</button>
-          <button type="button" onclick="SCHEDULER.goCalToday()" class="bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold">Today</button>
-          <h3 class="text-sm font-bold text-white ml-2">${this.calRangeLabel()}</h3>
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-3">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="SCHEDULER.shiftCal(-1)" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200">Prev</button>
+          <button type="button" onclick="SCHEDULER.shiftCal(1)" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200">Next</button>
+          <button type="button" onclick="SCHEDULER.goCalToday()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200">Today</button>
+          <h3 class="text-sm font-semibold text-slate-50 ml-2 tracking-tight">${this.calRangeLabel()}</h3>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="bg-slate-950 border border-slate-800 p-1 rounded-xl flex space-x-1">
-            <button type="button" onclick="SCHEDULER.setCalKind('production')" class="px-3 py-1.5 text-xs rounded-lg transition-all ${kindOn('production')}">Production Calendar</button>
-            <button type="button" onclick="SCHEDULER.setCalKind('posting')" class="px-3 py-1.5 text-xs rounded-lg transition-all ${kindOn('posting')}">Posting Calendar</button>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 p-1 rounded-xl flex space-x-1">
-            <button type="button" onclick="SCHEDULER.setCalView('day')" class="px-3 py-1 text-xs font-semibold rounded-lg ${active('day')}">Day</button>
-            <button type="button" onclick="SCHEDULER.setCalView('week')" class="px-3 py-1 text-xs font-semibold rounded-lg ${active('week')}">Week</button>
-            <button type="button" onclick="SCHEDULER.setCalView('month')" class="px-3 py-1 text-xs font-semibold rounded-lg ${active('month')}">Month</button>
-          </div>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="SCHEDULER.setCalView('day')" class="${active('day')}">Day</button>
+          <button type="button" onclick="SCHEDULER.setCalView('week')" class="${active('week')}">Week</button>
+          <button type="button" onclick="SCHEDULER.setCalView('month')" class="${active('month')}">Month</button>
         </div>
       </div>
-      <div class="bg-slate-900 border ${chrome} rounded-2xl p-4 overflow-x-auto min-h-[280px]">
-        ${this.calView === 'month' ? this.renderSchMonth(items) : this.calView === 'week' ? this.renderSchWeek(items) : this.renderSchDay(items)}
+      <div>
+        <h2 class="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 mb-3">Dated / Scheduled slots</h2>
+        ${this.renderDatedSlots(visible)}
       </div>
-      ${prod ? '' : this.postAttachList(items)}
     </div>`;
   },
 
@@ -18472,11 +19479,11 @@ const SCHEDULER = {
     const hours = Array.from({ length: 24 }, (_, i) => i);
     const slotFn = this.calKind === 'production' ? 'SCHEDULER.ignoreSlot' : 'SCHEDULER.openAt';
     const hint = this.calKind === 'production'
-      ? 'Gold blocks are production due dates. Click a block to open the Production List.'
-      : '24-hour posting grid — click an hour to schedule.';
+      ? 'Dated reminders from Pipeline deliverables.'
+      : 'Dated publish slots and reminders.';
     return `<div class="space-y-2">
       <div class="text-[10px] font-mono text-slate-500">${hint}</div>
-      <div class="max-w-xl">${DIMAD_CAL.renderHourColumn(dateStr, hours, events, { slotFn })}</div>
+      <div class="max-w-xl rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-3">${DIMAD_CAL.renderHourColumn(dateStr, hours, events, { slotFn })}</div>
     </div>`;
   },
 
@@ -18490,13 +19497,13 @@ const SCHEDULER = {
     const hours = Array.from({ length: 24 }, (_, i) => i);
     const hourPx = DIMAD_CAL.HOUR_PX;
     const header = `<div class="text-[9px] font-mono text-slate-500 py-1">Time</div>${days.map((d) => `<div class="text-center text-[9px] font-mono text-slate-400 py-1">${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}</div>`).join('')}`;
-    const gutter = hours.map((h) => `<div class="text-[10px] font-mono text-slate-500 border-t border-slate-800/80" style="height:${hourPx}px;line-height:${hourPx}px">${String(h).padStart(2, '0')}:00</div>`).join('');
+    const gutter = hours.map((h) => `<div class="text-[10px] font-mono text-slate-500 border-t border-white/[0.06]" style="height:${hourPx}px;line-height:${hourPx}px">${String(h).padStart(2, '0')}:00</div>`).join('');
     const dayCols = days.map((d) => {
       const key = this.dateKey(d);
       const slotFn = this.calKind === 'production' ? 'SCHEDULER.ignoreSlot' : 'SCHEDULER.openAt';
       return DIMAD_CAL.renderHourColumn(key, hours, this.itemsOn(key, items), { showGutter: false, slotFn });
     }).join('');
-    return `<div class="min-w-[860px] space-y-1">
+    return `<div class="min-w-[860px] space-y-1 rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-3">
       <div class="grid gap-1" style="grid-template-columns: 42px repeat(7, minmax(0, 1fr))">${header}</div>
       <div class="grid gap-1" style="grid-template-columns: 42px repeat(7, minmax(0, 1fr))">
         <div class="select-none">${gutter}</div>
@@ -18521,12 +19528,12 @@ const SCHEDULER = {
       const isToday = key === todayKey;
       const chipCls = this.calKind === 'production' ? 'text-amber-400' : 'text-sky-200';
       const chips = dayItems.map((ev) => `<div class="text-[8px] ${chipCls} truncate">${this.escape(ev.startTime)} ${this.escape(ev.title)}</div>`).join('') || '<div class="text-[8px] text-slate-600 italic">add</div>';
-      return `<button type="button" onclick="SCHEDULER.openDay('${key}')" class="min-h-[88px] rounded-md border text-left px-1.5 py-1 ${isToday ? 'border-amber-500/40 bg-amber-500/10' : 'border-slate-800 bg-slate-950/40'} ${inMonth ? '' : 'opacity-40'}">
+      return `<button type="button" onclick="SCHEDULER.openDay('${key}')" class="min-h-[88px] rounded-xl ring-1 text-left px-1.5 py-1 ${isToday ? 'ring-amber-500/40 bg-amber-500/10' : 'ring-white/[0.06] bg-white/[0.02]'} ${inMonth ? '' : 'opacity-40'}">
         <div class="text-[11px] font-semibold ${isToday ? 'text-amber-400' : 'text-slate-200'}">${d.getDate()}</div>
         ${chips}
       </button>`;
     }).join('');
-    return `<div class="grid grid-cols-7 gap-1">${weekday}${cells}</div>`;
+    return `<div class="grid grid-cols-7 gap-1 rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-3">${weekday}${cells}</div>`;
   },
 
   openFromStudio() {
@@ -18578,22 +19585,41 @@ const SCHEDULER = {
   addItem(event) {
     event.preventDefault();
     const title = (document.getElementById('sch-title')?.value || '').trim();
-    if (!title) return;
-    const rows = this.load();
-    rows.push({
-      id: Date.now(),
-      title,
-      platform: document.getElementById('sch-platform')?.value || 'TikTok',
-      type: document.getElementById('sch-category')?.value || 'Owned Content',
-      brand: (document.getElementById('sch-brand')?.value || 'Self').trim() || 'Self',
-      date: document.getElementById('sch-date')?.value || '',
-      time: document.getElementById('sch-time')?.value || '12:00',
-      status: document.getElementById('sch-status')?.value || 'Drafting',
-      format: (document.getElementById('sch-format')?.value || '').trim(),
-      profileId: document.getElementById('sch-item-profile')?.value || this.loadProfiles()[0]?.id || 'main',
-      repurposedTo: []
-    });
-    this.persist(rows);
+    const date = document.getElementById('sch-date')?.value || '';
+    const platform = document.getElementById('sch-platform')?.value || '';
+    const caption = document.getElementById('sch-caption')?.value || '';
+    const kind = document.getElementById('sch-edit-kind')?.value || '';
+    const id = document.getElementById('sch-edit-id')?.value || '';
+    if (!title || !date) return;
+    if (kind === 'deal' && typeof PIPELINE !== 'undefined') {
+      PIPELINE.assignGoLive(id, date, platform, caption);
+    } else if (kind === 'writespace' && typeof DIMDRIVE !== 'undefined') {
+      const rows = DIMDRIVE.load();
+      const file = rows.find((item) => String(item.id) === String(id));
+      if (file) {
+        file.goLiveDate = date;
+        file.platform = platform;
+        if (file.payload) file.payload.goLiveDate = date;
+        DIMDRIVE.persist(rows);
+      }
+    } else {
+      const rows = this.load();
+      rows.push({
+        id: Date.now(),
+        title,
+        platform: platform || 'TikTok',
+        type: 'Owned Content',
+        brand: 'Self',
+        date,
+        time: '12:00',
+        status: 'Scheduled',
+        caption,
+        format: '',
+        profileId: this.loadProfiles()[0]?.id || 'main',
+        repurposedTo: []
+      });
+      this.persist(rows);
+    }
     this.closeModal();
     this.render();
     if (typeof DIMAD_CAL !== 'undefined') DIMAD_CAL.renderFull();
@@ -18925,6 +19951,10 @@ const CONCIERGE = {
     });
   },
 
+  brandCopy(value) {
+    return String(value ?? '').replace(/\b(?:DIMAD|Dimad)\b/g, 'dimad');
+  },
+
   loadTickets() {
     try {
       const rows = JSON.parse(localStorage.getItem(this.ticketsKey) || 'null');
@@ -19059,7 +20089,7 @@ const CONCIERGE = {
         endTime: slot.endTime,
         time: slot.startTime,
         type: 'task',
-        source: 'Dimad Concierge',
+        source: 'dimad Concierge',
         notes: route || 'Intake consultation',
         reminder: 'none',
         tone: 'amber',
@@ -19401,7 +20431,7 @@ const CONCIERGE = {
 
   quoteLineHtml(line) {
     const dimad = line.bookBy !== 'member';
-    const tag = dimad ? '<span class="cg-tag cg-tag-dimad">Dimad books</span>' : '<span class="cg-tag cg-tag-member">You book</span>';
+    const tag = dimad ? '<span class="cg-tag cg-tag-dimad"><span class="dimad-brand">dimad</span> books</span>' : '<span class="cg-tag cg-tag-member">You book</span>';
     const link = !dimad && line.link ? `<a class="cg-gold" href="${this.escape(line.link)}" target="_blank" rel="noopener">Open listing</a>` : '';
     const price = Number(line.priceUSD) ? `$${Number(line.priceUSD).toLocaleString()}` : '';
     return `<div class="cg-well cg-quote-row">
@@ -19425,7 +20455,7 @@ const CONCIERGE = {
       endTime: event.endTime || event.startTime,
       time: event.startTime,
       type: 'meeting',
-      source: 'Dimad Concierge',
+      source: 'dimad Concierge',
       notes: event.notes || '',
       reminder: 'none',
       tone: 'amber',
@@ -20231,7 +21261,7 @@ const CONCIERGE = {
     const consultation = this.consultationPayload();
     const note = consultation.skipped
       ? 'Trip request received and sent to the Admin Portal as an open ticket. No consultation call requested.'
-      : `Trip request received and sent to the Admin Portal as an open ticket. Consultation requested for ${consultation.label}. It is on your Dimad Calendar and will be confirmed when a concierge claims the ticket.`;
+      : `Trip request received and sent to the Admin Portal as an open ticket. Consultation requested for ${consultation.label}. It is on your dimad Calendar and will be confirmed when a concierge claims the ticket.`;
     return {
       id,
       memberUid: 'local',
@@ -20622,7 +21652,7 @@ const CONCIERGE = {
         block('Best for', 'Solo travelers and nomads who know exact dates, want instant self-checkout, or prefer booking straightforward point-to-point trips without waiting on an advisor.'),
         block('Minimum eligibility', 'Open to all members. No minimum trip bundle required.'),
         block('Hotel perks and loyalty points', 'Standard third-party stay rates. Most third-party hotel bookings do not earn hotel chain loyalty points or elite nights. Airline frequent flyer numbers can still be added on eligible flights.'),
-        block('Fees and processing', '$0 Dimad concierge fee. Standard Stripe card processing (typically 2.9% + $0.30 for domestic cards, plus applicable international card or currency conversion fees) applies to card payments charged through Dimad, along with any supplier or flight order fees passed through at checkout.')
+        block('Fees and processing', '$0 dimad concierge fee. Standard Stripe card processing (typically 2.9% + $0.30 for domestic cards, plus applicable international card or currency conversion fees) applies to card payments charged through dimad, along with any supplier or flight order fees passed through at checkout.')
       ].join('')
     );
     const concierge = card(
@@ -20697,7 +21727,7 @@ const CONCIERGE = {
       ? `<button type="button" onclick="CONCIERGE.approveQuote('${ticket.id}')" class="cg-btn-ok"><i class="fa-solid fa-check"></i> Approve quote · $${Number(ticket.quoteAmountUSD || 0).toLocaleString()}</button>`
       : '';
     const msgs = (ticket.messages || []).map((msg) => {
-      if (msg.sender === 'system') return `<div style="text-align:center"><span class="cg-system">${this.escape(msg.text)}</span></div>`;
+      if (msg.sender === 'system') return `<div style="text-align:center"><span class="cg-system">${this.escape(this.brandCopy(msg.text))}</span></div>`;
       const user = msg.sender === 'user';
       return `<div style="display:flex;${user ? 'justify-content:flex-end' : 'justify-content:flex-start'}"><div class="cg-bubble ${user ? 'cg-bubble-user' : 'cg-bubble-agent'}"><div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;opacity:.7;margin-bottom:4px">${user ? 'You' : this.escape(ticket.assignedAgent || 'Concierge')} · ${this.escape(msg.time || '')}</div><p style="white-space:pre-wrap">${this.escape(msg.text)}</p></div></div>`;
     }).join('');
@@ -20780,7 +21810,7 @@ const CONCIERGE = {
     }).join('') || `<p class="cg-hint">${viewingClosed ? 'No closed tickets.' : 'No open tickets.'}</p>`;
     let editor = '<p class="cg-empty">Choose a ticket.</p>';
     if (ticket) {
-      const lines = (this.deskLines || []).map((line) => `<div class="cg-quote-row cg-well"><div style="min-width:0"><strong>${this.escape(line.title)}</strong><p class="cg-sub">${this.escape(line.detail || '')} · ${line.bookBy === 'member' ? 'Member books' : 'Dimad books'}</p></div><button type="button" class="cg-btn-ghost" onclick="CONCIERGE.removeDeskLine('${line.id}')">Remove</button></div>`).join('');
+      const lines = (this.deskLines || []).map((line) => `<div class="cg-quote-row cg-well"><div style="min-width:0"><strong>${this.escape(line.title)}</strong><p class="cg-sub">${this.escape(line.detail || '')} · ${line.bookBy === 'member' ? 'Member books' : 'dimad books'}</p></div><button type="button" class="cg-btn-ghost" onclick="CONCIERGE.removeDeskLine('${line.id}')">Remove</button></div>`).join('');
       const statusOpts = this.statusSteps.map((step) => `<option value="${this.escape(step)}" ${ticket.status === step ? 'selected' : ''}>${this.escape(step)}</option>`).join('');
       const consult = ticket.consultation || {};
       const conciergeEdit = this.editingConcierge
@@ -20818,7 +21848,7 @@ const CONCIERGE = {
           </div>
           <input id="cg-line-detail" class="cg-input" placeholder="What this covers">
           <div class="cg-field-grid">
-            <select id="cg-line-book" class="cg-input"><option value="dimad">Dimad books</option><option value="member">Member books</option></select>
+            <select id="cg-line-book" class="cg-input"><option value="dimad">dimad books</option><option value="member">Member books</option></select>
             <input id="cg-line-link" class="cg-input" placeholder="Listing link, if the member books it">
           </div>
           <input id="cg-line-kind" type="hidden" value="other">
@@ -20979,7 +22009,7 @@ const MEDIA_VAULT = {
     { id: 'templates', label: 'Campaign Templates', icon: 'fa-layer-group' }
   ],
   seed: [
-    { id: 'ast-001', title: 'Dimad Primary Brand Mark', category: 'brand', type: 'SVG', size: '142 KB', dimensions: 'Vector (Scalable)', tags: ['#BrandKit', '#Logo', '#Vector'], thumbnail: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=600&q=80', url: 'https://cdn.dimad.os/assets/dimad-logo-primary.svg', dateAdded: '2026-10-12', downloads: 342 },
+    { id: 'ast-001', title: 'dimad Primary Brand Mark', category: 'brand', type: 'SVG', size: '142 KB', dimensions: 'Vector (Scalable)', tags: ['#BrandKit', '#Logo', '#Vector'], thumbnail: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=600&q=80', url: 'https://cdn.dimad.os/assets/dimad-logo-primary.svg', dateAdded: '2026-10-12', downloads: 342 },
     { id: 'ast-002', title: 'Amber Brand Color Swatch', category: 'brand', type: 'COLOR', size: 'N/A', dimensions: 'HEX / RGB', tags: ['#BrandKit', '#Color', '#Primary'], hex: '#F59E0B', rgb: 'rgb(245, 158, 11)', dateAdded: '2026-10-01', downloads: 1204, isColorSwatch: true },
     { id: 'ast-003', title: 'Lisbon Co-Working Aerial B-Roll', category: 'content', type: 'MP4', size: '184 MB', dimensions: '3840 x 2160 (4K 60fps)', duration: '0:24', tags: ['#B-Roll', '#Video', '#Lisbon', '#NomadLife'], thumbnail: 'https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=600&q=80', videoPreviewUrl: 'https://assets.mixkit.co/videos/preview/mixkit-working-on-a-laptop-in-a-cafe-4330-large.mp4', url: 'https://cdn.dimad.os/broll/lisbon-cowork-4k.mp4', dateAdded: '2026-11-02', downloads: 89 },
     { id: 'ast-004', title: '4K Creator Studio Headshot (Transparent)', category: 'press', type: 'PNG', size: '14.2 MB', dimensions: '4000 x 6000 px', tags: ['#PressKit', '#Headshot', '#SponsorKit'], thumbnail: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80', url: 'https://cdn.dimad.os/press/alexander-headshot-transparent.png', dateAdded: '2026-09-15', downloads: 215 },
@@ -21695,7 +22725,7 @@ const MEDIA_VAULT = {
   chipsHtml(ids, removeStart) {
     const list = Array.isArray(ids) ? ids : [];
     if (!list.length) return '';
-    return list.map((id) => `<span class="inline-flex items-center gap-1 mr-1 mb-1 text-[10px] bg-slate-950 border border-slate-700 rounded-full px-2 py-0.5 text-slate-200">${this.escape(this.fileLabel(id))} <button type="button" onclick="${removeStart},'${id}')" class="text-slate-500 hover:text-rose-300">×</button></span>`).join('');
+    return list.map((id) => `<span class="inline-flex items-center gap-1 mr-1 mb-1 text-[10px] bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-2 py-0.5 text-slate-200">${this.escape(this.fileLabel(id))} <button type="button" onclick="${removeStart},'${id}')" class="text-slate-500 hover:text-rose-300">×</button></span>`).join('');
   },
 
   isIdentity(asset) {
@@ -21892,7 +22922,7 @@ const MEDIA_VAULT = {
     const lines = assets.filter((asset) => asset.type === 'LINE');
     const logos = assets.filter((asset) => this.isIdentity(asset) && !asset.isColorSwatch && asset.type !== 'FONT' && asset.type !== 'LINE' && asset.type !== 'COLOR');
     const add = (kind, label) => `<button type="button" onclick="MEDIA_VAULT.addToSheet('${id}','${kind}')" class="text-[10px] text-brand-gold font-bold">${label}</button>`;
-    const swatch = (asset) => `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.hex)}','color')" class="flex items-center gap-1.5 bg-slate-950 px-2 py-1 rounded border border-slate-800 text-[10px] font-mono text-slate-200"><span class="w-3 h-3 rounded-full border border-white/20" style="background:${this.escape(asset.hex)}"></span>${this.escape(asset.hex)}</button>`;
+    const swatch = (asset) => `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.hex)}','color')" class="flex items-center gap-1.5 bg-white/[0.03] px-2 py-1 rounded-full ring-1 ring-white/[0.08] text-[10px] font-mono text-slate-200"><span class="w-3 h-3 rounded-full ring-1 ring-white/20" style="background:${this.escape(asset.hex)}"></span>${this.escape(asset.hex)}</button>`;
     const colorHtml = colors.length ? `<div class="flex flex-wrap gap-1">${colors.map(swatch).join('')}</div>` : add('color', 'Add a color');
     const fontHtml = fonts.length ? fonts.map((asset) => {
       const source = asset.fontSource || '';
@@ -21902,22 +22932,22 @@ const MEDIA_VAULT = {
       return `<div class="space-y-1">
         <button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.font)}','Font')" class="text-[12px] font-semibold text-white">${this.escape(asset.font)}</button>
         <div>${linked}</div>
-        <input value="${this.escape(source)}" placeholder="Adobe Fonts, Google Fonts, or a link" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[10px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onblur="MEDIA_VAULT.setFontSource('${asset.id}', this.value)">
+        <input value="${this.escape(source)}" placeholder="Adobe Fonts, Google Fonts, or a link" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-1 text-[10px] text-slate-100 focus:outline-none focus:ring-amber-500/40" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onblur="MEDIA_VAULT.setFontSource('${asset.id}', this.value)">
       </div>`;
     }).join('') : add('font', 'Add a font');
     const lineHtml = lines.length
       ? lines.map((asset) => `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.line)}','Tagline')" class="text-left text-[12px] text-amber-100">${this.escape(asset.line)}</button>`).join('')
       : add('line', 'Add a tagline');
     const logoHtml = logos.length
-      ? `<div class="flex flex-wrap gap-2">${logos.map((asset) => `<figure class="w-16">${asset.thumbnail ? `<img src="${this.escape(asset.thumbnail)}" alt="" class="h-16 w-16 object-contain rounded-lg bg-slate-950 border border-slate-800">` : `<div class="h-16 w-16 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-[9px] font-mono text-brand-gold">${this.escape(asset.type)}</div>`}<figcaption class="mt-1 text-[8px] text-slate-400 truncate">${this.escape(asset.title)}</figcaption></figure>`).join('')}</div>`
+      ? `<div class="flex flex-wrap gap-2">${logos.map((asset) => `<figure class="w-16">${asset.thumbnail ? `<img src="${this.escape(asset.thumbnail)}" alt="" class="h-16 w-16 object-contain rounded-lg bg-white/[0.03] ring-1 ring-white/[0.08]">` : `<div class="h-16 w-16 rounded-lg bg-white/[0.03] ring-1 ring-white/[0.08] flex items-center justify-center text-[9px] font-mono text-amber-300">${this.escape(asset.type)}</div>`}<figcaption class="mt-1 text-[8px] text-slate-400 truncate">${this.escape(asset.title)}</figcaption></figure>`).join('')}</div>`
       : add('logo', 'Upload a logo');
     const heading = this.renamingSheetId === id && id
-      ? `<input id="mv-sheet-rename" type="text" value="${this.escape(title)}" class="bg-slate-950 border border-brand-gold/50 rounded px-2 py-1 text-[11px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitRenameSheet('${id}', this.value);}if(event.key==='Escape'){MEDIA_VAULT.renamingSheetId='';MEDIA_VAULT.render();}" onblur="MEDIA_VAULT.commitRenameSheet('${id}', this.value)">`
+      ? `<input id="mv-sheet-rename" type="text" value="${this.escape(title)}" class="bg-white/[0.03] ring-1 ring-amber-500/40 rounded-xl px-2 py-1 text-[11px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitRenameSheet('${id}', this.value);}if(event.key==='Escape'){MEDIA_VAULT.renamingSheetId='';MEDIA_VAULT.render();}" onblur="MEDIA_VAULT.commitRenameSheet('${id}', this.value)">`
       : `<button type="button" onclick="MEDIA_VAULT.renamingSheetId='${id}';MEDIA_VAULT.render()" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white">${this.escape(title)}</button>`;
     const remove = id && this.sheets().length > 1
       ? `<button type="button" onclick="MEDIA_VAULT.deleteSheet('${id}')" class="text-[10px] text-slate-500 hover:text-rose-300">Remove</button>`
       : '';
-    return `<section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-3 space-y-3">
+    return `<section class="rounded-2xl ring-1 ring-white/[0.06] bg-gradient-to-b from-white/[0.035] to-transparent p-3 space-y-3">
       <div class="flex items-center justify-between gap-2">${id ? heading : `<button type="button" onclick="MEDIA_VAULT.beginRenameHome()" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white">${this.escape(title)}</button>`}${remove}</div>
       <div class="grid md:grid-cols-2 gap-3">
         <div class="space-y-1"><div class="flex items-center justify-between"><span class="text-[9px] uppercase tracking-wider text-slate-500">Colors</span>${colors.length ? add('color', 'Add') : ''}</div>${colorHtml}</div>
@@ -21935,10 +22965,10 @@ const MEDIA_VAULT = {
       : this.brandBoard(rows.filter((asset) => this.isIdentity(asset)), { id: '', title: 'Brand sheet' });
     const creator = this.creatingSheet
       ? `<div class="flex items-center gap-1" onclick="event.stopPropagation()">
-          <input id="mv-sheet-new" type="text" value="${this.escape(this.nextSheetName())}" class="flex-1 min-w-0 bg-slate-950 border border-brand-gold/50 rounded px-2 py-1.5 text-[11px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitNewSheet();}if(event.key==='Escape'){MEDIA_VAULT.creatingSheet=false;MEDIA_VAULT.render();}" onblur="MEDIA_VAULT.commitNewSheet()">
-          <button type="button" onclick="MEDIA_VAULT.commitNewSheet()" class="px-2.5 py-1.5 rounded bg-brand-gold text-slate-950 text-[10px] font-bold">Save</button>
+          <input id="mv-sheet-new" type="text" value="${this.escape(this.nextSheetName())}" class="flex-1 min-w-0 bg-white/[0.03] ring-1 ring-amber-500/40 rounded-xl px-2 py-1.5 text-[11px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitNewSheet();}if(event.key==='Escape'){MEDIA_VAULT.creatingSheet=false;MEDIA_VAULT.render();}" onblur="MEDIA_VAULT.commitNewSheet()">
+          <button type="button" onclick="MEDIA_VAULT.commitNewSheet()" class="px-2.5 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save</button>
         </div>`
-      : `<button type="button" onclick="MEDIA_VAULT.startNewSheet()" class="w-full text-left px-3 py-2 rounded-xl text-[11px] font-bold text-brand-gold hover:bg-brand-gold/10 border border-dashed border-brand-gold/30">+ New brand sheet</button>`;
+      : `<button type="button" onclick="MEDIA_VAULT.startNewSheet()" class="w-full text-left px-3 py-2 rounded-2xl text-[11px] font-bold text-amber-300 hover:bg-amber-500/10 ring-1 ring-amber-500/25">+ New brand sheet</button>`;
     return `${boards}${creator}`;
   },
 
@@ -22088,8 +23118,8 @@ const MEDIA_VAULT = {
 
   catClass(id) {
     return this.category === id
-      ? 'bg-brand-gold/20 border border-brand-gold text-brand-gold font-bold'
-      : 'text-slate-400 hover:text-slate-200 hover:bg-brand-black/40 border border-transparent';
+      ? 'bg-amber-500/15 ring-1 ring-amber-500/35 text-amber-300 font-bold'
+      : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]';
   },
 
   render() {
@@ -22097,45 +23127,45 @@ const MEDIA_VAULT = {
     if (!root) return;
     const assets = this.load().filter((asset) => asset.type !== 'BRANDSHEET');
     const rows = this.filtered();
-    const allBtn = `<button type="button" onclick="MEDIA_VAULT.setCat('all')" class="w-full flex items-center justify-between px-2.5 py-1 rounded text-[10px] font-semibold transition-all ${this.catClass('all')}">
+    const allBtn = `<button type="button" onclick="MEDIA_VAULT.setCat('all')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-full text-[10px] font-semibold transition-all ${this.catClass('all')}">
         <span class="flex items-center gap-2"><i class="fa-solid fa-border-all text-[10px]"></i> All media</span>
-        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-brand-black border border-brand-border text-slate-400">${assets.length}</span>
+        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.04] ring-1 ring-white/[0.06] text-slate-400">${assets.length}</span>
       </button>`;
     const folderBtns = this.loadFolders().map((c) => {
       const n = assets.filter((a) => a.category === c.id).length;
       if (this.renamingId === c.id) {
         return `<div class="flex items-center gap-1 px-1" onclick="event.stopPropagation()">
-          <input id="mv-folder-rename" type="text" value="${this.escape(c.label)}" class="flex-1 min-w-0 bg-slate-950 border border-brand-gold/50 rounded px-1.5 py-1 text-[10px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitRenameFolder();}if(event.key==='Escape'){MEDIA_VAULT.renamingId='';MEDIA_VAULT.render();}">
-          <button type="button" onclick="MEDIA_VAULT.commitRenameFolder()" class="w-6 h-6 rounded bg-brand-gold text-slate-950 shrink-0" title="Save"><i class="fa-solid fa-check text-[10px]"></i></button>
+          <input id="mv-folder-rename" type="text" value="${this.escape(c.label)}" class="flex-1 min-w-0 bg-white/[0.03] ring-1 ring-amber-500/40 rounded-lg px-1.5 py-1 text-[10px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitRenameFolder();}if(event.key==='Escape'){MEDIA_VAULT.renamingId='';MEDIA_VAULT.render();}">
+          <button type="button" onclick="MEDIA_VAULT.commitRenameFolder()" class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 shrink-0" title="Save"><i class="fa-solid fa-check text-[10px]"></i></button>
         </div>`;
       }
-      return `<button type="button" ${c.system ? '' : `oncontextmenu="MEDIA_VAULT.openFolderCtx(event,'${c.id}')"`} onclick="MEDIA_VAULT.setCat('${c.id}')" class="w-full flex items-center justify-between px-2.5 py-1 rounded text-[10px] font-semibold transition-all ${this.catClass(c.id)}">
+      return `<button type="button" ${c.system ? '' : `oncontextmenu="MEDIA_VAULT.openFolderCtx(event,'${c.id}')"`} onclick="MEDIA_VAULT.setCat('${c.id}')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-full text-[10px] font-semibold transition-all ${this.catClass(c.id)}">
         <span class="flex items-center gap-2 min-w-0"><i class="fa-solid ${this.escape(c.icon || 'fa-folder')} text-[10px] shrink-0"></i> <span class="truncate">${this.escape(c.label)}</span></span>
-        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-brand-black border border-brand-border text-slate-400 shrink-0">${n}</span>
+        <span class="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.04] ring-1 ring-white/[0.06] text-slate-400 shrink-0">${n}</span>
       </button>`;
     }).join('');
     const createRow = this.creatingFolder
       ? `<div class="flex items-center gap-1 px-1 pt-1" onclick="event.stopPropagation()">
-          <input id="mv-folder-new" type="text" placeholder="Folder name" class="flex-1 min-w-0 bg-slate-950 border border-brand-gold/50 rounded px-1.5 py-1 text-[10px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitNewFolder();}if(event.key==='Escape'){MEDIA_VAULT.creatingFolder=false;MEDIA_VAULT.render();}">
-          <button type="button" onclick="MEDIA_VAULT.commitNewFolder()" class="w-6 h-6 rounded bg-brand-gold text-slate-950 shrink-0" title="Save"><i class="fa-solid fa-check text-[10px]"></i></button>
+          <input id="mv-folder-new" type="text" placeholder="Folder name" class="flex-1 min-w-0 bg-white/[0.03] ring-1 ring-amber-500/40 rounded-lg px-1.5 py-1 text-[10px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.commitNewFolder();}if(event.key==='Escape'){MEDIA_VAULT.creatingFolder=false;MEDIA_VAULT.render();}">
+          <button type="button" onclick="MEDIA_VAULT.commitNewFolder()" class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 shrink-0" title="Save"><i class="fa-solid fa-check text-[10px]"></i></button>
         </div>`
-      : `<button type="button" onclick="MEDIA_VAULT.startNewFolder()" class="w-full text-left px-2.5 py-1 rounded text-[10px] font-bold text-brand-gold hover:bg-brand-gold/10 border border-dashed border-brand-gold/30">+ New Folder</button>`;
+      : `<button type="button" onclick="MEDIA_VAULT.startNewFolder()" class="w-full text-left px-2.5 py-1.5 rounded-full text-[10px] font-bold text-amber-300 hover:bg-amber-500/10 ring-1 ring-amber-500/25">+ New Folder</button>`;
     const catBtns = `${allBtn}${folderBtns}${createRow}`;
     const ctxMenu = this.ctxFolderId
-      ? `<div class="fixed z-[430] min-w-[120px] bg-slate-950 border border-slate-700 rounded-xl overflow-hidden shadow-xl text-[10px]" style="left:${this.ctxX}px;top:${this.ctxY}px" onclick="event.stopPropagation()">
-          <button type="button" onclick="MEDIA_VAULT.startRenameFolder('${this.ctxFolderId}')" class="w-full text-left px-3 py-2 text-slate-200 hover:bg-brand-gold/15 hover:text-brand-gold">Edit</button>
-          <button type="button" onclick="MEDIA_VAULT.deleteFolder('${this.ctxFolderId}')" class="w-full text-left px-3 py-2 text-red-400 hover:bg-red-500/10 border-t border-slate-800">Delete</button>
+      ? `<div class="fixed z-[430] min-w-[120px] bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08] rounded-xl overflow-hidden shadow-xl text-[10px]" style="left:${this.ctxX}px;top:${this.ctxY}px" onclick="event.stopPropagation()">
+          <button type="button" onclick="MEDIA_VAULT.startRenameFolder('${this.ctxFolderId}')" class="w-full text-left px-3 py-2 text-slate-200 hover:bg-amber-500/10 hover:text-amber-300">Edit</button>
+          <button type="button" onclick="MEDIA_VAULT.deleteFolder('${this.ctxFolderId}')" class="w-full text-left px-3 py-2 text-red-400 hover:bg-red-500/10 border-t border-white/[0.06]">Delete</button>
         </div>` : '';
     const usedTags = Array.from(new Set(assets.flatMap((asset) => asset.tags || []))).slice(0, 16);
     const tags = usedTags.map((tag) => {
       const on = this.tag === tag;
-      return `<button type="button" onclick="MEDIA_VAULT.setTag('${this.escape(tag)}')" class="text-[9px] font-mono px-2 py-0.5 rounded border ${on ? 'bg-brand-gold text-slate-950 border-brand-gold font-bold' : 'bg-brand-black/60 text-slate-400 border-brand-border hover:text-white'}">${this.escape(tag)}</button>`;
+      return `<button type="button" onclick="MEDIA_VAULT.setTag('${this.escape(tag)}')" class="text-[9px] font-mono px-2 py-0.5 rounded-full ${on ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-bold' : 'text-slate-400 ring-1 ring-white/[0.06] hover:text-slate-200 hover:bg-white/[0.04]'}">${this.escape(tag)}</button>`;
     }).join('');
     const tagHint = usedTags.length ? '' : '<p class="text-[8px] text-slate-600 leading-relaxed">Tags appear here after you add them. Start with #BrandKit, #B-Roll, #PressKit, or #SocialTemplates.</p>';
     const brandAssets = assets.filter((asset) => asset.category === 'f-media-brand');
     const brandStrip = [
       ...brandAssets.filter((asset) => asset.isColorSwatch && asset.hex).slice(0, 8).map((asset) => this.swatchBtn(asset.hex, asset.hex)),
-      ...brandAssets.filter((asset) => asset.type === 'FONT' && asset.font).slice(0, 2).map((asset) => `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.font)}','Font')" class="flex items-center gap-1 text-slate-300 hover:text-white border border-slate-800 bg-slate-950 px-2 py-1 rounded text-[10px]"><i class="fa-solid fa-font text-brand-gold"></i> ${this.escape(asset.font)}</button>`),
+      ...brandAssets.filter((asset) => asset.type === 'FONT' && asset.font).slice(0, 2).map((asset) => `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.font)}','Font')" class="flex items-center gap-1 text-slate-300 hover:text-white ring-1 ring-white/[0.08] bg-white/[0.03] px-2 py-1 rounded-full text-[10px]"><i class="fa-solid fa-font text-amber-300"></i> ${this.escape(asset.font)}</button>`),
       ...brandAssets.filter((asset) => asset.type === 'LINE' && asset.line).slice(0, 1).map((asset) => `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(asset.line)}','Tagline')" class="flex items-center gap-1 text-slate-300 hover:text-white max-w-[220px] truncate text-[10px]"><i class="fa-solid fa-quote-left text-brand-gold"></i> ${this.escape(asset.line)}</button>`)
     ].join('') || '<span class="text-[10px] text-slate-500">Save a color, font, or tagline into Brand Kit. Click one here to copy it.</span>';
     const store = this.storageMeta();
@@ -22149,26 +23179,26 @@ const MEDIA_VAULT = {
       link: ['Link', 'https://']
     }[this.composer];
     const composer = composerFields ? `<form class="flex flex-wrap items-center gap-2" onsubmit="event.preventDefault();MEDIA_VAULT.submitComposer()">
-          ${this.composer === 'link' ? '<input id="mv-composer-name" type="text" placeholder="Name" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-100 w-36">' : ''}
-          <input id="mv-composer-value" type="text" placeholder="${this.escape(composerFields[1])}" class="bg-slate-950 border border-brand-gold/40 rounded-lg px-2 py-1 text-[10px] text-slate-100 w-52">
-          ${this.composer === 'font' ? '<input id="mv-composer-source" type="text" placeholder="Adobe Fonts, Google Fonts, or a link" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-100 w-64">' : ''}
+          ${this.composer === 'link' ? '<input id="mv-composer-name" type="text" placeholder="Name" class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-2.5 py-1 text-[10px] text-slate-100 w-36">' : ''}
+          <input id="mv-composer-value" type="text" placeholder="${this.escape(composerFields[1])}" class="bg-white/[0.03] ring-1 ring-amber-500/35 rounded-full px-2.5 py-1 text-[10px] text-slate-100 w-52">
+          ${this.composer === 'font' ? '<input id="mv-composer-source" type="text" placeholder="Adobe Fonts, Google Fonts, or a link" class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-2.5 py-1 text-[10px] text-slate-100 w-64">' : ''}
           <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] px-2.5 py-1 rounded-full">Save</button>
           <button type="button" onclick="MEDIA_VAULT.composer='';MEDIA_VAULT.render()" class="text-[10px] text-slate-400 hover:text-white">Cancel</button>
         </form>` : '';
     const pills = (this.tag || this.category !== 'all' || this.search)
       ? `<div class="flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
           <span>Showing</span>
-          ${this.category !== 'all' ? `<span class="bg-slate-900 text-brand-gold px-2 py-0.5 rounded font-mono text-[9px] border border-slate-800">${this.escape(this.shelfLabel(this.category))}</span>` : ''}
-          ${this.tag ? `<span class="bg-brand-gold/15 text-brand-gold border border-brand-gold/40 px-2 py-0.5 rounded font-mono text-[9px]">${this.escape(this.tag)} <button type="button" onclick="MEDIA_VAULT.setTag('${this.escape(this.tag)}')">✕</button></span>` : ''}
-          ${this.search ? `<span class="bg-slate-900 text-slate-200 px-2 py-0.5 rounded text-[9px] border border-slate-800">"${this.escape(this.search)}"</span>` : ''}
-          <button type="button" onclick="MEDIA_VAULT.clearFilters()" class="text-[9px] text-brand-gold hover:underline">Clear</button>
+          ${this.category !== 'all' ? `<span class="bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-full font-mono text-[9px] ring-1 ring-amber-500/35">${this.escape(this.shelfLabel(this.category))}</span>` : ''}
+          ${this.tag ? `<span class="bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 px-2 py-0.5 rounded-full font-mono text-[9px]">${this.escape(this.tag)} <button type="button" onclick="MEDIA_VAULT.setTag('${this.escape(this.tag)}')">✕</button></span>` : ''}
+          ${this.search ? `<span class="bg-white/[0.03] text-slate-200 px-2 py-0.5 rounded-full text-[9px] ring-1 ring-white/[0.08]">"${this.escape(this.search)}"</span>` : ''}
+          <button type="button" onclick="MEDIA_VAULT.clearFilters()" class="text-[9px] text-amber-300 hover:underline">Clear</button>
         </div>` : '';
     const onBrand = this.category === 'f-media-brand' && !this.search && !this.tag;
     const gridRows = onBrand ? rows.filter((asset) => !this.isIdentity(asset)) : rows;
     const brandSheet = onBrand ? this.brandSheets(rows) : '';
-    const shelfAsk = this.pendingFiles && this.pendingFiles.length ? `<div class="rounded-xl border border-brand-gold/40 bg-brand-gold/10 p-3 space-y-2">
+    const shelfAsk = this.pendingFiles && this.pendingFiles.length ? `<div class="rounded-2xl ring-1 ring-amber-500/35 bg-amber-500/10 p-3 space-y-2">
           <p class="text-[11px] text-amber-100">Choose a folder for ${this.pendingFiles.length} file${this.pendingFiles.length === 1 ? '' : 's'}. Video and audio go to B-Roll. Photos go to Photos &amp; Graphics.</p>
-          <div class="flex flex-wrap gap-1">${this.loadFolders().map((folder) => `<button type="button" onclick="MEDIA_VAULT.chooseShelf('${folder.id}')" class="px-2 py-1 rounded-full bg-slate-950 text-[10px] text-slate-100 border border-slate-700">${this.escape(folder.label)}</button>`).join('')}</div>
+          <div class="flex flex-wrap gap-1">${this.loadFolders().map((folder) => `<button type="button" onclick="MEDIA_VAULT.chooseShelf('${folder.id}')" class="px-2.5 py-1 rounded-full bg-white/[0.03] text-[10px] text-slate-100 ring-1 ring-white/[0.08] hover:text-amber-200">${this.escape(folder.label)}</button>`).join('')}</div>
           <button type="button" onclick="MEDIA_VAULT.pendingFiles=null;MEDIA_VAULT.render()" class="text-[10px] text-slate-400">Cancel</button>
         </div>` : '';
     const emptyFiltered = !!(this.search || this.tag || (this.category !== 'all' && !rows.length));
@@ -22178,54 +23208,52 @@ const MEDIA_VAULT = {
     const cards = gridRows.length
       ? `${onBrand && rows.length ? '<h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Other files</h3>' : ''}<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">${gridRows.map((asset) => this.cardHtml(asset)).join('')}</div>`
       : (onBrand && rows.length) ? ''
-      : `<div class="text-center py-16 space-y-2 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800" ondragover="event.preventDefault()" ondrop="MEDIA_VAULT.onDrop(event)">
+      : `<div class="text-center py-16 space-y-2 rounded-2xl ring-1 ring-white/[0.06] bg-white/[0.02]" ondragover="event.preventDefault()" ondrop="MEDIA_VAULT.onDrop(event)">
           <i class="fa-solid fa-photo-film text-slate-600 text-lg"></i>
           <p class="text-[11px] font-semibold text-slate-300">${emptyFiltered ? 'Nothing in this view matches.' : `Drop files into ${this.escape(this.shelfLabel(this.category))}.`}</p>
           <p class="text-[10px] text-slate-500">${emptyFiltered ? 'Clear the filter or try another shelf.' : emptyHint}</p>
-          ${emptyFiltered ? '<button type="button" onclick="MEDIA_VAULT.clearFilters()" class="text-[10px] text-brand-gold font-bold hover:underline">Clear filters</button>' : '<button type="button" onclick="MEDIA_VAULT.upload()" class="text-[10px] text-brand-gold font-bold hover:underline">Upload into this shelf</button>'}
+          ${emptyFiltered ? '<button type="button" onclick="MEDIA_VAULT.clearFilters()" class="text-[10px] text-amber-300 font-bold hover:underline">Clear filters</button>' : '<button type="button" onclick="MEDIA_VAULT.upload()" class="text-[10px] text-amber-300 font-bold hover:underline">Upload into this shelf</button>'}
         </div>`;
     const libraryMeta = `<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span class="text-[8px] font-bold uppercase tracking-wider text-slate-500">Tags</span>
       <div class="flex flex-wrap gap-1">${tags || tagHint}</div>
     </div>`;
-    root.innerHTML = `<div class="min-h-full flex items-start bg-brand-black">
-      <aside class="w-48 shrink-0 bg-brand-panel border-r border-brand-border hidden md:block">
-        <div class="px-3 py-2 border-b border-brand-border">
-          <span class="text-[8px] font-bold text-slate-500 tracking-wider uppercase">Media Library</span>
+    root.innerHTML = `<div class="min-h-full flex items-start">
+      <aside class="w-48 shrink-0 border-r border-white/[0.06] hidden md:block">
+        <div class="px-3 py-3">
+          <span class="text-[9px] font-bold text-slate-400 tracking-[0.14em] uppercase">Media Library</span>
         </div>
-        <div class="p-1.5 space-y-0.5">${catBtns}</div>
+        <div class="px-2 pb-2 space-y-0.5">${catBtns}</div>
         <p class="px-3 pb-2 text-[8px] text-slate-600 leading-relaxed">Brand Kit, B-Roll, Photos, Press, and Templates stay. Right-click a folder you created to rename or delete it.</p>
-        <div class="px-3 pb-3 pt-2 border-t border-brand-border" title="Same storage as My Drive. Media is a view, not a second library.">
+        <div class="px-3 pb-3 pt-2 border-t border-white/[0.06]" title="Same storage as My Drive. Media is a view, not a second library.">
           <div class="flex justify-between items-center text-[9px] text-slate-400 mb-1">
             <span>dimDrive</span>
-            <span class="font-mono text-brand-gold font-bold">${this.escape(store.label)}</span>
+            <span class="font-mono text-amber-300 font-bold">${this.escape(store.label)}</span>
           </div>
-          <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-brand-gold" style="width:${store.pct}%"></div></div>
+          <div class="w-full h-1 bg-white/[0.08] rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:${store.pct}%"></div></div>
         </div>
       </aside>
       <main id="mv-main" class="flex-1 min-w-0 flex flex-col">
-        <div class="bg-brand-panel border-b border-brand-border px-4 py-2 shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <div class="px-4 py-3 border-b border-white/[0.06] shrink-0 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2 text-[10px]">
-            <span class="text-slate-500 font-bold uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-palette text-brand-gold"></i> Brand Kit</span>
+            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em] flex items-center gap-1.5"><i class="fa-solid fa-palette text-amber-300"></i> Brand Kit</span>
             ${brandStrip}
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="MEDIA_VAULT.composer='color';MEDIA_VAULT.render()" class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2 py-1 rounded-full text-[10px]">Color</button>
-            <button type="button" onclick="MEDIA_VAULT.composer='font';MEDIA_VAULT.render()" class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2 py-1 rounded-full text-[10px]">Font</button>
-            <button type="button" onclick="MEDIA_VAULT.composer='line';MEDIA_VAULT.render()" class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2 py-1 rounded-full text-[10px]">Tagline</button>
-            <button type="button" onclick="MEDIA_VAULT.composer='link';MEDIA_VAULT.render()" class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2 py-1 rounded-full text-[10px]">Link</button>
-            <button type="button" onclick="MEDIA_VAULT.upload()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded-full text-[10px]"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</button>
+            <button type="button" onclick="MEDIA_VAULT.composer='color';MEDIA_VAULT.render()" class="bg-white/[0.03] hover:bg-white/[0.06] text-slate-200 ring-1 ring-white/[0.08] px-2.5 py-1 rounded-full text-[10px] font-semibold">Color</button>
+            <button type="button" onclick="MEDIA_VAULT.composer='font';MEDIA_VAULT.render()" class="bg-white/[0.03] hover:bg-white/[0.06] text-slate-200 ring-1 ring-white/[0.08] px-2.5 py-1 rounded-full text-[10px] font-semibold">Font</button>
+            <button type="button" onclick="MEDIA_VAULT.composer='line';MEDIA_VAULT.render()" class="bg-white/[0.03] hover:bg-white/[0.06] text-slate-200 ring-1 ring-white/[0.08] px-2.5 py-1 rounded-full text-[10px] font-semibold">Tagline</button>
+            <button type="button" onclick="MEDIA_VAULT.composer='link';MEDIA_VAULT.render()" class="bg-white/[0.03] hover:bg-white/[0.06] text-slate-200 ring-1 ring-white/[0.08] px-2.5 py-1 rounded-full text-[10px] font-semibold">Link</button>
+            <button type="button" onclick="MEDIA_VAULT.upload()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 rounded-full text-[10px]"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</button>
           </div>
         </div>
-        <div class="p-3 space-y-3">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div class="p-4 lg:p-6 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 px-1">
             <div>
-              <div class="flex items-center gap-2">
-                <h2 class="page-title">Asset &amp; Media Vault</h2>
-              </div>
+              <h2 class="page-title">Asset &amp; Media Vault</h2>
               <p class="page-subtitle">Creator library for ${this.escape(this.shelfLabel(this.category))}. Files live in dimDrive.</p>
               <div class="mt-2">${libraryMeta}</div>
-              <select class="md:hidden mt-2 w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[11px] text-slate-100" style="color-scheme:dark" onchange="MEDIA_VAULT.setCat(this.value)">
+              <select class="md:hidden mt-2 w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2.5 py-1.5 text-[11px] text-slate-100" style="color-scheme:dark" onchange="MEDIA_VAULT.setCat(this.value)">
                 <option value="all" ${this.category === 'all' ? 'selected' : ''}>All media</option>
                 ${shelfOptions}
               </select>
@@ -22236,7 +23264,7 @@ const MEDIA_VAULT = {
               ${this.search ? `<button type="button" onclick="MEDIA_VAULT.setSearch('')" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white text-[10px]">✕</button>` : ''}
             </div>
           </div>
-          ${this.picking ? `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-gold/40 bg-brand-gold/10 px-3 py-2 text-[10px] text-amber-100"><span>${this.pickJob ? `Attach a file to ${this.escape(this.pickJob.label || 'this work')}.` : 'Choose a file, then insert it into the open draft.'}</span><span class="flex gap-2"><button type="button" onclick="${this.pickJob ? 'MEDIA_VAULT.attachSelected()' : 'MEDIA_VAULT.insertSelected()'}" class="px-2 py-1 rounded-full bg-amber-500 text-slate-950 font-bold">${this.pickJob ? 'Attach' : 'Insert'}</button><button type="button" onclick="MEDIA_VAULT.cancelPick()" class="px-2 py-1 rounded-full border border-slate-600">${this.pickJob ? 'Back' : 'Back to draft'}</button></span></div>` : ''}
+          ${this.picking ? `<div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl ring-1 ring-amber-500/35 bg-amber-500/10 px-3 py-2 text-[10px] text-amber-100"><span>${this.pickJob ? `Attach a file to ${this.escape(this.pickJob.label || 'this work')}.` : 'Choose a file, then insert it into the open draft.'}</span><span class="flex gap-2"><button type="button" onclick="${this.pickJob ? 'MEDIA_VAULT.attachSelected()' : 'MEDIA_VAULT.insertSelected()'}" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 font-bold">${this.pickJob ? 'Attach' : 'Insert'}</button><button type="button" onclick="MEDIA_VAULT.cancelPick()" class="px-2.5 py-1 rounded-full ring-1 ring-white/[0.08] text-slate-200">${this.pickJob ? 'Back' : 'Back to draft'}</button></span></div>` : ''}
           ${shelfAsk}
           ${composer}
           ${pills}
@@ -22279,80 +23307,80 @@ const MEDIA_VAULT = {
   },
 
   swatchBtn(hex, label) {
-    return `<button type="button" onclick="MEDIA_VAULT.copy('${hex}','${label}')" class="flex items-center gap-1.5 bg-slate-950 px-2 py-1 rounded border border-slate-800 hover:border-brand-gold/50 text-[10px] font-mono text-slate-300">
-      <span class="w-2.5 h-2.5 rounded-full border border-slate-700" style="background:${hex}"></span>${hex}
+    return `<button type="button" onclick="MEDIA_VAULT.copy('${hex}','${label}')" class="flex items-center gap-1.5 bg-white/[0.03] px-2 py-1 rounded-full ring-1 ring-white/[0.08] hover:ring-amber-500/40 text-[10px] font-mono text-slate-300">
+      <span class="w-2.5 h-2.5 rounded-full ring-1 ring-white/20" style="background:${hex}"></span>${hex}
     </button>`;
   },
 
   detailHtml(asset) {
     const folders = this.loadFolders().map((folder) => `<option value="${folder.id}" ${folder.id === asset.category ? 'selected' : ''}>${this.escape(folder.label)}</option>`).join('');
-    const tags = (asset.tags || []).map((tag) => `<button type="button" onclick="MEDIA_VAULT.removeTag('${asset.id}','${this.escape(tag)}')" class="text-[8px] font-mono px-1.5 py-0.5 rounded bg-brand-black text-slate-300 border border-slate-700">${this.escape(tag)} ×</button>`).join('');
+    const tags = (asset.tags || []).map((tag) => `<button type="button" onclick="MEDIA_VAULT.removeTag('${asset.id}','${this.escape(tag)}')" class="text-[8px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.03] text-slate-300 ring-1 ring-white/[0.08]">${this.escape(tag)} ×</button>`).join('');
     const copyValue = asset.hex || asset.font || asset.line || asset.url || '';
-    let preview = `<div class="h-28 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-[10px] font-mono text-brand-gold">${this.escape(asset.type)}</div>`;
-    if (asset.isColorSwatch && asset.hex) preview = `<div class="h-28 rounded-xl border border-white/10" style="background:${this.escape(asset.hex)}"></div>`;
-    else if (asset.type === 'FONT') preview = `<div class="h-28 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center px-3 text-center text-lg text-white" style="font-family:${this.escape(asset.font)}">${this.escape(asset.font)}</div>`;
-    else if (asset.type === 'LINE') preview = `<div class="h-28 rounded-xl bg-slate-950 border border-slate-800 flex items-center px-3 text-[12px] text-amber-100">${this.escape(asset.line)}</div>`;
-    else if (asset.thumbnail) preview = `<img src="${this.escape(asset.thumbnail)}" alt="" class="h-28 w-full object-cover rounded-xl bg-slate-950">`;
-    else if ((asset.type === 'VIDEO' || asset.type === 'MP4' || asset.type === 'MOV' || asset.type === 'WEBM') && asset.url) preview = `<video src="${this.escape(asset.url)}" class="h-28 w-full object-cover rounded-xl bg-slate-950" muted playsinline></video>`;
-    return `<aside class="w-72 shrink-0 border-l border-brand-border bg-brand-panel overflow-y-auto hidden lg:block">
+    let preview = `<div class="h-28 rounded-xl bg-white/[0.03] ring-1 ring-white/[0.08] flex items-center justify-center text-[10px] font-mono text-amber-300">${this.escape(asset.type)}</div>`;
+    if (asset.isColorSwatch && asset.hex) preview = `<div class="h-28 rounded-xl ring-1 ring-white/[0.08]" style="background:${this.escape(asset.hex)}"></div>`;
+    else if (asset.type === 'FONT') preview = `<div class="h-28 rounded-xl bg-white/[0.03] ring-1 ring-white/[0.08] flex items-center justify-center px-3 text-center text-lg text-white" style="font-family:${this.escape(asset.font)}">${this.escape(asset.font)}</div>`;
+    else if (asset.type === 'LINE') preview = `<div class="h-28 rounded-xl bg-white/[0.03] ring-1 ring-white/[0.08] flex items-center px-3 text-[12px] text-amber-100">${this.escape(asset.line)}</div>`;
+    else if (asset.thumbnail) preview = `<img src="${this.escape(asset.thumbnail)}" alt="" class="h-28 w-full object-cover rounded-xl bg-white/[0.03]">`;
+    else if ((asset.type === 'VIDEO' || asset.type === 'MP4' || asset.type === 'MOV' || asset.type === 'WEBM') && asset.url) preview = `<video src="${this.escape(asset.url)}" class="h-28 w-full object-cover rounded-xl bg-white/[0.03]" muted playsinline></video>`;
+    return `<aside class="w-72 shrink-0 border-l border-white/[0.06] overflow-y-auto hidden lg:block">
       <div class="p-3 space-y-3">
         <div class="flex items-center justify-between">
-          <span class="text-[8px] font-bold uppercase tracking-wider text-slate-500">File</span>
+          <span class="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">File</span>
           <button type="button" onclick="MEDIA_VAULT.selectedId='';MEDIA_VAULT.render()" class="text-slate-500 hover:text-white text-[10px]">Close</button>
         </div>
         ${preview}
-        <input value="${this.escape(asset.title)}" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[11px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onblur="MEDIA_VAULT.renameFile('${asset.id}', this.value)">
+        <input value="${this.escape(asset.title)}" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2.5 py-1.5 text-[11px] text-slate-100 focus:outline-none focus:ring-amber-500/40" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onblur="MEDIA_VAULT.renameFile('${asset.id}', this.value)">
         <p class="text-[9px] font-mono text-slate-500">${this.escape(asset.type)} · ${this.escape(asset.size)} · ${this.escape(this.shelfLabel(asset.category))}</p>
         ${asset.rgb ? `<p class="text-[9px] font-mono text-slate-400">${this.escape(asset.hex)} · ${this.escape(asset.rgb)}</p>` : ''}
-        <label class="block text-[8px] uppercase tracking-wider text-slate-500">Shelf</label>
-        <select onchange="MEDIA_VAULT.moveFile('${asset.id}', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] text-slate-100" style="color-scheme:dark">${folders}</select>
+        <label class="block text-[9px] uppercase tracking-[0.14em] text-slate-400">Shelf</label>
+        <select onchange="MEDIA_VAULT.moveFile('${asset.id}', this.value)" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2.5 py-1.5 text-[10px] text-slate-100" style="color-scheme:dark">${folders}</select>
         <div class="flex flex-wrap gap-1">${tags}</div>
         <div class="flex gap-1">
-          <input id="mv-tag-input" placeholder="#tag" class="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[10px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.addTag('${asset.id}');}">
-          <button type="button" onclick="MEDIA_VAULT.addTag('${asset.id}')" class="px-2 rounded bg-slate-800 text-[10px] text-slate-200">Add</button>
+          <input id="mv-tag-input" placeholder="#tag" class="flex-1 min-w-0 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-2.5 py-1 text-[10px] text-slate-100" onkeydown="if(event.key==='Enter'){event.preventDefault();MEDIA_VAULT.addTag('${asset.id}');}">
+          <button type="button" onclick="MEDIA_VAULT.addTag('${asset.id}')" class="px-2.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] text-slate-200">Add</button>
         </div>
         <div class="space-y-1.5">
-          ${this.picking ? `<button type="button" onclick="${this.pickJob ? 'MEDIA_VAULT.attachSelected()' : 'MEDIA_VAULT.insertSelected()'}" class="w-full py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px]">${this.pickJob ? 'Attach this file' : 'Insert into draft'}</button>` : ''}
-          ${copyValue ? `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(copyValue)}','value')" class="w-full py-1.5 rounded-lg bg-slate-800 text-slate-100 font-bold text-[10px] border border-slate-700">Copy</button>` : ''}
-          <button type="button" onclick="MEDIA_VAULT.star('${asset.id}')" class="w-full py-1.5 rounded-lg bg-slate-800 text-slate-100 text-[10px] border border-slate-700">${asset.starred ? 'Unstar' : 'Star'}</button>
-          <button type="button" onclick="MEDIA_VAULT.openInDrive('${asset.id}')" class="w-full py-1.5 rounded-lg bg-slate-800 text-slate-100 text-[10px] border border-slate-700">Open in dimDrive</button>
-          ${asset.url ? `<button type="button" onclick="DIMDRIVE.download('${asset.id}')" class="w-full py-1.5 rounded-lg bg-slate-800 text-slate-100 text-[10px] border border-slate-700">Download</button>` : ''}
-          <button type="button" onclick="MEDIA_VAULT.trash('${asset.id}')" class="w-full py-1.5 rounded-lg text-rose-400 text-[10px]">Move to Trash</button>
+          ${this.picking ? `<button type="button" onclick="${this.pickJob ? 'MEDIA_VAULT.attachSelected()' : 'MEDIA_VAULT.insertSelected()'}" class="w-full py-1.5 rounded-full bg-amber-500 text-slate-950 font-bold text-[10px]">${this.pickJob ? 'Attach this file' : 'Insert into draft'}</button>` : ''}
+          ${copyValue ? `<button type="button" onclick="MEDIA_VAULT.copy('${this.escape(copyValue)}','value')" class="w-full py-1.5 rounded-full bg-white/[0.03] text-slate-100 font-bold text-[10px] ring-1 ring-white/[0.08]">Copy</button>` : ''}
+          <button type="button" onclick="MEDIA_VAULT.star('${asset.id}')" class="w-full py-1.5 rounded-full bg-white/[0.03] text-slate-100 text-[10px] ring-1 ring-white/[0.08]">${asset.starred ? 'Unstar' : 'Star'}</button>
+          <button type="button" onclick="MEDIA_VAULT.openInDrive('${asset.id}')" class="w-full py-1.5 rounded-full bg-white/[0.03] text-slate-100 text-[10px] ring-1 ring-white/[0.08]">Open in dimDrive</button>
+          ${asset.url ? `<button type="button" onclick="DIMDRIVE.download('${asset.id}')" class="w-full py-1.5 rounded-full bg-white/[0.03] text-slate-100 text-[10px] ring-1 ring-white/[0.08]">Download</button>` : ''}
+          <button type="button" onclick="MEDIA_VAULT.trash('${asset.id}')" class="w-full py-1.5 rounded-full text-rose-400 text-[10px]">Move to Trash</button>
         </div>
       </div>
     </aside>`;
   },
 
   cardHtml(asset) {
-    const tags = (asset.tags || []).slice(0, 4).map((tag) => `<span class="text-[8px] font-mono px-1.5 py-0.5 rounded bg-brand-black text-slate-400 border border-slate-800">${this.escape(tag)}</span>`).join('');
+    const tags = (asset.tags || []).slice(0, 4).map((tag) => `<span class="text-[8px] font-mono px-1.5 py-0.5 rounded-full bg-white/[0.03] text-slate-400 ring-1 ring-white/[0.08]">${this.escape(tag)}</span>`).join('');
     const selected = this.selectedId === asset.id;
     let media;
     if (asset.isColorSwatch && asset.hex) {
       media = `<div class="h-36 w-full relative p-3 flex flex-col justify-end text-left" style="background:${this.escape(asset.hex)}">
-        <div class="bg-brand-black/80 p-2 rounded border border-white/10 w-fit">
+        <div class="bg-slate-950/70 p-2 rounded-xl ring-1 ring-white/10 w-fit">
           <p class="text-[10px] font-mono font-bold text-white">${this.escape(asset.hex)}</p>
           <p class="text-[8px] text-slate-400 font-mono">${this.escape(asset.rgb)}</p>
         </div>
       </div>`;
     } else if (asset.type === 'FONT') {
-      media = `<div class="h-36 w-full bg-slate-950 flex items-center justify-center px-4 text-center"><span class="text-2xl text-white" style="font-family:${this.escape(asset.font)}">${this.escape(asset.font || asset.title)}</span></div>`;
+      media = `<div class="h-36 w-full bg-white/[0.02] flex items-center justify-center px-4 text-center"><span class="text-2xl text-white" style="font-family:${this.escape(asset.font)}">${this.escape(asset.font || asset.title)}</span></div>`;
     } else if (asset.type === 'LINE') {
-      media = `<div class="h-36 w-full bg-slate-950 flex items-center px-4"><p class="text-[13px] text-amber-100 leading-snug">${this.escape(asset.line || asset.title)}</p></div>`;
+      media = `<div class="h-36 w-full bg-white/[0.02] flex items-center px-4"><p class="text-[13px] text-amber-100 leading-snug">${this.escape(asset.line || asset.title)}</p></div>`;
     } else if (asset.type === 'LINK') {
-      media = `<div class="h-36 w-full bg-slate-950 flex flex-col items-start justify-end p-3 gap-1"><i class="fa-solid fa-link text-brand-gold"></i><p class="text-[10px] text-slate-300 break-all line-clamp-3">${this.escape(asset.url || 'Link')}</p></div>`;
+      media = `<div class="h-36 w-full bg-white/[0.02] flex flex-col items-start justify-end p-3 gap-1"><i class="fa-solid fa-link text-amber-300"></i><p class="text-[10px] text-slate-300 break-all line-clamp-3">${this.escape(asset.url || 'Link')}</p></div>`;
     } else if (asset.thumbnail) {
-      media = `<div class="h-36 w-full bg-slate-950 relative overflow-hidden"><img src="${this.escape(asset.thumbnail)}" alt="" class="w-full h-full object-cover"></div>`;
+      media = `<div class="h-36 w-full bg-white/[0.02] relative overflow-hidden"><img src="${this.escape(asset.thumbnail)}" alt="" class="w-full h-full object-cover"></div>`;
     } else if ((asset.type === 'VIDEO' || asset.type === 'MP4' || asset.type === 'MOV' || asset.type === 'WEBM') && asset.url) {
-      media = `<div class="h-36 w-full bg-slate-950 relative overflow-hidden"><video src="${this.escape(asset.url)}" class="w-full h-full object-cover" muted playsinline></video></div>`;
+      media = `<div class="h-36 w-full bg-white/[0.02] relative overflow-hidden"><video src="${this.escape(asset.url)}" class="w-full h-full object-cover" muted playsinline></video></div>`;
     } else {
-      media = `<div class="h-36 w-full bg-slate-950 flex items-center justify-center"><span class="text-[11px] font-mono font-bold text-brand-gold">${this.escape(asset.type)}</span></div>`;
+      media = `<div class="h-36 w-full bg-white/[0.02] flex items-center justify-center"><span class="text-[11px] font-mono font-bold text-amber-300">${this.escape(asset.type)}</span></div>`;
     }
     const meta = [asset.dimensions, asset.size].filter(Boolean).join(' · ');
-    return `<article onclick="MEDIA_VAULT.select('${asset.id}')" class="bg-slate-900 border ${selected ? 'border-brand-gold shadow-lg shadow-amber-500/10' : 'border-slate-800 hover:border-brand-gold/40'} rounded-2xl overflow-hidden flex flex-col cursor-pointer">
+    return `<article onclick="MEDIA_VAULT.select('${asset.id}')" class="ring-1 ${selected ? 'ring-amber-500/40 bg-amber-500/10' : 'ring-white/[0.06] bg-gradient-to-b from-white/[0.035] to-transparent hover:ring-amber-500/25'} rounded-2xl overflow-hidden flex flex-col cursor-pointer">
       <div class="relative">
         ${media}
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-brand-black/80 border border-slate-800 text-[8px] font-mono font-bold text-brand-gold">${this.escape(asset.type)}${asset.duration ? ` · ${this.escape(asset.duration)}` : ''}</div>
-        <button type="button" onclick="event.stopPropagation();MEDIA_VAULT.star('${asset.id}')" class="absolute top-2 right-2 w-6 h-6 rounded-full bg-brand-black/80 border border-slate-800 text-[10px] ${asset.starred ? 'text-amber-400' : 'text-slate-400 hover:text-amber-300'}"><i class="fa-${asset.starred ? 'solid' : 'regular'} fa-star"></i></button>
+        <div class="absolute top-2 left-2 px-1.5 py-0.5 rounded-full bg-slate-950/70 ring-1 ring-white/[0.08] text-[8px] font-mono font-bold text-amber-300">${this.escape(asset.type)}${asset.duration ? ` · ${this.escape(asset.duration)}` : ''}</div>
+        <button type="button" onclick="event.stopPropagation();MEDIA_VAULT.star('${asset.id}')" class="absolute top-2 right-2 w-6 h-6 rounded-full bg-slate-950/70 ring-1 ring-white/[0.08] text-[10px] ${asset.starred ? 'text-amber-400' : 'text-slate-400 hover:text-amber-300'}"><i class="fa-${asset.starred ? 'solid' : 'regular'} fa-star"></i></button>
       </div>
       <div class="p-3 space-y-2">
         <h3 class="text-[11px] font-bold text-white truncate">${this.escape(asset.title)}</h3>
@@ -22379,7 +23407,7 @@ const MEDIA_VAULT = {
       <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 relative">
         <button type="button" onclick="MEDIA_VAULT.closeConvert()" class="absolute top-3 right-3 text-slate-400 hover:text-white">✕</button>
         <div class="border-b border-slate-800 pb-3">
-          <span class="text-[8px] font-mono uppercase tracking-wider text-brand-gold">Dimad Asset Converter</span>
+          <span class="text-[8px] font-mono tracking-wider text-brand-gold"><span class="dimad-brand">dimad</span> Asset Converter</span>
           <h3 class="text-sm font-bold text-white mt-1">Convert &amp; Resize Asset</h3>
           <p class="text-[10px] text-slate-400">Convert "${this.escape(asset.title)}" into optimized web formats.</p>
         </div>
@@ -23309,7 +24337,7 @@ const LANGUAGE_KIT = {
           <div>${cards}</div>
         </main>
         <footer class="border-t border-brand-border bg-brand-black py-6 px-4 text-center text-xs text-slate-500">
-          <p>© 2026 Dimad OS — Global Language Survival &amp; Geolocation Stack.</p>
+          <p>© 2026 <span class="dimad-brand">dimad</span> OS — Global Language Survival &amp; Geolocation Stack.</p>
         </footer>
         ${toast}
       </div>`;
@@ -23403,23 +24431,24 @@ const DIMAD_CAL = {
 
   schedulerOverlay() {
     if (!this.showContentSchedule() || typeof SCHEDULER === 'undefined') return [];
-    return SCHEDULER.load().filter((item) => item.date).map((item) => ({
-      id: `sch-${item.id}`,
+    const lens = typeof SCHEDULER.lensItems === 'function' ? SCHEDULER.lensItems() : [];
+    return lens.filter((item) => item.date).map((item) => ({
+      id: item.id,
       title: `${item.platform}: ${item.title}`,
       date: item.date,
       startTime: item.time || '12:00',
       endTime: this.calculateEndTime(item.time || '12:00'),
       time: item.time || '12:00',
       type: 'content',
-      source: 'Content Scheduler',
-      tone: 'sky',
+      source: 'Content Calendar',
+      tone: item.sponsored ? 'amber' : 'sky',
       cancelled: !!item.cancelled
     }));
   },
 
   contentToggleHtml() {
     const on = this.showContentSchedule();
-    return `<label class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400 cursor-pointer select-none px-2 py-1 rounded-lg border border-slate-700 bg-slate-950/60">
+    return `<label class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400 cursor-pointer select-none px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06] hover:text-amber-200 transition">
       <input type="checkbox" ${on ? 'checked' : ''} onchange="DIMAD_CAL.setShowContent(this.checked)" class="accent-amber-500">
       Content schedule
     </label>`;
@@ -23452,7 +24481,7 @@ const DIMAD_CAL = {
     this.eventsListForDay(date).forEach((ev) => {
       const time = ev.startTime || ev.time;
       if (!time) return;
-      map[time] = { ...ev, title: ev.title, source: ev.source || 'DIMAD Calendar', tone: ev.tone || 'amber', id: ev.id, notes: ev.notes, reminder: ev.reminder, type: ev.type, endTime: ev.endTime, startTime: time, cancelled: !!ev.cancelled };
+      map[time] = { ...ev, title: ev.title, source: ev.source || 'dimad Calendar', tone: ev.tone || 'amber', id: ev.id, notes: ev.notes, reminder: ev.reminder, type: ev.type, endTime: ev.endTime, startTime: time, cancelled: !!ev.cancelled };
     });
     return map;
   },
@@ -23517,14 +24546,14 @@ const DIMAD_CAL = {
     const height = hours.length * hourPx;
     const gutter = hours.map((h) => {
       const label = `${String(h).padStart(2, '0')}:00`;
-      return `<div class="text-[10px] font-mono text-slate-500 border-t border-slate-800/80" style="height:${hourPx}px;line-height:${hourPx}px">${label}</div>`;
+      return `<div class="text-[10px] tabular-nums text-slate-500 border-t border-white/[0.05]" style="height:${hourPx}px;line-height:${hourPx}px">${label}</div>`;
     }).join('');
     const empties = hours.map((h) => {
       const time = `${String(h).padStart(2, '0')}:00`;
       const slotClick = options.slotFn
         ? `${options.slotFn}('${dateKey}','${time}')`
         : `DIMAD_CAL.openComposer({date:'${dateKey}',time:'${time}'})`;
-      return `<button type="button" data-cc-hour-slot="1" onclick="${slotClick}" class="block w-full border-t border-dashed border-slate-800 hover:border-amber-500/40 hover:bg-amber-500/5 transition cursor-grab active:cursor-grabbing" style="height:${hourPx}px" title="Drag to pan · click to add event at ${time}"></button>`;
+      return `<button type="button" data-cc-hour-slot="1" onclick="${slotClick}" class="block w-full border-t border-white/[0.05] hover:bg-white/[0.03] transition cursor-grab active:cursor-grabbing" style="height:${hourPx}px" title="Drag to pan · click to add event at ${time}"></button>`;
     }).join('');
     const blocks = (events || []).map((ev) => {
       const start = this.toMinutes(ev.startTime || ev.time);
@@ -23538,14 +24567,14 @@ const DIMAD_CAL = {
       const content = ev.type === 'content' || ev.source === 'Content Scheduler' || ev.tone === 'sky';
       const indigo = ev.type === 'meeting' || ev.source === 'Calendly' || ev.source === 'Calendar' || ev.source === 'Aurinko' || ev.tone === 'indigo';
       const wrap = content
-        ? 'bg-sky-500/20 border-sky-500/40'
-        : indigo ? 'bg-brand-gold/20 border-brand-gold/40' : 'bg-amber-500/20 border-amber-500/40';
+        ? 'bg-sky-500/15 ring-1 ring-sky-500/30 border-transparent'
+        : indigo ? 'bg-brand-gold/15 ring-1 ring-brand-gold/30 border-transparent' : 'bg-amber-500/15 ring-1 ring-amber-500/30 border-transparent';
       const startLabel = this.clockValue(ev.startTime || ev.time);
       const endLabel = this.clockValue(ev.endTime || this.calculateEndTime(ev.startTime || ev.time));
       const safeTitle = this.escape(ev.title);
       const cancelledCls = ev.cancelled ? ' line-through opacity-60' : '';
       const evId = ev.id || '';
-      return `<button type="button" data-event-id="${this.escape(evId)}" ${this.eventPointerAttrs(evId)} class="absolute left-0 right-0 ${wrap}${cancelledCls} border rounded-md px-1.5 text-left overflow-hidden z-[1] hover:brightness-110 cursor-pointer" style="top:${top}px;height:${hgt}px">
+      return `<button type="button" data-event-id="${this.escape(evId)}" ${this.eventPointerAttrs(evId)} class="absolute left-0 right-0 ${wrap}${cancelledCls} rounded-xl px-1.5 text-left overflow-hidden z-[1] hover:brightness-110 cursor-pointer" style="top:${top}px;height:${hgt}px">
         <div class="text-[10px] font-semibold text-slate-100 truncate leading-tight pt-0.5">${safeTitle}</div>
         <div class="text-[8px] font-mono text-slate-300/90">${startLabel}–${endLabel}</div>
       </button>`;
@@ -23644,22 +24673,23 @@ const DIMAD_CAL = {
   findAny(id) {
     const sid = String(id || '');
     if (!sid) return null;
-    if (sid.startsWith('sch-') && typeof SCHEDULER !== 'undefined') {
-      const item = SCHEDULER.load().find((row) => String(row.id) === sid.slice(4));
+    if ((sid.startsWith('sch-') || sid.startsWith('deal-') || sid.startsWith('ws-')) && typeof SCHEDULER !== 'undefined') {
+      const item = (SCHEDULER.lensItems ? SCHEDULER.lensItems() : []).find((row) => String(row.id) === sid)
+        || (sid.startsWith('sch-') ? SCHEDULER.load().find((row) => String(row.id) === sid.slice(4)) : null);
       if (!item) return null;
       return {
         id: sid,
-        title: `${item.platform}: ${item.title}`,
+        title: `${item.platform || ''}: ${item.title}`,
         displayTitle: item.title,
         date: item.date,
         startTime: item.time || '12:00',
         endTime: this.calculateEndTime(item.time || '12:00'),
         type: 'content',
-        source: 'Content Scheduler',
-        notes: item.notes || '',
+        source: 'Content Calendar',
+        notes: item.caption || item.notes || '',
         cancelled: !!item.cancelled,
         origin: 'scheduler',
-        originId: item.id
+        originId: item.legacyId || item.dealId || item.writeSpaceDocId || item.id
       };
     }
     if (sid.startsWith('pcal-') && typeof SCHEDULER !== 'undefined') {
@@ -23944,15 +24974,15 @@ const DIMAD_CAL = {
     if (!root) return;
     const rows = this.upcoming();
     if (!rows.length) {
-      root.innerHTML = '<p class="text-[11px] text-slate-500">No upcoming events. Use + Add event to schedule a meeting and optional popup reminder.</p>';
+      root.innerHTML = '<p class="text-[11px] text-slate-500">No upcoming events. Use + New Event to schedule a meeting and optional popup reminder.</p>';
       return;
     }
     root.innerHTML = rows.map((ev) => {
       const rem = ev.reminder === 'none' || !ev.reminder ? 'No reminder' : ev.reminder === '0' ? 'At time' : `${ev.reminder} min before`;
-      return `<div class="border border-slate-800 rounded-lg px-2.5 py-2 ${ev.cancelled ? 'line-through opacity-60' : ''}">
+      return `<button type="button" onclick="DIMAD_CAL.openEvent('${this.escape(ev.id || '')}')" class="w-full text-left rounded-xl px-3 py-2 ring-1 ring-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04] transition ${ev.cancelled ? 'line-through opacity-60' : ''}">
         <div class="text-[11px] font-semibold text-slate-100">${this.escape(ev.title)}</div>
-        <div class="text-[9px] font-mono text-slate-500">${ev.date} · ${ev.startTime || ev.time}${ev.endTime ? '–' + ev.endTime : ''} · ${rem}${ev.cancelled ? ' · Cancelled' : ''}</div>
-      </div>`;
+        <div class="text-[9px] tabular-nums text-slate-500">${ev.date} · ${ev.startTime || ev.time}${ev.endTime ? '–' + ev.endTime : ''} · ${rem}${ev.cancelled ? ' · Cancelled' : ''}</div>
+      </button>`;
     }).join('');
   },
 
@@ -24097,7 +25127,7 @@ const DIMAD_CAL = {
       notes,
       reminder,
       type: typeEl ? typeEl.value : 'task',
-      source: existing ? (existing.source || 'DIMAD Calendar') : 'DIMAD Calendar',
+      source: existing ? (existing.source || 'dimad Calendar') : 'dimad Calendar',
       cancelled: existing ? !!existing.cancelled : false
     });
     if (!saved) return;
@@ -24154,7 +25184,7 @@ const DIMAD_CAL = {
     }
     try {
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        new Notification('DIMAD Calendar', { body: `${ev.time} ${ev.title}` });
+        new Notification('dimad Calendar', { body: `${ev.time} ${ev.title}` });
       }
     } catch (err) { /* ignore */ }
   },
@@ -24300,39 +25330,37 @@ class DimadCalendar {
       : 'day';
     const contentOn = typeof DIMAD_CAL !== 'undefined' && DIMAD_CAL.showContentSchedule();
     this.container.innerHTML = `
-      <div class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <div class="flex items-center space-x-3">
-            <button type="button" onclick="dimadCal.navigate(-1)" class="bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold">◀ Prev</button>
-            <button type="button" onclick="dimadCal.navigate(1)" class="bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold">Next ▶</button>
-            <button type="button" onclick="dimadCal.goToday()" class="bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold">Today</button>
-            <h3 class="text-sm font-bold text-white ml-2">${this.getDateRangeString()}</h3>
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] px-3 py-2.5">
+          <div class="flex items-center flex-wrap gap-2">
+            <button type="button" onclick="dimadCal.navigate(-1)" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200 transition">Prev</button>
+            <button type="button" onclick="dimadCal.navigate(1)" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200 transition">Next</button>
+            <button type="button" onclick="dimadCal.goToday()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200 transition">Today</button>
+            <h3 class="text-[13px] font-semibold tracking-[-0.01em] text-white ml-1">${this.getDateRangeString()}</h3>
           </div>
           <div class="flex items-center flex-wrap gap-2">
             <label class="sr-only" for="dimad-cal-mode-select">Calendar view</label>
-            <select id="dimad-cal-mode-select" onchange="dimadCal.changeView(this.value)" class="text-[10px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded outline-none cursor-pointer hover:bg-amber-500/20">
+            <select id="dimad-cal-mode-select" onchange="dimadCal.changeView(this.value)" class="text-[10px] font-semibold bg-white/[0.03] text-slate-200 ring-1 ring-white/[0.08] px-3 py-1.5 rounded-full outline-none cursor-pointer hover:bg-white/[0.06]">
               <option value="day" ${viewVal === 'day' ? 'selected' : ''}>Daily</option>
               <option value="week" ${viewVal === 'week' ? 'selected' : ''}>Weekly</option>
               <option value="month" ${viewVal === 'month' ? 'selected' : ''}>Monthly</option>
               <option value="year" ${viewVal === 'year' ? 'selected' : ''}>Yearly</option>
             </select>
-            <label class="flex items-center gap-1 text-[10px] font-semibold text-slate-400 cursor-pointer select-none">
+            <label class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400 cursor-pointer select-none px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] bg-white/[0.03]">
               <input type="checkbox" ${contentOn ? 'checked' : ''} onchange="DIMAD_CAL.setShowContent(this.checked)" class="accent-amber-500">
-              Content schedule
+              Content
             </label>
-            <button type="button" onclick="CAL_SETTINGS.open()" title="Calendar settings" class="text-slate-400 hover:text-amber-400 px-1.5 py-0.5 border border-slate-700 rounded-lg bg-slate-950"><i class="fa-solid fa-gear text-[10px]"></i></button>
-            <button type="button" onclick="dimadCal.openQuickCreateModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-4 py-2 rounded-xl transition shadow-lg shadow-amber-500/10">＋ New Event</button>
+            <button type="button" onclick="CAL_SETTINGS.open()" title="Calendar settings" class="w-8 h-8 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-slate-400 hover:bg-white/[0.06] hover:text-amber-200 transition"><i class="fa-solid fa-gear text-[10px]"></i></button>
           </div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_13.5rem] gap-3 items-start">
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto min-h-[280px]">
+          <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-4 overflow-x-auto min-h-[280px]">
             ${this.renderViewContent()}
           </div>
           <aside class="flex flex-col gap-3 min-w-0">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5">
+            <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-3">
               ${this.renderSideMiniMonth()}
             </div>
-            <div id="dimad-cal-side-nav" class="bg-slate-900 border border-slate-800 rounded-2xl min-h-[10rem] p-2.5" aria-hidden="true"></div>
           </aside>
         </div>
       </div>`;
@@ -24355,13 +25383,13 @@ class DimadCalendar {
   renderSideMiniMonth() {
     if (typeof CALENDAR_NAV === 'undefined') return '';
     const label = this.currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-    return `<div class="space-y-1.5">
+    return `<div class="space-y-2">
       <div class="flex items-center justify-between gap-1">
-        <button type="button" onclick="dimadCal.shiftSideMonth(-1)" class="text-[9px] font-semibold text-slate-400 hover:text-amber-400 px-1.5 py-0.5 rounded border border-slate-700">◀</button>
-        <p class="text-[10px] font-semibold text-slate-200 font-mono truncate">${DIMAD_CAL.escape(label)}</p>
-        <button type="button" onclick="dimadCal.shiftSideMonth(1)" class="text-[9px] font-semibold text-slate-400 hover:text-amber-400 px-1.5 py-0.5 rounded border border-slate-700">▶</button>
+        <button type="button" onclick="dimadCal.shiftSideMonth(-1)" class="w-6 h-6 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[9px] font-semibold text-slate-400 hover:text-amber-200 hover:bg-white/[0.06] transition">‹</button>
+        <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 truncate">${DIMAD_CAL.escape(label)}</p>
+        <button type="button" onclick="dimadCal.shiftSideMonth(1)" class="w-6 h-6 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[9px] font-semibold text-slate-400 hover:text-amber-200 hover:bg-white/[0.06] transition">›</button>
       </div>
-      ${CALENDAR_NAV.monthHtml({ companion: true, compact: true, date: this.currentDate })}
+      ${CALENDAR_NAV.monthHtml({ companion: true, compact: true, soft: true, date: this.currentDate })}
     </div>`;
   }
 
@@ -24387,8 +25415,8 @@ class DimadCalendar {
     const dateStr = this.formatDateKey(this.currentDate);
     const events = this.eventsOn(dateStr);
     return `
-      <div class="space-y-2">
-        <div class="text-[10px] font-mono text-slate-500">24-hour overview — click an event to view or edit; click an open hour to add.</div>
+      <div class="space-y-3">
+        <div class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">24-hour overview · click an event to edit · click an open hour to add</div>
         <div class="max-w-xl">${DIMAD_CAL.renderHourColumn(dateStr, this.hours, events)}</div>
       </div>`;
   }
@@ -24401,14 +25429,14 @@ class DimadCalendar {
       return d;
     });
     const hourPx = DIMAD_CAL.HOUR_PX;
-    const header = `<div class="cc-agenda-time-col text-[9px] font-mono text-slate-500 py-1">Time</div>${days.map((d) => `<div class="text-center text-[9px] font-mono text-slate-400 py-1">${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}</div>`).join('')}`;
-    const gutter = this.hours.map((h) => `<div class="text-[10px] font-mono text-slate-500 border-t border-slate-800/80" style="height:${hourPx}px;line-height:${hourPx}px">${String(h).padStart(2, '0')}:00</div>`).join('');
+    const header = `<div class="cc-agenda-time-col text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-500 py-1">Time</div>${days.map((d) => `<div class="text-center text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-400 py-1">${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}</div>`).join('')}`;
+    const gutter = this.hours.map((h) => `<div class="text-[10px] tabular-nums text-slate-500 border-t border-white/[0.05]" style="height:${hourPx}px;line-height:${hourPx}px">${String(h).padStart(2, '0')}:00</div>`).join('');
     const dayCols = days.map((d) => {
       const key = this.formatDateKey(d);
       return DIMAD_CAL.renderHourColumn(key, this.hours, this.eventsOn(key), { showGutter: false });
     }).join('');
     return `<div class="cc-agenda-week min-w-[860px] space-y-1">
-      <div class="grid gap-1 sticky top-0 z-[3] bg-[color:var(--bg-card,#0c1220)]/95 backdrop-blur-sm" style="grid-template-columns: 42px repeat(7, minmax(0, 1fr))">${header}</div>
+      <div class="grid gap-1 sticky top-0 z-[3] bg-transparent backdrop-blur-sm" style="grid-template-columns: 42px repeat(7, minmax(0, 1fr))">${header}</div>
       <div class="grid gap-1" style="grid-template-columns: 42px repeat(7, minmax(0, 1fr))">
         <div class="cc-agenda-time-col select-none">${gutter}</div>
         ${dayCols}
@@ -24421,7 +25449,7 @@ class DimadCalendar {
     const month = this.currentDate.getMonth();
     const start = CALENDAR_NAV.weekStart(new Date(year, month, 1));
     const todayKey = this.formatDateKey(new Date());
-    const weekday = CALENDAR_NAV.weekdayLabels().map((n) => `<div class="text-center text-[9px] font-mono text-slate-500 py-1">${n}</div>`).join('');
+    const weekday = CALENDAR_NAV.weekdayLabels().map((n) => `<div class="text-center text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-500 py-1">${n}</div>`).join('');
     const cells = Array.from({ length: 42 }, (_, i) => {
       const d = new Date(start);
       d.setDate(start.getDate() + i);
@@ -24429,8 +25457,8 @@ class DimadCalendar {
       const items = this.eventsOn(key).slice(0, 3);
       const inMonth = d.getMonth() === month;
       const isToday = key === todayKey;
-      return `<button type="button" onclick="dimadCal.promptQuickSlot('${key}', '09:00')" class="min-h-[88px] rounded-md border text-left px-1.5 py-1 ${isToday ? 'border-amber-500/40 bg-amber-500/10' : 'border-slate-800 bg-slate-950/40'} ${inMonth ? '' : 'opacity-40'}">
-        <div class="text-[11px] font-semibold ${isToday ? 'text-amber-400' : 'text-slate-200'}">${d.getDate()}</div>
+      return `<button type="button" onclick="dimadCal.promptQuickSlot('${key}', '09:00')" class="min-h-[88px] rounded-xl text-left px-1.5 py-1 ring-1 ${isToday ? 'ring-amber-500/35 bg-amber-500/10' : 'ring-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]'} ${inMonth ? '' : 'opacity-40'} transition">
+        <div class="text-[11px] font-semibold ${isToday ? 'text-amber-300' : 'text-slate-200'}">${d.getDate()}</div>
         ${items.map((ev) => `<div ${DIMAD_CAL.eventPointerAttrs(ev.id || '')} class="text-[8px] text-amber-200 truncate hover:text-brand-gold ${ev.cancelled ? 'line-through opacity-60' : ''}">${ev.startTime || ev.time} ${DIMAD_CAL.escape(ev.title)}</div>`).join('') || '<div class="text-[8px] text-slate-600 italic">add event</div>'}
       </button>`;
     }).join('');
@@ -24458,8 +25486,8 @@ class DimadCalendar {
         return `<button type="button" onclick="dimadCal.openMonthDay('${key}')" class="h-5 rounded text-[9px] tabular-nums ${isToday ? 'bg-amber-500/20 text-amber-300 font-semibold' : inMonth ? 'text-slate-300 hover:bg-white/5' : 'text-slate-600'}">${d.getDate()}${count && inMonth ? '<span class="block mx-auto mt-px w-1 h-1 rounded-full bg-amber-400/80"></span>' : ''}</button>`;
       }).join('');
       const label = first.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-      return `<div class="rounded-xl border border-slate-800 bg-slate-950/40 p-2 space-y-1">
-        <button type="button" onclick="dimadCal.openMonthFromYear(${year},${month})" class="text-[10px] font-semibold text-slate-200 hover:text-amber-300">${DIMAD_CAL.escape(label)}</button>
+      return `<div class="rounded-2xl ring-1 ring-white/[0.06] bg-white/[0.02] p-2.5 space-y-1">
+        <button type="button" onclick="dimadCal.openMonthFromYear(${year},${month})" class="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 hover:text-amber-200">${DIMAD_CAL.escape(label)}</button>
         <div class="grid grid-cols-7 gap-px">${weekday}${cells}</div>
       </div>`;
     }).join('');
@@ -25316,11 +26344,14 @@ const CALENDAR_NAV = {
           const click = companion
             ? `CALENDAR_NAV.openDayFromGrid('${key}')`
             : `DIMAD_CAL.openFromCommandCenter({dateKey:'${key}',mode:'hourly'})`;
+          const soft = !!(opts && opts.soft);
           const ring = isSelected || isToday
             ? 'ring-1 ring-[#f5b942] border-transparent bg-brand-gold/10'
-            : 'border-hairline bg-brand-nested/60 hover:border-gold-soft';
+            : soft
+              ? 'ring-1 ring-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05] border-transparent'
+              : 'border-hairline bg-brand-nested/60 hover:border-gold-soft';
           return `
-            <button type="button" onclick="${click}" class="${cellH} rounded-lg border text-left ${cellPad} ${ring} ${inMonth ? '' : 'opacity-40'} transition">
+            <button type="button" onclick="${click}" class="${cellH} rounded-lg ${soft ? '' : 'border'} text-left ${cellPad} ${ring} ${inMonth ? '' : 'opacity-40'} transition">
               <div class="${daySize} font-semibold tabular-nums ${isToday || isSelected ? 'text-brand-gold' : 'text-slate-200'}">${d.getDate()}</div>
               ${compact ? '' : `<div class="mt-1 flex justify-center">${count ? '<span class="w-1 h-1 rounded-full bg-brand-gold/80"></span>' : ''}</div>`}
             </button>`;
@@ -25574,7 +26605,8 @@ const TASK_MANAGER = {
       title: String(task.title || '').trim() || 'Untitled task',
       completed: !!task.completed,
       date,
-      completedAt: task.completedAt || (task.completed ? date : '')
+      completedAt: task.completedAt || (task.completed ? date : ''),
+      pipelineDealId: task.pipelineDealId ? String(task.pipelineDealId) : ''
     };
   },
 
@@ -25582,7 +26614,7 @@ const TASK_MANAGER = {
     const today = this.todayKey();
     return {
       tasks: [
-        { id: 't1', title: 'Finalize MailerLite sign-up flow for Dimad Founders Club', completed: true, date: today, completedAt: today },
+        { id: 't1', title: 'Finalize MailerLite sign-up flow for dimad Founders Club', completed: true, date: today, completedAt: today },
         { id: 't2', title: 'Review soft goods technical design specs for carry system', completed: false, date: today, completedAt: '' },
         { id: 't3', title: 'Draft chapter 4 of "Redefining Everything" book', completed: false, date: today, completedAt: '' }
       ]
@@ -26506,7 +27538,7 @@ const DIMAD_SHEET = {
 
   seedSales() {
     this.sheets.Sales = {
-      A1: { raw: 'DIMAD — Revenue Runway', style: { bold: true, color: '#F59E0B' } },
+      A1: { raw: 'dimad — Revenue Runway', style: { bold: true, color: '#F59E0B' } },
       A3: { raw: 'Revenue Stream', style: { bold: true, bgColor: '#1E293B' } },
       B3: { raw: 'Monthly Amount ($)', style: { bold: true, bgColor: '#1E293B', align: 'right' } },
       A4: { raw: 'Stripe SaaS Subscriptions', style: {} },
@@ -26979,6 +28011,7 @@ const INVOICES = {
   invoices: [],
   proposals: [],
   clients: [],
+  accounts: [],
   editingInvoiceId: null,
   editingClientId: null,
 
@@ -27009,6 +28042,7 @@ const INVOICES = {
         this.invoices = parsed.invoices;
         this.proposals = parsed.proposals || [];
         this.clients = parsed.clients || [];
+        this.accounts = Array.isArray(parsed.accounts) ? parsed.accounts : [];
         return;
       }
     } catch (err) {}
@@ -27016,13 +28050,15 @@ const INVOICES = {
     this.invoices = seed.invoices;
     this.proposals = seed.proposals;
     this.clients = seed.clients;
+    this.accounts = [];
   },
 
   persist() {
     localStorage.setItem(this.storageKey, JSON.stringify({
       invoices: this.invoices,
       proposals: this.proposals,
-      clients: this.clients
+      clients: this.clients,
+      accounts: this.accounts || []
     }));
   },
 
@@ -27237,7 +28273,7 @@ const INVOICES = {
     if (typeof this.renderDash === 'function') this.renderDash();
     if (!document.getElementById('view-ent-invoices')) return;
     this.metrics();
-    ['invoices', 'proposals', 'clients'].forEach((tab) => {
+    ['invoices', 'proposals', 'clients', 'accounts'].forEach((tab) => {
       const btn = document.querySelector(`[data-inv-tab="${tab}"]`);
       if (btn) btn.className = this.tabClass(tab);
       const panel = document.getElementById(`inv-panel-${tab}`);
@@ -27246,17 +28282,19 @@ const INVOICES = {
     const counts = {
       invoices: this.invoices.length,
       proposals: this.proposals.length,
-      clients: this.clients.length
+      clients: this.clients.length,
+      accounts: (this.accounts || []).length
     };
-    ['invoices', 'proposals', 'clients'].forEach((tab) => {
+    ['invoices', 'proposals', 'clients', 'accounts'].forEach((tab) => {
       const btn = document.querySelector(`[data-inv-tab="${tab}"]`);
       if (!btn) return;
-      const labels = { invoices: 'Invoices', proposals: 'Proposals', clients: 'Clients' };
+      const labels = { invoices: 'Invoices', proposals: 'Proposals', clients: 'Clients', accounts: 'Payment accounts' };
       btn.textContent = `${labels[tab]} (${counts[tab]})`;
     });
     if (this.tab === 'invoices') this.renderInvoices();
     if (this.tab === 'proposals') this.renderProposals();
     if (this.tab === 'clients') this.renderClients();
+    if (this.tab === 'accounts') this.renderAccounts();
   },
 
   renderInvoices() {
@@ -27540,6 +28578,39 @@ const INVOICES = {
     this.showModal('inv-client-modal');
   },
 
+  saveClientRecord(payload, editingId) {
+    this.load();
+    const name = String(payload && payload.name || '').trim();
+    if (!name) return null;
+    const record = {
+      name,
+      company: String(payload.company || '').trim(),
+      email: String(payload.email || '').trim(),
+      location: String(payload.location || '').trim() || 'Remote',
+      timezone: String(payload.timezone || '').trim() || 'UTC',
+      currency: payload.currency || 'USD',
+      defaultTerms: payload.defaultTerms || 'Due on Receipt'
+    };
+    if (editingId) {
+      const idx = this.clients.findIndex((c) => c.id === editingId);
+      if (idx >= 0) this.clients[idx] = { ...this.clients[idx], ...record };
+      this.invoices.forEach((inv) => {
+        if (inv.clientId === editingId) inv.clientName = name;
+      });
+      this.proposals.forEach((prop) => {
+        if (prop.clientId === editingId) prop.clientName = name;
+      });
+      this.persist();
+      this.render();
+      return this.clients[idx];
+    }
+    const created = { id: 'c' + Date.now(), ...record };
+    this.clients.unshift(created);
+    this.persist();
+    this.render();
+    return created;
+  },
+
   saveClient() {
     const name = document.getElementById('cli-name').value.trim();
     if (!name) return this.toast('Add a client name');
@@ -27552,22 +28623,9 @@ const INVOICES = {
       currency: document.getElementById('cli-currency').value,
       defaultTerms: document.getElementById('cli-terms').value
     };
-    if (this.editingClientId) {
-      const idx = this.clients.findIndex((c) => c.id === this.editingClientId);
-      if (idx >= 0) this.clients[idx] = { ...this.clients[idx], ...payload };
-      this.invoices.forEach((inv) => {
-        if (inv.clientId === this.editingClientId) inv.clientName = name;
-      });
-      this.proposals.forEach((prop) => {
-        if (prop.clientId === this.editingClientId) prop.clientName = name;
-      });
-      this.toast('Client updated');
-    } else {
-      this.clients.unshift({ id: 'c' + Date.now(), ...payload });
-      this.toast('Client added');
-    }
+    this.saveClientRecord(payload, this.editingClientId);
+    this.toast(this.editingClientId ? 'Client updated' : 'Client added');
     this.editingClientId = null;
-    this.persist();
     this.closeModals();
     this.render();
   },
@@ -27577,6 +28635,7 @@ const INVOICES = {
     if (!inv) return;
     inv.status = status;
     this.persist();
+    this.syncPipelineFromInvoice(inv);
     this.render();
     this.toast(inv.number + ' → ' + status);
   },
@@ -27600,7 +28659,134 @@ const INVOICES = {
     if (inv.status === 'Paid') inv.status = 'Sent';
     else inv.status = 'Paid';
     this.persist();
+    this.syncPipelineFromInvoice(inv);
     this.render();
+  },
+
+  paymentAccounts() {
+    if (!this.accounts) this.load();
+    return Array.isArray(this.accounts) ? this.accounts : [];
+  },
+
+  renderAccounts() {
+    const root = document.getElementById('inv-accounts-list');
+    if (!root) return;
+    const rows = this.paymentAccounts();
+    if (!rows.length) {
+      root.innerHTML = '<p class="text-[11px] text-slate-500">No payment accounts yet. Add a Stripe, bank, or DBA label so Pipeline invoices can point at it.</p>';
+      return;
+    }
+    root.innerHTML = rows.map((acct) => `<div class="flex items-center justify-between gap-2 rounded-xl ring-1 ring-white/[0.08] px-3 py-2">
+      <div>
+        <div class="text-[12px] font-semibold text-slate-100">${this.escape(acct.name)}</div>
+        <div class="text-[10px] text-slate-500">${this.escape(acct.descriptor || 'No descriptor')} ${acct.link ? '· ' + this.escape(acct.link) : ''}</div>
+      </div>
+      <button type="button" onclick="INVOICES.removeAccount('${this.escape(acct.id)}')" class="text-[10px] text-slate-400 hover:text-rose-300">Remove</button>
+    </div>`).join('');
+  },
+
+  saveAccount() {
+    const name = (document.getElementById('inv-acct-name')?.value || '').trim();
+    if (!name) return this.toast('Account name is required');
+    if (!this.accounts) this.accounts = [];
+    this.accounts.push({
+      id: `acct-${Date.now()}`,
+      name,
+      descriptor: (document.getElementById('inv-acct-descriptor')?.value || '').trim(),
+      link: (document.getElementById('inv-acct-link')?.value || '').trim()
+    });
+    ['inv-acct-name', 'inv-acct-descriptor', 'inv-acct-link'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    this.persist();
+    this.render();
+    this.toast('Payment account saved');
+  },
+
+  removeAccount(id) {
+    this.accounts = (this.accounts || []).filter((acct) => String(acct.id) !== String(id));
+    this.persist();
+    this.render();
+  },
+
+  parseAmount(value) {
+    const n = parseFloat(String(value || '').replace(/[^0-9.]/g, ''));
+    return Number.isFinite(n) ? n : 0;
+  },
+
+  upsertFromPipeline(deal) {
+    this.load();
+    const billing = (deal && deal.billing) || {};
+    const amount = this.parseAmount(billing.amount || deal.profit);
+    let client = billing.clientId ? this.clients.find((row) => String(row.id) === String(billing.clientId)) : null;
+    if (!client) client = this.clients.find((row) => String(row.company || row.name).toLowerCase() === String(deal.name || '').toLowerCase());
+    if (!client) {
+      return { error: 'Save the Billing client first, then generate the invoice.' };
+    }
+    let inv = billing.invoiceId ? this.invoices.find((row) => String(row.id) === String(billing.invoiceId)) : null;
+    if (!inv) inv = this.invoices.find((row) => String(row.pipelineDealId || '') === String(deal.id));
+    const number = billing.invoiceRef || (inv && inv.number) || `DIM-PL-${deal.id}`;
+    const dueDate = billing.dueDate || deal.dueDate || '';
+    const payload = {
+      clientId: client.id,
+      clientName: client.company || client.name || deal.name,
+      title: `${deal.name} deliverables`,
+      terms: client.defaultTerms || 'Due on Receipt',
+      currency: client.currency || 'USD',
+      issueDate: (inv && inv.issueDate) || new Date().toISOString().slice(0, 10),
+      dueDate,
+      total: amount,
+      status: deal.status === 'Paid' ? 'Paid' : 'Sent',
+      stripeLink: billing.paymentLink || '',
+      pipelineDealId: String(deal.id),
+      accountId: billing.accountId || '',
+      items: [{ description: deal.description || `${deal.name} delivery`, qty: 1, rate: amount }]
+    };
+    if (inv) {
+      Object.assign(inv, payload, { number });
+    } else {
+      inv = { id: `inv-pl-${deal.id}`, number, ...payload };
+      this.invoices.unshift(inv);
+    }
+    this.persist();
+    this.renderDash();
+    return {
+      invoiceId: inv.id,
+      invoiceRef: inv.number,
+      amount: billing.amount || deal.profit || '',
+      paymentLink: billing.paymentLink || '',
+      accountId: billing.accountId || '',
+      clientId: client.id,
+      dueDate,
+      paidAt: deal.status === 'Paid' ? (billing.paidAt || new Date().toISOString().slice(0, 10)) : ''
+    };
+  },
+
+  markPaidFromPipeline(deal) {
+    this.load();
+    const invoiceId = deal && deal.billing && deal.billing.invoiceId;
+    const inv = this.invoices.find((row) => String(row.id) === String(invoiceId) || String(row.pipelineDealId || '') === String(deal.id));
+    if (!inv) return;
+    inv.status = 'Paid';
+    this.persist();
+    this.renderDash();
+  },
+
+  markUnpaidFromPipeline(deal) {
+    this.load();
+    const invoiceId = deal && deal.billing && deal.billing.invoiceId;
+    const inv = this.invoices.find((row) => String(row.id) === String(invoiceId) || String(row.pipelineDealId || '') === String(deal.id));
+    if (!inv) return;
+    inv.status = 'Sent';
+    this.persist();
+    this.renderDash();
+  },
+
+  syncPipelineFromInvoice(inv) {
+    if (!inv || typeof PIPELINE === 'undefined' || !PIPELINE.applyInvoicePaid) return;
+    if (!inv.pipelineDealId && !String(inv.id || '').startsWith('inv-pl-')) return;
+    PIPELINE.applyInvoicePaid(inv.id, inv.status === 'Paid');
   },
 
   attachProposalMedia(id, fileId) {
@@ -27680,7 +28866,7 @@ const INVOICES = {
     paper.innerHTML = `
       <div class="flex items-start justify-between border-b border-slate-200 pb-5">
         <div>
-          <div class="text-xl font-black tracking-wide">DIMAD STUDIO</div>
+          <div class="text-xl font-black tracking-wide"><span class="dimad-brand">dimad</span> Studio</div>
           <div class="text-[11px] text-slate-500 mt-1">Autonomous consulting · Remote</div>
         </div>
         <div class="text-right">
@@ -30102,7 +31288,7 @@ const COMMAND_CENTER = {
         { id: 'yc-weather', label: 'Weather' }
       ]
     },
-    { id: 'dimad-ai', label: 'Dimad AI', group: 'core' },
+    { id: 'dimad-ai', label: 'dimad AI', group: 'core' },
     { id: 'calendar', label: 'Calendar', group: 'core' },
     { id: 'agenda', label: 'Agenda', group: 'core' },
     { id: 'notepad', label: 'dimPad', group: 'core' },
@@ -30560,7 +31746,7 @@ const COMMAND_CENTER = {
         return `
       <label class="flex items-center gap-2 px-1 py-1 rounded hover:bg-slate-900 cursor-pointer">
         <input type="checkbox" ${hidden.includes(item.id) ? '' : 'checked'} onchange="COMMAND_CENTER.toggleVisible('${item.id}', this.checked)" class="accent-amber-400">
-        <span class="text-[11px] text-slate-200">${item.label}</span>
+        <span class="text-[11px] text-slate-200">${dimadBrandLabel(item.label)}</span>
       </label>`;
       }
       const expanded = !!this.filterExpanded[item.id];
@@ -30575,7 +31761,7 @@ const COMMAND_CENTER = {
         <div class="flex items-center gap-1 px-1 py-1 rounded hover:bg-slate-900">
           <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
             <input type="checkbox" ${parentOn ? 'checked' : ''} onchange="COMMAND_CENTER.toggleVisible('${item.id}', this.checked)" class="accent-amber-400">
-            <span class="text-[11px] text-slate-200">${item.label}</span>
+            <span class="text-[11px] text-slate-200">${dimadBrandLabel(item.label)}</span>
           </label>
           <button type="button" onclick="COMMAND_CENTER.toggleFilterExpand('${item.id}')" class="shrink-0 w-5 h-5 flex items-center justify-center text-slate-400 hover:text-amber-300" aria-label="${expanded ? 'Collapse' : 'Expand'} ${item.label}">
             <span class="text-[10px] leading-none">${expanded ? '▾' : '▸'}</span>
@@ -30756,7 +31942,7 @@ const DIMAD_STUDIO = {
     { id: 'creator-ai', label: 'Creator AI Chat', group: 'core' },
     { id: 'notepad', label: 'dimPad', group: 'core' },
     { id: 'journal', label: 'Daily Journal', group: 'core' },
-    { id: 'scheduler', label: 'Content Scheduler', group: 'core' },
+    { id: 'scheduler', label: 'Content Calendar', group: 'core' },
     { id: 'pipeline', label: 'Creator Pipeline', group: 'core' }
   ],
   railIds: [],

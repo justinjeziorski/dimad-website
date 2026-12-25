@@ -8,10 +8,10 @@ type Item = { id: string; label: string; badge?: string };
 const GLOBAL: Item[] = [
   { id: "ent-dashboard", label: "Dashboard" },
   { id: "ent-email", label: "Inbox" },
-  { id: "dimad-calendar", label: "Dimad Calendar" },
+  { id: "dimad-calendar", label: "dimad Calendar" },
   { id: "dimad-dimdrive", label: "dimDrive" },
   { id: "dimad-notepad", label: "dimPad" },
-  { id: "dimad-ai-hub", label: "Dimad AI" }
+  { id: "dimad-ai-hub", label: "dimad AI" }
 ];
 
 const GROUPS: { id: string; label: string; items: Item[] }[] = [
@@ -34,7 +34,7 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
       { id: "creator-writespace", label: "WriteSpace" },
       { id: "creator-design", label: "Design Suite", badge: "Demo" },
       { id: "creator-pipeline", label: "Creator Pipeline" },
-      { id: "creator-scheduler", label: "Content Scheduler" },
+      { id: "creator-scheduler", label: "Content Calendar" },
       { id: "creator-vault", label: "Asset & Media Vault" }
     ]
   },
@@ -43,7 +43,7 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
     label: "Nomad",
     items: [
       { id: "nomad-city", label: "Your City" },
-      { id: "nomad-concierge", label: "Dimad Concierge" },
+      { id: "nomad-concierge", label: "dimad Concierge" },
       { id: "nomad-maps", label: "Digital Maps" },
       { id: "nomad-guides", label: "Travel Guides" },
       { id: "nomad-language", label: "Language Survival Kit" },
@@ -54,6 +54,19 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
 
 function shellHref(id: string) {
   return `/dashboard#${id}`;
+}
+
+function brandLabel(label: string) {
+  const parts = label.split(/(dimad)/i);
+  return parts.map((part, index) =>
+    part.toLowerCase() === "dimad" ? (
+      <span key={index} className="dimad-brand">
+        dimad
+      </span>
+    ) : (
+      <span key={index}>{part}</span>
+    )
+  );
 }
 
 function isCurrent(id: string, pathname: string) {
@@ -74,7 +87,7 @@ export default function WorkspaceSideNav() {
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {GLOBAL.map((item) => (
           <a key={item.id} href={shellHref(item.id)} style={linkStyle(false)}>
-            {item.label}
+            {brandLabel(item.label)}
           </a>
         ))}
       </div>
@@ -97,7 +110,7 @@ export default function WorkspaceSideNav() {
               <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 4, paddingLeft: 8 }}>
                 {group.items.map((item) => (
                   <a key={item.id} href={shellHref(item.id)} style={linkStyle(isCurrent(item.id, pathname))}>
-                    <span>{item.label}</span>
+                    <span>{brandLabel(item.label)}</span>
                     {item.badge ? <span style={demoBadge}>{item.badge}</span> : null}
                   </a>
                 ))}

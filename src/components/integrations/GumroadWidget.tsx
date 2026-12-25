@@ -101,7 +101,7 @@ export default function GumroadWidget() {
         setSignedOut(true);
         setStoreData(null);
         postToDashboard({ type: "dimad-gumroad-status", connected: false });
-        setError("Sign in to DIMAD, then connect Gumroad.");
+        setError("Sign in to dimad, then connect Gumroad.");
         return;
       }
       cacheWorkspaceResponse("gumroad", data as Record<string, unknown>, res.ok, res.status);
@@ -229,8 +229,8 @@ export default function GumroadWidget() {
         <>
           <p className="dimad-int-note">
             {signedOut
-              ? "Sign in to DIMAD, then connect Gumroad."
-              : "Authorize DIMAD to read your Gumroad profile, products, and sales."}
+              ? "Sign in to dimad, then connect Gumroad."
+              : "Authorize dimad to read your Gumroad profile, products, and sales."}
           </p>
           <button type="button" className="dimad-int-primary gumroad" disabled={connecting} onClick={() => void startConnect()}>
             {connecting ? "Connecting…" : "Connect Gumroad"}

@@ -47,7 +47,7 @@ export default function LemonSqueezyWidget() {
         setSignedOut(true);
         setStoreData(null);
         postToDashboard({ type: "dimad-lemon-status", connected: false });
-        setError("Sign in to DIMAD, then connect Lemon Squeezy.");
+        setError("Sign in to dimad, then connect Lemon Squeezy.");
         return;
       }
       setSignedOut(false);
@@ -213,7 +213,7 @@ export default function LemonSqueezyWidget() {
         <>
           <p className="dimad-int-note">
             {signedOut
-              ? "Sign in to DIMAD, then connect Lemon Squeezy."
+              ? "Sign in to dimad, then connect Lemon Squeezy."
               : "Paste your store ID and API key from Lemon Squeezy → Settings → API."}
           </p>
           <form className="dimad-int-form stack" onSubmit={(event) => void startConnect(event)}>
@@ -280,7 +280,7 @@ export default function LemonSqueezyWidget() {
                     <p className="t">Generate an API key</p>
                     <p className="d">
                       Open Settings → API → Create API Key. Label it something like{" "}
-                      <code>Dimad Integration</code>, then copy the generated token.
+                      <code>dimad Integration</code>, then copy the generated token.
                     </p>
                   </div>
                 </div>

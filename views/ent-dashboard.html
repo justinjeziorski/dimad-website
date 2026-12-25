@@ -126,7 +126,7 @@
         </div>
         <div class="shrink-0 flex flex-wrap items-center justify-end gap-2 text-[11px] text-slate-500 border-t border-white/10 pt-2.5">
           <div class="relative inline-flex" data-account-wrap>
-            <button type="button" id="calendar-source-status" data-calendar-source-status title="Connect Gmail or Outlook to sync calendar into Dashboard and DIMAD Calendar." onclick="event.preventDefault(); (window.DIMAD_AURINKO && window.DIMAD_AURINKO.connect ? window.DIMAD_AURINKO.connect() : (window.location.href='/api/auth/aurinko'))" class="inline-flex items-center gap-1.5 rounded-full border border-gold-soft bg-brand-gold/10 px-2.5 py-1 text-[10px] font-semibold text-brand-gold hover:bg-brand-gold/15 hover:border-brand-gold/50 transition">
+            <button type="button" id="calendar-source-status" data-calendar-source-status title="Connect Gmail or Outlook to sync calendar into Dashboard and dimad Calendar." onclick="event.preventDefault(); (window.DIMAD_AURINKO && window.DIMAD_AURINKO.connect ? window.DIMAD_AURINKO.connect() : (window.location.href='/api/auth/aurinko'))" class="inline-flex items-center gap-1.5 rounded-full border border-gold-soft bg-brand-gold/10 px-2.5 py-1 text-[10px] font-semibold text-brand-gold hover:bg-brand-gold/15 hover:border-brand-gold/50 transition">
               <i class="fa-brands fa-google text-[11px]" aria-hidden="true"></i>
               <i class="fa-brands fa-microsoft text-[11px]" aria-hidden="true"></i>
               <span>Connect</span>
@@ -151,7 +151,7 @@
             <i class="fa-regular fa-calendar text-brand-gold text-[9px]"></i> Calendar
           </button>
           <div class="relative inline-flex shrink-0" data-account-wrap>
-            <button type="button" data-calendar-source-status title="Connect Gmail or Outlook to sync calendar into Dashboard and DIMAD Calendar." onclick="event.preventDefault(); (window.DIMAD_AURINKO && window.DIMAD_AURINKO.connect ? window.DIMAD_AURINKO.connect() : (window.location.href='/api/auth/aurinko'))" class="inline-flex items-center gap-1.5 rounded-full border border-gold-soft bg-brand-gold/10 px-2.5 py-1 text-[10px] font-semibold text-brand-gold hover:bg-brand-gold/15 hover:border-brand-gold/50 transition">
+            <button type="button" data-calendar-source-status title="Connect Gmail or Outlook to sync calendar into Dashboard and dimad Calendar." onclick="event.preventDefault(); (window.DIMAD_AURINKO && window.DIMAD_AURINKO.connect ? window.DIMAD_AURINKO.connect() : (window.location.href='/api/auth/aurinko'))" class="inline-flex items-center gap-1.5 rounded-full border border-gold-soft bg-brand-gold/10 px-2.5 py-1 text-[10px] font-semibold text-brand-gold hover:bg-brand-gold/15 hover:border-brand-gold/50 transition">
               <i class="fa-brands fa-google text-[11px]" aria-hidden="true"></i>
               <i class="fa-brands fa-microsoft text-[11px]" aria-hidden="true"></i>
               <span>Connect</span>
@@ -279,12 +279,14 @@
         <label class="sr-only" for="cc-pipeline-status">Pipeline status</label>
         <select id="cc-pipeline-status" onchange="PIPELINE.renderDash()" class="text-[9px] font-mono bg-white/[0.03] text-slate-300 border border-white/10 px-2 py-0.5 rounded-full outline-none cursor-pointer hover:text-brand-gold hover:border-gold-soft max-w-[7.5rem]">
           <option value="all">All open</option>
-          <option value="Target">Target</option>
           <option value="Pitched">Pitched</option>
-          <option value="Negotiating">Negotiating</option>
-          <option value="Active Collab">Active Collab</option>
+          <option value="Inbound">Inbound</option>
+          <option value="Active">Active</option>
+          <option value="Booked">Booked</option>
+          <option value="Delivered">Delivered</option>
+          <option value="Invoiced">Invoiced</option>
           <option value="Paid">Paid</option>
-          <option value="Closed">Closed</option>
+          <option value="Lost">Lost</option>
         </select>
       </h3>
       <div data-cc-body class="cc-bento-body space-y-1.5 text-[10px]">

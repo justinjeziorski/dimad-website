@@ -102,7 +102,7 @@ export function emptySop(partial?: Partial<SopTemplate>): SopTemplate {
   const now = new Date().toISOString();
   return {
     id: newSopId(),
-    title: "Dimad SOP",
+    title: "dimad SOP",
     cadence: "daily",
     resetHourLocal: 0,
     sections: [

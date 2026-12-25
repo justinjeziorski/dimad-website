@@ -113,7 +113,7 @@ export default function ShopifyDashboardWidget() {
         setSignedOut(true);
         setStoreData(null);
         postToDashboard({ type: "dimad-shopify-status", connected: false });
-        setError("Sign in to DIMAD, then refresh Shopify metrics.");
+        setError("Sign in to dimad, then refresh Shopify metrics.");
         return;
       }
       if (nextRange === "week") {
@@ -153,7 +153,7 @@ export default function ShopifyDashboardWidget() {
   }
 
   async function disconnect() {
-    if (!window.confirm("Log out of this Shopify store? DIMAD will stop reading its metrics.")) return;
+    if (!window.confirm("Log out of this Shopify store? dimad will stop reading its metrics.")) return;
     setLoading(true);
     setError("");
     try {
@@ -249,7 +249,7 @@ export default function ShopifyDashboardWidget() {
         <>
           <p className="dimad-int-note">
             {signedOut
-              ? "Sign in to DIMAD, then connect your Shopify store."
+              ? "Sign in to dimad, then connect your Shopify store."
               : "Enter your myshopify domain to authorize read access for products and orders."}
           </p>
           <form className="dimad-int-form" onSubmit={(event) => void startConnect(event)}>

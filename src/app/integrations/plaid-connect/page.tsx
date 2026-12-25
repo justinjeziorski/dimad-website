@@ -92,7 +92,7 @@ export default function PlaidConnectPage() {
           body: "{}"
         });
         if (!token || res.status === 401) {
-          if (!cancelled) setError("Sign in to DIMAD, then connect a bank account.");
+          if (!cancelled) setError("Sign in to dimad, then connect a bank account.");
           return;
         }
         writePlaidBearer(token);
@@ -182,7 +182,7 @@ export default function PlaidConnectPage() {
         {error ? <p style={{ color: "#fca5a5", fontSize: 12, lineHeight: 1.5 }}>{error}</p> : null}
         {!error ? (
           <p style={{ color: "#64748b", fontSize: 11, lineHeight: 1.55, marginBottom: 16 }}>
-            Connect your bank securely through Plaid. Keep this window open until you return to DIMAD.
+            Connect your bank securely through Plaid. Keep this window open until you return to dimad.
           </p>
         ) : null}
         {error ? (

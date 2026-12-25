@@ -77,7 +77,7 @@ export default function MailerLiteWidget() {
         setSignedOut(true);
         setAccountData(null);
         postToDashboard({ type: "dimad-mailerlite-status", connected: false });
-        setError("Sign in to DIMAD, then connect MailerLite.");
+        setError("Sign in to dimad, then connect MailerLite.");
         return;
       }
       cacheWorkspaceResponse("mailerlite", data as Record<string, unknown>, res.ok, res.status);
@@ -218,7 +218,7 @@ export default function MailerLiteWidget() {
         <>
           <p className="dimad-int-note">
             {signedOut
-              ? "Sign in to DIMAD, then connect MailerLite."
+              ? "Sign in to dimad, then connect MailerLite."
               : "Paste your MailerLite API token to sync subscribers and campaign performance."}
           </p>
           <form className="dimad-int-form stack" onSubmit={(event) => void startConnect(event)}>
@@ -273,9 +273,9 @@ export default function MailerLiteWidget() {
                 <div className="dimad-int-help-step">
                   <span className="n">3</span>
                   <div>
-                    <p className="t">Create the Dimad token</p>
+                    <p className="t">Create the dimad token</p>
                     <p className="d">
-                      Name it <code>Dimad</code>, click <code>Create token</code>, and copy it immediately (MailerLite only
+                      Name it <code>dimad</code>, click <code>Create token</code>, and copy it immediately (MailerLite only
                       shows it once).
                     </p>
                   </div>
@@ -283,7 +283,7 @@ export default function MailerLiteWidget() {
                 <div className="dimad-int-help-step">
                   <span className="n">4</span>
                   <div>
-                    <p className="t">Connect in DIMAD</p>
+                    <p className="t">Connect in dimad</p>
                     <p className="d">Paste the token above and click Connect MailerLite.</p>
                   </div>
                 </div>

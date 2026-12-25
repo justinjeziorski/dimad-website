@@ -102,7 +102,7 @@ export default function PatreonWidget() {
         setSignedOut(true);
         setCampaignData(null);
         postToDashboard({ type: "dimad-patreon-status", connected: false });
-        setError("Sign in to DIMAD, then connect Patreon.");
+        setError("Sign in to dimad, then connect Patreon.");
         return;
       }
       cacheWorkspaceResponse("patreon", data as Record<string, unknown>, res.ok, res.status);
@@ -302,7 +302,7 @@ export default function PatreonWidget() {
         <>
           <p className="dimad-int-note">
             {signedOut
-              ? "Sign in to DIMAD, then connect Patreon."
+              ? "Sign in to dimad, then connect Patreon."
               : "Google-only Patreon accounts often hit a blank OAuth page. Use a creator access token below (recommended), or try OAuth in the popup."}
           </p>
           <button type="button" className="dimad-int-primary patreon" disabled={connecting} onClick={beginOauth}>
@@ -354,7 +354,7 @@ export default function PatreonWidget() {
                 <div className="dimad-int-help-step">
                   <span className="n">2</span>
                   <div>
-                    <p className="t">Open your DIMAD application</p>
+                    <p className="t">Open your dimad application</p>
                     <p className="d">Select the app that uses this Client ID, or create one if needed.</p>
                   </div>
                 </div>
@@ -363,7 +363,7 @@ export default function PatreonWidget() {
                   <div>
                     <p className="t">Generate an access token</p>
                     <p className="d">
-                      Click <code>Generate access token</code>, copy it once, then paste it into DIMAD. Do not share it.
+                      Click <code>Generate access token</code>, copy it once, then paste it into dimad. Do not share it.
                     </p>
                   </div>
                 </div>

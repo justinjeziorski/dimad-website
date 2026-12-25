@@ -120,7 +120,7 @@ export default function ControlCenterPlaid() {
           setSignedOut(true);
           setBankData(null);
           postToDashboard({ type: "dimad-plaid-status", connected: false });
-          setError("Sign in to DIMAD, then connect a bank account.");
+          setError("Sign in to dimad, then connect a bank account.");
           return;
         }
         cacheWorkspaceResponse("plaid", data as Record<string, unknown>, res.ok, res.status);
@@ -146,7 +146,7 @@ export default function ControlCenterPlaid() {
     }
     const idToken = await waitForFirebaseToken(8000);
     if (!idToken) {
-      setError("Sign in to DIMAD, then connect a bank account.");
+      setError("Sign in to dimad, then connect a bank account.");
       setConnecting(false);
       return;
     }
@@ -197,7 +197,7 @@ export default function ControlCenterPlaid() {
   }
 
   async function disconnect() {
-    if (!window.confirm("Disconnect this bank account from Dimad?")) return;
+    if (!window.confirm("Disconnect this bank account from dimad?")) return;
     setLoading(true);
     setError("");
     try {
@@ -290,7 +290,7 @@ export default function ControlCenterPlaid() {
         <>
           <p className="dimad-int-note">
             {signedOut
-              ? "Sign in to DIMAD, then connect a bank account."
+              ? "Sign in to dimad, then connect a bank account."
               : "Connect checking, savings, and credit accounts via Plaid to track liquidity and expenses."}
           </p>
           <button

@@ -73,10 +73,10 @@ const INTEGRATIONS: IntegrationDef[] = [
       },
       {
         title: "Generate an API key",
-        detail: "Go to Settings → API → Create API Key. Label it Dimad Integration, then copy the token."
+        detail: "Go to Settings → API → Create API Key. Label it dimad Integration, then copy the token."
       },
       {
-        title: "Connect in DIMAD",
+        title: "Connect in dimad",
         detail: "Paste your Store ID and API key below, then click Connect."
       }
     ]
@@ -145,11 +145,11 @@ const INTEGRATIONS: IntegrationDef[] = [
         detail: "Click Use next to API, then Generate new token."
       },
       {
-        title: "Create the Dimad token",
-        detail: "Name it Dimad, create the token, and copy it immediately (shown once)."
+        title: "Create the dimad token",
+        detail: "Name it dimad, create the token, and copy it immediately (shown once)."
       },
       {
-        title: "Connect in DIMAD",
+        title: "Connect in dimad",
         detail: "Paste the token below and click Connect."
       }
     ]
@@ -466,7 +466,7 @@ export default function IntegrationsHub() {
 
   async function disconnect(item: IntegrationDef) {
     if (!item.disconnectUrl) return;
-    if (!window.confirm(`Disconnect ${item.label} from Dimad?`)) return;
+    if (!window.confirm(`Disconnect ${item.label} from dimad?`)) return;
     setBusyId(item.id);
     setError("");
     try {

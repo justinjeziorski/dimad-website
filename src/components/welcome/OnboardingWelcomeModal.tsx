@@ -217,7 +217,7 @@ export default function OnboardingWelcomeModal({
           <div className="ow-card" role="dialog" aria-labelledby="ow-title">
             <p className="ow-kicker">Member onboarding</p>
             <h2 id="ow-title" className="ow-title">
-              Welcome to dimad
+              Welcome to <span className="dimad-brand">dimad</span>
             </h2>
             <p className="ow-lead">
               Before you enter the workspace, set your city and learn how DIM and Clock In power your

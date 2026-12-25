@@ -29,7 +29,7 @@
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
       <div>
         <h2 class="page-title">Billing</h2>
-        <p class="page-subtitle">Proposals, invoices, and client billing.</p>
+        <p class="page-subtitle">Payment accounts, invoices, and the global ledger. Deal invoices also land here from Pipeline.</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" onclick="INVOICES.openProposalModal()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200 transition"><i class="fa-solid fa-file-contract text-amber-400/90 mr-1"></i>+ Proposal</button>
@@ -66,6 +66,7 @@
         <button type="button" data-inv-tab="invoices" onclick="INVOICES.setTab('invoices')" class="px-3 py-1.5 rounded-full text-[10px] font-bold">Invoices</button>
         <button type="button" data-inv-tab="proposals" onclick="INVOICES.setTab('proposals')" class="px-3 py-1.5 rounded-full text-[10px] font-bold">Proposals</button>
         <button type="button" data-inv-tab="clients" onclick="INVOICES.setTab('clients')" class="px-3 py-1.5 rounded-full text-[10px] font-bold">Clients</button>
+        <button type="button" data-inv-tab="accounts" onclick="INVOICES.setTab('accounts')" class="px-3 py-1.5 rounded-full text-[10px] font-bold">Payment accounts</button>
       </div>
       <div class="relative">
         <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-500 text-[10px]"></i>
@@ -76,6 +77,21 @@
     <div id="inv-panel-invoices" class="space-y-3"></div>
     <div id="inv-panel-proposals" class="hidden"></div>
     <div id="inv-panel-clients" class="hidden"></div>
+    <div id="inv-panel-accounts" class="hidden space-y-3">
+      <div class="inv-surface p-4 space-y-3">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-50">Payment accounts</h3>
+          <p class="text-[11px] text-slate-400 mt-1">Save Stripe, bank, or DBA descriptors here. Pipeline invoice handoff uses this list and never blocks on setup.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <input id="inv-acct-name" placeholder="Account name" class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-[11px] text-slate-200">
+          <input id="inv-acct-descriptor" placeholder="DBA / statement descriptor" class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-[11px] text-slate-200">
+          <input id="inv-acct-link" placeholder="Default payment link (optional)" class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-[11px] text-slate-200">
+        </div>
+        <button type="button" onclick="INVOICES.saveAccount()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save account</button>
+        <div id="inv-accounts-list" class="space-y-2"></div>
+      </div>
+    </div>
   </div>
 
   <div id="inv-toast" class="hidden fixed bottom-6 right-6 z-[360] bg-slate-950/95 ring-1 ring-amber-500/35 text-[11px] text-slate-200 px-3 py-2 rounded-full shadow-lg"></div>

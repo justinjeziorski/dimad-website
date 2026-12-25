@@ -28,7 +28,7 @@ export default function EmailDispatchModal({
   briefing
 }: Props) {
   const [to, setTo] = useState("");
-  const [subject, setSubject] = useState(`DIMAD Finances — ${periodLabel}`);
+  const [subject, setSubject] = useState(`dimad Finances — ${periodLabel}`);
   const [error, setError] = useState<string | null>(null);
 
   if (!open) return null;
@@ -43,7 +43,7 @@ export default function EmailDispatchModal({
     setError(null);
     dispatchFinanceEmail({
       to: email,
-      subject: subject.trim() || `DIMAD Finances — ${periodLabel}`,
+      subject: subject.trim() || `dimad Finances — ${periodLabel}`,
       periodLabel,
       kpis: {
         grossRevenue: kpis.grossRevenue,

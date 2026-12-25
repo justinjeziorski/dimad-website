@@ -98,7 +98,7 @@ export default function PlaidOAuthRedirectPage() {
           </a>
         ) : (
           <p style={{ color: "#64748b", fontSize: 11, lineHeight: 1.5 }}>
-            Finishing your bank connection and returning you to DIMAD…
+            Finishing your bank connection and returning you to dimad…
           </p>
         )}
       </div>

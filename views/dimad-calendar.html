@@ -1,11 +1,25 @@
-<div id="view-dimad-calendar" class="tab-view hidden p-4 space-y-3">
-  <div>
-    <h2 class="page-title">Dimad Calendar</h2>
-    <p class="page-subtitle">Same events as Dashboard. Gmail and Outlook calendar sync here after you connect in Email or on Dashboard.</p>
-  </div>
-  <div id="dimad-calendar-container" class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-3"></div>
-  <div class="rounded-2xl bg-gradient-to-b from-white/[0.035] to-transparent ring-1 ring-white/[0.06] p-4">
-    <div class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 mb-2">Upcoming & reminders</div>
-    <div id="dimad-cal-agenda" class="space-y-1.5"></div>
+<div id="view-dimad-calendar" class="tab-view hidden w-full">
+  <style>
+    #view-dimad-calendar { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    #view-dimad-calendar .dc-surface {
+      border-radius: 1rem;
+      background: linear-gradient(180deg, rgba(255,255,255,0.035) 0%, transparent 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+    }
+    #view-dimad-calendar select option { color: #000; background-color: #fff; }
+  </style>
+  <div class="p-4 lg:p-6 w-full space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
+      <div>
+        <h2 class="page-title"><span class="dimad-brand">dimad</span> Calendar</h2>
+        <p class="page-subtitle">Same events as Dashboard. Gmail and Outlook calendar sync here after you connect in Email or on Dashboard.</p>
+      </div>
+      <button type="button" onclick="if(typeof dimadCal!=='undefined'&&dimadCal) dimadCal.openQuickCreateModal(); else if(typeof DIMAD_CAL!=='undefined') DIMAD_CAL.openComposer()" class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-bold transition shrink-0">+ New Event</button>
+    </div>
+    <div id="dimad-calendar-container"></div>
+    <div class="dc-surface p-4">
+      <div class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 mb-2">Upcoming & reminders</div>
+      <div id="dimad-cal-agenda" class="space-y-1.5"></div>
+    </div>
   </div>
 </div>

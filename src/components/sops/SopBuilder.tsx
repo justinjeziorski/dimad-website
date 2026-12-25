@@ -236,7 +236,7 @@ export default function SopBuilder({ open, initial, onClose, onSave }: Props) {
               style={input}
               value={draft.title}
               onChange={(event) => setDraft((prev) => ({ ...prev, title: event.target.value }))}
-              placeholder="Dimad SOP"
+              placeholder="dimad SOP"
             />
           </label>
 

@@ -1,6 +1,11 @@
-<div id="view-dimad-dimdrive" class="tab-view hidden fixed inset-0 z-[400] min-h-screen bg-slate-950 text-slate-100 flex-col">
+<div id="view-dimad-dimdrive" class="tab-view hidden fixed inset-0 z-[400] min-h-screen text-slate-100 flex-col">
   <style>
-    #view-dimad-dimdrive { font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 13px; background: var(--bg-canvas); color: var(--text-primary); }
+    #view-dimad-dimdrive { font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 13px; background: var(--bg-canvas, #060A13); color: var(--text-primary); }
+    #view-dimad-dimdrive .dd-surface {
+      border-radius: 1rem;
+      background: linear-gradient(180deg, rgba(255,255,255,0.035) 0%, transparent 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+    }
     #view-dimad-dimdrive ::-webkit-scrollbar { width: 5px; height: 5px; }
     #view-dimad-dimdrive ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
     #view-dimad-dimdrive ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 9999px; }
@@ -29,19 +34,19 @@
       </div>
     </div>
     <div class="flex items-center gap-2 shrink-0">
-      <div class="hidden lg:flex items-center gap-2 bg-slate-950 border border-slate-800 px-2 py-1 rounded-lg text-[10px]">
-        <i class="fa-solid fa-cloud text-amber-500 text-[10px]"></i>
+      <div class="hidden lg:flex items-center gap-2 bg-white/[0.03] ring-1 ring-white/[0.08] px-2.5 py-1.5 rounded-full text-[10px]">
+        <i class="fa-solid fa-cloud text-amber-400 text-[10px]"></i>
         <div>
           <div class="flex items-center justify-between gap-2 text-[9px] text-slate-400">
             <span id="dimdrive-storage-copy">0 B of 15 GB</span>
-            <span id="dimdrive-storage-pct" class="text-amber-500 font-bold">0%</span>
+            <span id="dimdrive-storage-pct" class="text-amber-300 font-bold">0%</span>
           </div>
-          <div class="w-20 bg-slate-800 h-1 rounded-full mt-0.5 overflow-hidden">
+          <div class="w-20 bg-white/[0.08] h-1 rounded-full mt-0.5 overflow-hidden">
             <div id="dimdrive-storage-bar" class="bg-amber-500 h-full w-0 rounded-full"></div>
           </div>
         </div>
       </div>
-      <button type="button" id="dimdrive-info-btn" onclick="DIMDRIVE.toggleDetails()" title="Toggle Info Inspector" class="p-1.5 rounded-lg border text-[10px] bg-amber-500/10 text-brand-gold border-amber-500/30">
+      <button type="button" id="dimdrive-info-btn" onclick="DIMDRIVE.toggleDetails()" title="Toggle Info Inspector" class="p-1.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35">
         <i class="fa-solid fa-circle-info"></i>
       </button>
       <button type="button" onclick="DIMDRIVE.openWriteSpace()" class="hidden md:inline-flex bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-[10px] px-3 py-1.5 rounded-full">Open WriteSpace</button>
@@ -56,28 +61,28 @@
             <span class="flex items-center gap-1.5"><i class="fa-solid fa-plus text-[10px]"></i> New Upload</span>
             <i id="dimdrive-new-chevron" class="fa-solid fa-chevron-down text-[8px]"></i>
           </button>
-          <div id="dimdrive-new-menu" class="hidden absolute top-full left-0 right-0 mt-1 bg-[#0c1220] ring-1 ring-white/[0.08] rounded-xl shadow-2xl p-1 z-50 text-[12px] space-y-0.5">
-            <label class="w-full text-left px-2 py-1.5 rounded-md hover:bg-slate-800 flex items-center gap-2 text-slate-200 cursor-pointer">
-              <i class="fa-solid fa-file-arrow-up text-amber-500"></i> Upload File
+          <div id="dimdrive-new-menu" class="hidden absolute top-full left-0 right-0 mt-1 bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08] rounded-xl shadow-2xl p-1 z-50 text-[12px] space-y-0.5">
+            <label class="w-full text-left px-2 py-1.5 rounded-md hover:bg-white/[0.04] flex items-center gap-2 text-slate-200 cursor-pointer">
+              <i class="fa-solid fa-file-arrow-up text-amber-400"></i> Upload File
               <input id="dimdrive-upload" type="file" class="hidden" onchange="DIMDRIVE.upload(this)">
             </label>
-            <label class="w-full text-left px-2 py-1.5 rounded-md hover:bg-slate-800 flex items-center gap-2 text-slate-200 cursor-pointer">
-              <i class="fa-solid fa-folder-plus text-brand-gold"></i> Upload Folder
+            <label class="w-full text-left px-2 py-1.5 rounded-md hover:bg-white/[0.04] flex items-center gap-2 text-slate-200 cursor-pointer">
+              <i class="fa-solid fa-folder-plus text-amber-300"></i> Upload Folder
               <input id="dimdrive-upload-folder" type="file" class="hidden" webkitdirectory multiple onchange="DIMDRIVE.uploadFolder(this)">
             </label>
-            <div class="border-t border-slate-800 my-0.5"></div>
-            <button type="button" onclick="DIMDRIVE.startNewFolder()" class="w-full text-left px-2 py-1.5 rounded-md hover:bg-slate-800 flex items-center gap-2 text-slate-200">
-              <i class="fa-solid fa-folder-plus text-brand-gold"></i> New Folder
+            <div class="border-t border-white/[0.06] my-0.5"></div>
+            <button type="button" onclick="DIMDRIVE.startNewFolder()" class="w-full text-left px-2 py-1.5 rounded-md hover:bg-white/[0.04] flex items-center gap-2 text-slate-200">
+              <i class="fa-solid fa-folder-plus text-amber-300"></i> New Folder
             </button>
-            <button type="button" onclick="DIMDRIVE.scanId()" class="w-full text-left px-2 py-1.5 rounded-md hover:bg-slate-800 flex items-center gap-2 text-slate-200">
+            <button type="button" onclick="DIMDRIVE.scanId()" class="w-full text-left px-2 py-1.5 rounded-md hover:bg-white/[0.04] flex items-center gap-2 text-slate-200">
               <i class="fa-solid fa-passport text-rose-400"></i> Scan Passport / ID
             </button>
           </div>
         </div>
         <nav id="dimdrive-nav" class="space-y-0.5"></nav>
-        <div class="pt-2 border-t border-slate-800/80">
+        <div class="pt-2 border-t border-white/[0.06]">
           <div class="flex items-center justify-between gap-1 mb-1.5 px-1">
-            <span class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Folders</span>
+            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Folders</span>
             <button type="button" onclick="DIMDRIVE.startNewFolder()" title="New folder" class="text-brand-gold hover:text-amber-300 px-1 text-[10px]"><i class="fa-solid fa-plus"></i></button>
           </div>
           <div id="dimdrive-folder-nav" class="space-y-0.5"></div>
@@ -100,20 +105,20 @@
           <span id="dimdrive-filter-chip" class="hidden text-[9px] bg-amber-500/10 text-brand-gold border border-amber-500/20 px-1.5 py-0.5 rounded font-medium"></span>
         </div>
         <div class="flex items-center gap-2">
-          <div class="flex items-center gap-1 text-[10px] bg-slate-900 border border-slate-800 rounded-md px-1.5 py-0.5">
-            <span class="text-slate-500 text-[8px] uppercase font-bold">Sort</span>
+          <div class="flex items-center gap-1 text-[10px] bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-2.5 py-1">
+            <span class="text-slate-500 text-[9px] uppercase font-bold tracking-[0.14em]">Sort</span>
             <select id="dimdrive-sort" onchange="DIMDRIVE.setSort(this.value)" class="bg-transparent text-slate-200 text-[10px] focus:outline-none cursor-pointer">
-              <option value="name" class="bg-slate-900">Name</option>
-              <option value="date" class="bg-slate-900">Last worked on</option>
-              <option value="size" class="bg-slate-900">File Size</option>
-              <option value="type" class="bg-slate-900">Type</option>
+              <option value="name">Name</option>
+              <option value="date">Last worked on</option>
+              <option value="size">File Size</option>
+              <option value="type">Type</option>
             </select>
           </div>
           <div class="flex items-center gap-1 text-[10px]">
-            <button type="button" id="dimdrive-view-grid" onclick="DIMDRIVE.setView('grid')" class="px-2 py-0.5 rounded text-slate-400 hover:text-white" title="Grid view">
+            <button type="button" id="dimdrive-view-grid" onclick="DIMDRIVE.setView('grid')" class="px-2.5 py-1 rounded-full text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]" title="Grid view">
               <i class="fa-solid fa-border-all text-[9px]"></i> Grid
             </button>
-            <button type="button" id="dimdrive-view-list" onclick="DIMDRIVE.setView('list')" class="px-2 py-0.5 rounded font-bold bg-slate-800 text-brand-gold" title="List view">
+            <button type="button" id="dimdrive-view-list" onclick="DIMDRIVE.setView('list')" class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35 font-semibold" title="List view">
               <i class="fa-solid fa-list text-[9px]"></i> List
             </button>
           </div>
@@ -126,23 +131,23 @@
   </div>
 
   <div id="dimdrive-toast" class="hidden fixed bottom-6 right-6 z-[360] flex items-center gap-2 bg-amber-500 text-slate-950 px-3 py-2 rounded-lg font-bold text-[10px] shadow-2xl shadow-amber-500/30"></div>
-  <div id="dimdrive-folder-ctx" onclick="event.stopPropagation()" class="hidden fixed z-[410] min-w-[150px] bg-slate-950 border border-slate-700 rounded-lg overflow-hidden shadow-2xl font-mono text-[10px]">
-    <button type="button" onclick="DIMDRIVE.folderCtxAction('rename')" class="w-full text-left px-3 py-1.5 text-slate-200 hover:bg-slate-900">Rename</button>
-    <button type="button" onclick="DIMDRIVE.folderCtxAction('delete')" class="w-full text-left px-3 py-1.5 text-rose-400 hover:bg-slate-900">Delete</button>
+  <div id="dimdrive-folder-ctx" onclick="event.stopPropagation()" class="hidden fixed z-[410] min-w-[150px] bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08] rounded-xl overflow-hidden shadow-2xl text-[10px]">
+    <button type="button" onclick="DIMDRIVE.folderCtxAction('rename')" class="w-full text-left px-3 py-1.5 text-slate-200 hover:bg-white/[0.04]">Rename</button>
+    <button type="button" onclick="DIMDRIVE.folderCtxAction('delete')" class="w-full text-left px-3 py-1.5 text-rose-400 hover:bg-rose-500/10">Delete</button>
   </div>
-  <div id="dimdrive-note-modal" class="hidden fixed inset-0 z-[460] items-center justify-center bg-slate-950/80 p-4" onclick="if(event.target===this) DIMDRIVE.closeNotePreview()">
-    <div class="w-full max-w-lg bg-[#0c1220] ring-1 ring-white/[0.08] rounded-2xl shadow-2xl flex flex-col max-h-[80vh]" onclick="event.stopPropagation()">
-      <div class="flex items-start justify-between gap-3 px-4 py-3 border-b border-slate-800">
+  <div id="dimdrive-note-modal" class="hidden fixed inset-0 z-[460] items-center justify-center bg-slate-950/80 backdrop-blur-md p-4" onclick="if(event.target===this) DIMDRIVE.closeNotePreview()">
+    <div class="w-full max-w-lg bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08] rounded-2xl shadow-2xl flex flex-col max-h-[80vh]" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3 px-4 py-3 border-b border-white/[0.06]">
         <div class="min-w-0">
-          <p class="text-[9px] font-bold uppercase tracking-wider text-amber-400">Note</p>
+          <p class="text-[9px] font-bold uppercase tracking-[0.14em] text-amber-400">Note</p>
           <h3 id="dimdrive-note-title" class="text-sm font-bold text-white truncate">Untitled</h3>
         </div>
-        <button type="button" onclick="DIMDRIVE.closeNotePreview()" class="w-7 h-7 shrink-0 rounded-lg border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500" title="Close">
+        <button type="button" onclick="DIMDRIVE.closeNotePreview()" class="w-7 h-7 shrink-0 rounded-full ring-1 ring-white/[0.08] text-slate-300 hover:text-white hover:bg-white/[0.04]" title="Close">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <div id="dimdrive-note-body" class="flex-1 overflow-y-auto px-4 py-3 text-[13px] leading-relaxed text-slate-200 whitespace-pre-wrap font-sans"></div>
-      <div class="px-4 py-3 border-t border-slate-800 flex justify-end">
+      <div class="px-4 py-3 border-t border-white/[0.06] flex justify-end">
         <button type="button" id="dimdrive-note-open" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-[11px] px-3 py-1.5 rounded-full">Open in dimPad</button>
       </div>
     </div>
