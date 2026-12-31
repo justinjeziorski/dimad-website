@@ -98,6 +98,8 @@ async function embedInlineImages(token: string, messageId: string, html: string,
 function mapMessage(raw: Record<string, unknown>, lightweight = false) {
   const from = addressOf(raw.from || raw.sender);
   const toRaw = Array.isArray(raw.to) ? raw.to : [];
+  const ccRaw = Array.isArray(raw.cc) ? raw.cc : [];
+  const bccRaw = Array.isArray(raw.bcc) ? raw.bcc : [];
   const id = String(raw.id || raw.messageId || raw.internetMessageId || raw.threadId || raw.conversationId || "");
   const labels = Array.isArray(raw.sysLabels) ? raw.sysLabels.map((row) => String(row).toLowerCase()) : [];
   const flagged = raw.flagged === true || raw.isStarred === true || labels.includes("flagged") || labels.includes("starred");
@@ -109,6 +111,8 @@ function mapMessage(raw: Record<string, unknown>, lightweight = false) {
     body: lightweight ? "" : bodyOf(raw),
     from,
     to: toRaw.map(addressOf),
+    cc: ccRaw.map(addressOf),
+    bcc: bccRaw.map(addressOf),
     receivedAt: String(
       raw.receivedAt || raw.receivedDateTime || raw.sentAt || raw.sentDateTime || raw.createdDateTime || raw.date || ""
     ),
@@ -370,10 +374,23 @@ export async function sendEmailMessage(
     cc?: string;
     bcc?: string;
     threadId?: string;
+    bodyType?: "text" | "html";
     attachments?: Array<{ name?: string; content?: string; contentType?: string; mimeType?: string }>;
   }
 ) {
   const { token } = await aurinkoTokenForUser(uid, idToken);
+  return sendEmailWithToken(token, payload);
+}
+
+function outgoingBody(payload: {
+  to: string;
+  subject: string;
+  body: string;
+  cc?: string;
+  bcc?: string;
+  threadId?: string;
+  attachments?: Array<{ name?: string; content?: string; contentType?: string; mimeType?: string }>;
+}) {
   const to = parseAddresses(payload.to);
   if (!to.length) throw new Error("Enter at least one recipient.");
   const cc = parseAddresses(payload.cc || "");
@@ -387,7 +404,7 @@ export async function sendEmailMessage(
           mimeType: String(item.contentType || item.mimeType || "application/octet-stream")
         }))
     : [];
-  const body = JSON.stringify({
+  return JSON.stringify({
     subject: payload.subject || "(No Subject)",
     body: payload.body,
     to,
@@ -396,15 +413,63 @@ export async function sendEmailMessage(
     ...(payload.threadId ? { threadId: payload.threadId } : {}),
     ...(attachments.length ? { attachments } : {})
   });
-  let sent = await aurinkoFetch("/email/messages/send", token, { method: "POST", body });
-  console.log("Aurinko send email /messages/send", sent.status, sent.data);
+}
+
+export async function sendEmailWithToken(
+  token: string,
+  payload: {
+    to: string;
+    subject: string;
+    body: string;
+    cc?: string;
+    bcc?: string;
+    threadId?: string;
+    bodyType?: "text" | "html";
+    attachments?: Array<{ name?: string; content?: string; contentType?: string; mimeType?: string }>;
+  }
+) {
+  const body = outgoingBody(payload);
+  const bodyType = payload.bodyType === "html" ? "html" : "text";
+  let sent = await aurinkoFetch(`/email/messages?bodyType=${bodyType}&returnIds=true`, token, { method: "POST", body });
+  console.log("Aurinko send email /messages", sent.status, sent.data);
   if (!sent.ok && sent.status !== 401) {
-    sent = await aurinkoFetch("/email/messages?bodyType=text", token, { method: "POST", body });
-    console.log("Aurinko send email /messages", sent.status, sent.data);
+    sent = await aurinkoFetch("/email/messages/send?returnIds=true", token, { method: "POST", body });
+    console.log("Aurinko send email /messages/send", sent.status, sent.data);
   }
   if (sent.status === 401) throw new Error("Mailbox session expired. Reconnect Gmail / Outlook.");
   if (!sent.ok) throw new Error(aurinkoError(sent.data, "Aurinko could not send this email."));
   return sent.data;
+}
+
+export async function scheduleEmailWithToken(
+  token: string,
+  payload: {
+    to: string;
+    subject: string;
+    body: string;
+    cc?: string;
+    bcc?: string;
+    bodyType?: "text" | "html";
+    sendAt: string;
+  }
+) {
+  const body = outgoingBody(payload);
+  const bodyType = payload.bodyType === "html" ? "html" : "text";
+  const draft = await aurinkoFetch(`/email/drafts?bodyType=${bodyType}`, token, { method: "POST", body });
+  console.log("Aurinko create draft", draft.status, draft.data);
+  if (draft.status === 401) throw new Error("Mailbox session expired. Reconnect Gmail / Outlook.");
+  if (!draft.ok) throw new Error(aurinkoError(draft.data, "Aurinko could not schedule this email."));
+  const draftId = String((draft.data as { id?: string } | null)?.id || "");
+  if (!draftId) throw new Error("Aurinko did not return a draft id.");
+  const sendAt = encodeURIComponent(payload.sendAt);
+  const scheduled = await aurinkoFetch(`/email/drafts/${encodeURIComponent(draftId)}/send?sendTime=${sendAt}`, token, {
+    method: "POST",
+    body: JSON.stringify({})
+  });
+  console.log("Aurinko schedule draft", scheduled.status, scheduled.data);
+  if (scheduled.status === 401) throw new Error("Mailbox session expired. Reconnect Gmail / Outlook.");
+  if (!scheduled.ok) throw new Error(aurinkoError(scheduled.data, "Aurinko could not schedule this email."));
+  return { draftId, scheduled: scheduled.data };
 }
 
 export async function mutateEmailMessage(

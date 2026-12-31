@@ -14,9 +14,47 @@
     }
     #inv-proposal-modal select option,
     #inv-invoice-modal select option,
-    #inv-client-modal select option {
+    #inv-client-modal select option,
+    #inv-send-modal select option {
       color: #000;
       background-color: #fff;
+    }
+    #inv-client-picker { position: relative; }
+    #inv-client-menu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 20;
+      border-radius: 0.75rem;
+      background: #0b0d12;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 16px 32px rgba(0,0,0,0.35);
+      padding: 0.5rem;
+    }
+    #inv-client-options { max-height: 11rem; overflow-y: auto; }
+    #inv-send-modal .inv-mail-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.55rem 1rem;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    #inv-send-modal .inv-mail-row span {
+      width: 3.4rem;
+      flex-shrink: 0;
+      font-size: 11px;
+      color: #64748b;
+    }
+    #inv-send-modal .inv-mail-row input {
+      width: 100%;
+      background: transparent;
+      color: #0f172a;
+      font-size: 13px;
+      outline: none;
+    }
+    #inv-send-body {
+      min-height: 14rem;
+      resize: vertical;
     }
     @media print {
       body * { visibility: hidden; }
@@ -29,7 +67,7 @@
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
       <div>
         <h2 class="page-title">Billing</h2>
-        <p class="page-subtitle">Payment accounts, invoices, and the global ledger. Contract invoices also land here from Pipeline.</p>
+        <p class="page-subtitle">Track what clients owe, including invoices created in Stripe, PayPal, Wise, or Dimad.</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" onclick="INVOICES.openProposalModal()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200 transition"><i class="fa-solid fa-file-contract text-amber-400/90 mr-1"></i>+ Proposal</button>
@@ -45,9 +83,9 @@
         <div id="inv-m-unpaid" class="text-[10px] text-amber-300/90 mt-1">0 pending</div>
       </div>
       <div class="inv-kpi">
-        <div class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Collected</div>
+        <div class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Recently collected</div>
         <div id="inv-m-collected" class="text-lg font-bold text-emerald-300 tracking-tight mt-1">$0.00</div>
-        <div class="text-[10px] text-emerald-400/80 mt-1">Paid invoices</div>
+        <div id="inv-m-collected-n" class="text-[10px] text-emerald-400/80 mt-1">Last 30 days</div>
       </div>
       <div class="inv-kpi">
         <div class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Overdue</div>
@@ -55,11 +93,12 @@
         <div id="inv-m-overdue-n" class="text-[10px] text-rose-300/80 mt-1">0 need attention</div>
       </div>
       <div class="inv-kpi">
-        <div class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Pipeline</div>
-        <div id="inv-m-pipeline" class="text-lg font-bold text-amber-100 tracking-tight mt-1">$0.00</div>
-        <div id="inv-m-props" class="text-[10px] text-amber-300/80 mt-1">0 active proposals</div>
+        <div class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Upcoming due</div>
+        <div id="inv-m-upcoming" class="text-lg font-bold text-amber-100 tracking-tight mt-1">$0.00</div>
+        <div id="inv-m-upcoming-n" class="text-[10px] text-amber-300/80 mt-1">0 due soon</div>
       </div>
     </div>
+    <div id="inv-upcoming-list" class="inv-surface p-3 space-y-2"></div>
 
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
       <div class="flex items-center gap-1.5 flex-wrap">
@@ -103,26 +142,49 @@
         <button type="button" onclick="INVOICES.closeModals()" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
-        <label class="space-y-1"><span class="text-slate-400">Account</span><select id="inv-new-client" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></select></label>
-        <label class="space-y-1"><span class="text-slate-400">Reference</span><input id="inv-new-number" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200 font-mono"></label>
+        <div class="space-y-1">
+          <span class="text-slate-400">Account</span>
+          <div id="inv-client-picker">
+            <input type="hidden" id="inv-new-client">
+            <button type="button" id="inv-client-trigger" onclick="INVOICES.toggleClientMenu()" class="w-full flex items-center justify-between gap-2 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-left text-slate-200">
+              <span id="inv-client-label">Select account</span>
+              <i class="fa-solid fa-chevron-down text-[9px] text-slate-500"></i>
+            </button>
+            <div id="inv-client-menu" class="hidden">
+              <input id="inv-client-search" type="search" placeholder="Search accounts" oninput="INVOICES.filterClientMenu(this.value)" class="w-full mb-1.5 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-lg px-2 py-1.5 text-[11px] text-slate-200 placeholder-slate-500">
+              <div id="inv-client-options" class="space-y-0.5"></div>
+            </div>
+          </div>
+        </div>
+        <label class="space-y-1"><span class="text-slate-400">Engagement</span><select id="inv-new-deal" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></select></label>
+        <label class="space-y-1"><span class="text-slate-400">Invoice reference</span><input id="inv-new-number" readonly tabindex="-1" aria-readonly="true" class="w-full bg-white/[0.02] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-400 font-mono cursor-default"></label>
         <label class="space-y-1"><span class="text-slate-400">Currency</span>
           <select id="inv-new-currency" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200">
             <option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option>
           </select>
         </label>
         <label class="space-y-1"><span class="text-slate-400">Terms</span>
-          <select id="inv-new-terms" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200">
+          <select id="inv-new-terms" onchange="INVOICES.syncDueFromTerms()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200">
             <option>Due on Receipt</option><option>Net 15</option><option>Net 30</option>
           </select>
         </label>
-        <label class="space-y-1"><span class="text-slate-400">Issue date</span><input id="inv-new-date" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></label>
-        <label class="space-y-1"><span class="text-slate-400">Due date</span><input id="inv-new-due" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></label>
+        <label class="space-y-1"><span class="text-slate-400">Issue date</span><input id="inv-new-date" type="date" onchange="INVOICES.syncDueFromTerms()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200 [color-scheme:dark]"></label>
+        <label class="space-y-1"><span class="text-slate-400">Due date</span><input id="inv-new-due" type="date" onchange="INVOICES.markDueManual()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200 [color-scheme:dark]"></label>
         <label class="space-y-1"><span class="text-slate-400">Status</span>
           <select id="inv-new-status" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200">
-            <option>Draft</option><option>Sent</option><option>Paid</option><option>Overdue</option>
+            <option>Draft</option><option>Payment Requested</option><option>Partially Paid</option><option>Paid</option><option>Cancelled</option>
           </select>
         </label>
-        <label class="space-y-1 md:col-span-2"><span class="text-slate-400">Stripe link</span><input id="inv-new-stripe" placeholder="https://buy.stripe.com/…" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></label>
+        <label class="space-y-1"><span class="text-slate-400">Payment provider</span>
+          <select id="inv-new-provider" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200">
+            <option>Dimad</option><option>Stripe</option><option>PayPal</option><option>Wise</option><option>Other</option>
+          </select>
+        </label>
+        <label class="space-y-1 md:col-span-2"><span class="text-slate-400">External invoice URL</span><input id="inv-new-stripe" placeholder="https://…" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></label>
+        <div class="md:col-span-3 space-y-1">
+          <span class="text-slate-400">PDF attachment</span>
+          <div id="inv-new-pdf" class="flex flex-wrap items-center gap-2"></div>
+        </div>
       </div>
       <div class="flex items-center justify-between text-[11px]">
         <span class="font-bold text-white">Line items</span>
@@ -133,6 +195,7 @@
         <div class="text-[11px] text-slate-400">Total <strong id="inv-new-total" class="text-amber-300 font-mono text-sm">$0.00</strong></div>
         <div class="flex gap-2">
           <button type="button" onclick="INVOICES.closeModals()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
+          <button type="button" onclick="INVOICES.previewAndSendInvoice()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Send Email</button>
           <button type="button" id="inv-modal-save" onclick="INVOICES.saveInvoice()" class="px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Generate</button>
         </div>
       </div>
@@ -167,6 +230,64 @@
       <div class="flex gap-2">
         <button type="button" onclick="INVOICES.closeModals()" class="flex-1 py-2 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
         <button type="button" id="cli-modal-save" onclick="INVOICES.saveClient()" class="flex-1 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Add account</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="inv-payment-modal" class="hidden fixed inset-0 z-[360] bg-slate-950/80 backdrop-blur-md items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08] rounded-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex items-center justify-between"><h3 class="text-sm font-black text-amber-400 uppercase tracking-wide">Record payment</h3><button type="button" onclick="INVOICES.closeModals()" class="text-slate-400 hover:text-white">✕</button></div>
+      <p id="inv-pay-summary" class="text-[11px] text-slate-400"></p>
+      <label class="block text-[11px] space-y-1"><span class="text-slate-400">Amount</span><input id="inv-pay-amount" type="number" min="0" step="0.01" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></label>
+      <label class="block text-[11px] space-y-1"><span class="text-slate-400">Payment date</span><input id="inv-pay-date" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200 [color-scheme:dark]"></label>
+      <label class="block text-[11px] space-y-1"><span class="text-slate-400">Method</span>
+        <select id="inv-pay-method" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200">
+          <option>Bank transfer</option><option>Stripe</option><option>PayPal</option><option>Wise</option><option>Cash</option><option>Other</option>
+        </select>
+      </label>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="INVOICES.closeModals()" class="flex-1 py-2 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
+        <button type="button" onclick="INVOICES.savePayment()" class="flex-1 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save payment</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="inv-reminder-modal" class="hidden fixed inset-0 z-[360] bg-slate-950/80 backdrop-blur-md items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08] rounded-2xl max-w-lg w-full p-5 space-y-3">
+      <div class="flex items-center justify-between"><h3 class="text-sm font-black text-amber-400 uppercase tracking-wide">Payment reminder</h3><button type="button" onclick="INVOICES.closeModals()" class="text-slate-400 hover:text-white">✕</button></div>
+      <label class="block text-[11px] space-y-1"><span class="text-slate-400">To</span><input id="inv-remind-to" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></label>
+      <label class="block text-[11px] space-y-1"><span class="text-slate-400">Subject</span><input id="inv-remind-subject" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></label>
+      <label class="block text-[11px] space-y-1"><span class="text-slate-400">Message</span><textarea id="inv-remind-body" rows="7" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></textarea></label>
+      <p id="inv-remind-error" class="hidden text-[11px] text-rose-300"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="INVOICES.closeModals()" class="flex-1 py-2 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
+        <button type="button" onclick="INVOICES.sendReminder()" class="flex-1 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Send with connected email</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="inv-send-modal" class="hidden fixed inset-0 z-[370] bg-slate-950/80 backdrop-blur-md items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08] rounded-2xl max-w-xl w-full p-5 space-y-3 my-8">
+      <div class="flex items-center justify-between"><h3 class="text-sm font-black text-amber-400 uppercase tracking-wide">Invoice email</h3><button type="button" onclick="INVOICES.closeSendPreview()" class="text-slate-400 hover:text-white">✕</button></div>
+      <div class="rounded-xl bg-white text-slate-900 overflow-hidden">
+        <div class="inv-mail-row"><span>To</span><input id="inv-send-to" placeholder="client@email.com"></div>
+        <div class="inv-mail-row"><span>Cc</span><input id="inv-send-cc" placeholder="Add Cc"></div>
+        <div class="inv-mail-row"><span>Bcc</span><input id="inv-send-bcc" placeholder="Add Bcc"></div>
+        <div class="inv-mail-row"><span>Subject</span><input id="inv-send-subject"></div>
+        <textarea id="inv-send-body" class="w-full bg-white text-slate-900 px-4 py-3 text-[13px] leading-relaxed outline-none"></textarea>
+        <div class="px-4 pb-4">
+          <a id="inv-send-pay" href="#" target="_blank" rel="noopener" class="inline-flex px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold">Pay Invoice</a>
+        </div>
+      </div>
+      <div id="inv-send-schedule-row" class="hidden flex items-center gap-2">
+        <input id="inv-send-at" type="datetime-local" class="flex-1 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-[11px] text-slate-200 [color-scheme:dark]">
+        <button type="button" onclick="INVOICES.confirmScheduleInvoiceEmail()" class="px-3 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Confirm schedule</button>
+      </div>
+      <p id="inv-send-error" class="hidden text-[11px] text-rose-300"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="INVOICES.closeSendPreview()" class="flex-1 py-2 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Back</button>
+        <button type="button" onclick="INVOICES.toggleScheduleInvoiceEmail()" class="flex-1 py-2 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Schedule send</button>
+        <button type="button" onclick="INVOICES.sendInvoiceEmail()" class="flex-1 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Send</button>
       </div>
     </div>
   </div>

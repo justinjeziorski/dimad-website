@@ -34,6 +34,7 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
       { id: "creator-writespace", label: "WriteSpace" },
       { id: "creator-design", label: "Design Suite", badge: "Demo" },
       { id: "creator-pipeline", label: "Creator Pipeline" },
+      { id: "creator-projects", label: "Active Projects" },
       { id: "creator-scheduler", label: "Content Calendar" },
       { id: "creator-vault", label: "Asset & Media Vault" }
     ]

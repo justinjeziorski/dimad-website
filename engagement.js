@@ -5,7 +5,9 @@ const WORKSPACE = {
   conversationsKey: 'dimad_conversations',
   templatesKey: 'dimad_work_templates',
   pollTimer: null,
-  compose: { to: '', subject: '', body: '', threadId: '', mediaIds: [] },
+  compose: { to: '', cc: '', bcc: '', subject: '', body: '', threadId: '', mediaIds: [] },
+  composeOpen: false,
+  openThreadId: '',
   unmatched: [],
   mailError: '',
   payError: '',
@@ -16,6 +18,10 @@ const WORKSPACE = {
   documentOwnerKey: '',
   documentEditId: '',
   documentRemoveId: '',
+  milestoneId: '',
+  milestoneEditing: false,
+  milestoneNote: '',
+  milestoneDeleteConfirm: false,
 
   escape(value) {
     return String(value ?? '')
@@ -77,6 +83,88 @@ const WORKSPACE = {
     } catch (err) {
       return [];
     }
+  },
+
+  demoConversationRows(account, deal, contact) {
+    const contactName = (contact && contact.name && contact.name !== contact.email) ? contact.name : 'Priya';
+    const contactEmail = (contact && contact.email) || account.contactInfo || 'priya@nomadluggage.test';
+    const contactId = (contact && contact.id) || '';
+    return [
+      {
+        id: 'cv-demo-nomad-carryon-dates',
+        threadId: 'demo-nomad-carryon-dates',
+        dealId: deal.id,
+        accountId: account.id,
+        contactId,
+        subject: 'Spring Carry-On shoot dates',
+        unread: true,
+        demo: true,
+        messages: [
+          {
+            id: 'demo-nomad-carryon-dates-1',
+            threadId: 'demo-nomad-carryon-dates',
+            subject: 'Spring Carry-On shoot dates',
+            snippet: 'Can we lock the carry-on shoot for the first week of January?',
+            body: 'Can we lock the carry-on shoot for the first week of January? We need the travel kit on camera before the January drop.',
+            from: { name: contactName, address: contactEmail },
+            to: [{ name: 'Me', address: '' }],
+            receivedAt: '2026-12-30T15:04:00.000Z',
+            unread: true,
+            direction: 'inbound'
+          }
+        ]
+      },
+      {
+        id: 'cv-demo-nomad-carryon-usage',
+        threadId: 'demo-nomad-carryon-usage',
+        dealId: deal.id,
+        accountId: account.id,
+        contactId,
+        subject: 'Usage rights and posting window',
+        unread: false,
+        demo: true,
+        messages: [
+          {
+            id: 'demo-nomad-carryon-usage-1',
+            threadId: 'demo-nomad-carryon-usage',
+            subject: 'Usage rights and posting window',
+            snippet: 'Sharing the draft usage window for the Spring Carry-On campaign.',
+            body: 'Sharing the draft usage window for the Spring Carry-On campaign. Organic posts stay live for 90 days, with paid usage held until you confirm.',
+            from: { name: 'Me', address: '' },
+            to: [{ name: contactName, address: contactEmail }],
+            receivedAt: '2026-12-28T16:20:00.000Z',
+            unread: false,
+            direction: 'outbound'
+          },
+          {
+            id: 'demo-nomad-carryon-usage-2',
+            threadId: 'demo-nomad-carryon-usage',
+            subject: 'Usage rights and posting window',
+            snippet: 'Looks good. Please send the invoice once the posting dates are confirmed.',
+            body: 'Looks good. Please send the invoice once the posting dates are confirmed.',
+            from: { name: contactName, address: contactEmail },
+            to: [{ name: 'Me', address: '' }],
+            receivedAt: '2026-12-29T11:12:00.000Z',
+            unread: false,
+            direction: 'inbound'
+          }
+        ]
+      }
+    ];
+  },
+
+  ensureDemoConversations() {
+    if (typeof PIPELINE === 'undefined' || !PIPELINE.accounts || !PIPELINE.dealsForAccount) return;
+    const account = PIPELINE.accounts().find((row) => /nomad luggage/i.test(row.name || ''));
+    if (!account) return;
+    const deal = PIPELINE.dealsForAccount(account.id).find((row) => /spring carry-on sponsorship/i.test(row.title || ''));
+    if (!deal) return;
+    const contact = (PIPELINE.contactsForAccount ? PIPELINE.contactsForAccount(account.id) : [])[0] || null;
+    const rows = this.loadConversations();
+    const have = new Set(rows.map((row) => String(row.id)));
+    const missing = this.demoConversationRows(account, deal, contact).filter((row) => !have.has(row.id));
+    if (!missing.length) return;
+    this.saveConversations([...missing, ...rows]);
   },
 
   saveConversations(rows) {
@@ -164,6 +252,7 @@ const WORKSPACE = {
       INVOICES.load();
       void INVOICES.hydrateCloud();
     }
+    this.ensureDemoConversations();
     this.render();
     if (this.section === 'conversations' || this.section === 'overview') void this.syncMail();
     this.startPoll();
@@ -191,6 +280,7 @@ const WORKSPACE = {
     this.documentEditId = '';
     this.documentRemoveId = '';
     this.closeAttachPicker();
+    if (this.section !== 'conversations') this.composeOpen = false;
     this.render();
     if (this.section === 'conversations') void this.syncMail();
   },
@@ -220,6 +310,8 @@ const WORKSPACE = {
 
   render() {
     this.captureOverviewDraft();
+    if (this.composeOpen && !this._composeFresh) this.captureCompose();
+    this._composeFresh = false;
     if (this.documentOwnerKey && this.documentOwnerKey === this.ownerKey()) this.captureDocumentLabels();
     const header = document.getElementById('ew-header');
     const nav = document.getElementById('ew-nav');
@@ -236,6 +328,8 @@ const WORKSPACE = {
       nav.innerHTML = '';
       body.innerHTML = '<p class="text-sm text-slate-400">No account is selected.</p>';
       this.documentOwnerKey = this.ownerKey();
+      this.paintMilestoneDrawer();
+      this.paintComposeDrawer();
       this.paintAttachPicker();
       return;
     }
@@ -250,7 +344,7 @@ const WORKSPACE = {
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" onclick="WORKSPACE.newLead()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">New Lead</button>
-            <button type="button" onclick="WORKSPACE.setSection('conversations')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Send Email</button>
+            <button type="button" onclick="WORKSPACE.openCompose()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Send Email</button>
           </div>
         </div>`
       : `<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -260,7 +354,7 @@ const WORKSPACE = {
             <p class="page-subtitle truncate">${this.escape(account.name)} · ${this.escape(PIPELINE.displayStatus(deal.status))} · ${this.escape(deal.estValue || 'No value yet')}</p>
           </div>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" onclick="WORKSPACE.setSection('conversations')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Send Email</button>
+            <button type="button" onclick="WORKSPACE.openCompose()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Send Email</button>
           </div>
         </div>`;
     nav.innerHTML = this.sections().map((item) => {
@@ -285,6 +379,8 @@ const WORKSPACE = {
         };
     body.innerHTML = (painters[this.section] || painters.overview)();
     this.documentOwnerKey = this.ownerKey();
+    this.paintMilestoneDrawer();
+    this.paintComposeDrawer();
     this.paintAttachPicker();
   },
 
@@ -328,6 +424,7 @@ const WORKSPACE = {
     let outstanding = 0;
     deals.forEach((deal) => {
       this.invoicesFor(deal).forEach((inv) => {
+        if (INVOICES.countsTowardBalance && !INVOICES.countsTowardBalance(inv)) return;
         outstanding += INVOICES.invoiceBalance ? INVOICES.invoiceBalance(inv).remaining : 0;
       });
     });
@@ -415,11 +512,11 @@ const WORKSPACE = {
   },
 
   paintOverview(deal, account) {
-    const tasks = this.tasksFor(deal).filter((task) => !task.completed);
     const deliverables = (deal.production && deal.production.deliverables) || [];
-    const openDeliverables = deliverables.filter((item) => !item.done);
+    const openDeliverables = deliverables.filter((item) => !PIPELINE.milestoneComplete(item));
+    const overdue = deliverables.filter((item) => PIPELINE.milestoneOverdue(item)).length;
     const invoices = this.invoicesFor(deal);
-    const remaining = invoices.reduce((sum, inv) => sum + (INVOICES.invoiceBalance ? INVOICES.invoiceBalance(inv).remaining : 0), 0);
+    const remaining = invoices.reduce((sum, inv) => sum + ((INVOICES.countsTowardBalance && !INVOICES.countsTowardBalance(inv)) ? 0 : (INVOICES.invoiceBalance ? INVOICES.invoiceBalance(inv).remaining : 0)), 0);
     const files = Array.isArray(deal.mediaIds) ? deal.mediaIds.length : 0;
     return `<div class="space-y-4">
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -434,8 +531,8 @@ const WORKSPACE = {
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="rounded-xl ring-1 ring-white/[0.06] p-3 space-y-1">
           <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Needs Attention</p>
-          <p class="text-[12px] text-slate-300">${openDeliverables.length} open deliverable${openDeliverables.length === 1 ? '' : 's'}</p>
-          <p class="text-[12px] text-slate-300">${tasks.length} open task${tasks.length === 1 ? '' : 's'}</p>
+          <p class="text-[12px] text-slate-300">${openDeliverables.length} open commitment${openDeliverables.length === 1 ? '' : 's'}</p>
+          <p class="text-[12px] text-slate-300">${overdue ? `${overdue} overdue` : 'No overdue commitments'}</p>
           <p class="text-[12px] text-slate-300">${remaining ? `Outstanding ${PIPELINE.formatMoney(remaining)}` : 'No outstanding balance'}</p>
         </div>
         <div class="rounded-xl ring-1 ring-white/[0.06] p-3 space-y-1">
@@ -475,86 +572,259 @@ const WORKSPACE = {
     </div>`;
   },
 
+  mailWhen(value) {
+    const date = new Date(value || '');
+    if (Number.isNaN(date.getTime())) return value || '';
+    return date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  },
+
   paintConversations(deal, account) {
-    const contacts = this.contacts();
-    const to = this.compose.to || (contacts[0] && contacts[0].email) || account.contactInfo || '';
+    this.ensureDemoConversations();
     const threads = deal ? this.conversationsForDeal(deal.id) : this.conversationsForAccount(account.id);
     const deals = PIPELINE.dealsForAccount(account.id);
     return `<div class="space-y-4">
-      <div class="rounded-xl ring-1 ring-white/[0.06] p-3 space-y-2">
-        <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Compose</p>
-        <input id="ew-mail-to" value="${this.escape(to)}" placeholder="To" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
-        <input id="ew-mail-subject" value="${this.escape(this.compose.subject || (deal && deal.title) || account.name)}" placeholder="Subject" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
-        <textarea id="ew-mail-body" rows="5" placeholder="Write from this relationship" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">${this.escape(this.compose.body || '')}</textarea>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="WORKSPACE.openAttachPicker('vault', 'email')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Attach From Vault</button>
-          <button type="button" onclick="WORKSPACE.openAttachPicker('drive', 'email')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Attach From dimDrive</button>
-          <button type="button" onclick="WORKSPACE.sendMail()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Send</button>
-          <button type="button" onclick="WORKSPACE.syncMail()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Sync Mail</button>
-        </div>
-        ${(this.compose.mediaIds || []).length ? `<p class="text-[11px] text-slate-400">Attached: ${this.compose.mediaIds.map((id) => this.escape(this.assetTitle(id))).join(', ')}</p>` : ''}
-        <p id="ew-mail-status" class="text-[11px] text-slate-400">${this.escape(this.mailError || 'Conversations stay with this relationship. Dimad does not replace Gmail or Outlook.')}</p>
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Inbox</p>
+        <button type="button" onclick="WORKSPACE.syncMail()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Sync Mail</button>
       </div>
+      ${this.mailError ? `<p id="ew-mail-status" class="text-[11px] text-slate-400">${this.escape(this.mailError)}</p>` : ''}
       ${this.unmatched.length ? `<div class="rounded-xl ring-1 ring-amber-500/25 p-3 space-y-2">
         <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Unmatched Conversations</p>
         ${this.unmatched.slice(0, 6).map((msg) => `<div class="flex items-center justify-between gap-2"><p class="text-[12px] text-slate-300 truncate">${this.escape(msg.subject)} · ${this.escape((msg.from && msg.from.address) || '')}</p><button type="button" onclick="WORKSPACE.associateMessage(${this.js(msg.id)})" class="text-[10px] font-bold text-amber-300">Associate</button></div>`).join('')}
       </div>` : ''}
-      <div class="space-y-3">
+      <div class="rounded-xl ring-1 ring-white/[0.06] overflow-hidden">
         ${threads.length ? threads.map((thread) => {
-          const filed = deals.find((row) => String(row.id) === String(thread.dealId));
-          return `<div class="rounded-xl ring-1 ring-white/[0.06] p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[13px] font-bold text-slate-50">${this.escape(thread.subject || 'Conversation')}${thread.unread ? ' · Unread' : ''}</p>
-            <div class="flex gap-2">
-              <button type="button" onclick="WORKSPACE.reply(${this.js(thread.id)})" class="text-[10px] font-bold text-amber-300">Reply</button>
-              <button type="button" onclick="WORKSPACE.markReviewed(${this.js(thread.id)})" class="text-[10px] font-bold text-slate-400">Mark Reviewed</button>
-            </div>
-          </div>
-          ${!deal ? `<label class="block text-[11px] text-slate-400">File to contract
-            <select onchange="WORKSPACE.fileThread(${this.js(thread.id)}, this.value)" class="mt-1 w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-1.5 text-slate-200">
-              <option value="">Account only</option>
-              ${deals.map((row) => `<option value="${this.escape(row.id)}" ${String(thread.dealId) === String(row.id) ? 'selected' : ''}>${this.escape(row.title || 'Untitled contract')}</option>`).join('')}
-            </select>
-          </label>` : (filed ? '' : '')}
-          ${(thread.messages || []).map((msg) => `<div class="text-[12px] text-slate-300 border-t border-white/[0.05] pt-2"><p class="text-slate-500">${this.escape((msg.from && (msg.from.name || msg.from.address)) || '')} · ${this.escape(msg.receivedAt || '')}</p><p>${this.escape(msg.snippet || msg.body || '')}</p></div>`).join('')}
-        </div>`;
-        }).join('') : `<p class="text-[12px] text-slate-500">${deal ? 'No conversations filed to this contract yet.' : 'No conversations with this account yet.'}</p>`}
+          const last = (thread.messages || [])[thread.messages.length - 1] || {};
+          const open = String(this.openThreadId) === String(thread.id);
+          const from = (last.from && (last.from.name || last.from.address)) || 'Conversation';
+          return `<div class="border-b border-white/[0.06] last:border-b-0">
+            <button type="button" onclick="WORKSPACE.toggleThread(${this.js(thread.id)})" class="w-full text-left px-3 py-2.5 hover:bg-white/[0.03] ${thread.unread ? 'bg-amber-500/[0.06]' : ''}">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-[12px] ${thread.unread ? 'font-black text-slate-50' : 'font-semibold text-slate-200'} truncate">${this.escape(from)}</p>
+                  <p class="text-[12px] ${thread.unread ? 'font-bold text-slate-100' : 'text-slate-300'} truncate">${this.escape(thread.subject || 'Conversation')}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${this.escape(last.snippet || last.body || '')}</p>
+                </div>
+                <p class="text-[10px] text-slate-500 shrink-0">${this.escape(this.mailWhen(last.receivedAt))}</p>
+              </div>
+            </button>
+            ${open ? `<div class="px-3 pb-3 space-y-2">
+              <div class="flex gap-2">
+                <button type="button" onclick="WORKSPACE.reply(${this.js(thread.id)})" class="text-[10px] font-bold text-amber-300">Reply</button>
+                <button type="button" onclick="WORKSPACE.markReviewed(${this.js(thread.id)})" class="text-[10px] font-bold text-slate-400">Mark Reviewed</button>
+              </div>
+              ${!deal ? `<label class="block text-[11px] text-slate-400">File to contract
+                <select onchange="WORKSPACE.fileThread(${this.js(thread.id)}, this.value)" class="mt-1 w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-1.5 text-slate-200">
+                  <option value="">Account only</option>
+                  ${deals.map((row) => `<option value="${this.escape(row.id)}" ${String(thread.dealId) === String(row.id) ? 'selected' : ''}>${this.escape(row.title || 'Untitled contract')}</option>`).join('')}
+                </select>
+              </label>` : ''}
+              ${(thread.messages || []).map((msg) => `<div class="rounded-lg bg-white/[0.03] px-3 py-2 text-[12px] text-slate-300"><p class="text-slate-500">${this.escape((msg.from && (msg.from.name || msg.from.address)) || '')} · ${this.escape(this.mailWhen(msg.receivedAt))}${msg.aurinkoId || msg.taggedId ? ` · Aurinko ${this.escape(msg.aurinkoId || msg.taggedId)}` : ''}</p><p class="mt-1 whitespace-pre-wrap">${this.escape(msg.body || msg.snippet || '')}</p></div>`).join('')}
+            </div>` : ''}
+          </div>`;
+        }).join('') : `<p class="px-3 py-4 text-[12px] text-slate-500">${deal ? 'No conversations filed to this contract yet.' : 'No conversations with this account yet.'}</p>`}
+      </div>
+      <button type="button" onclick="WORKSPACE.openCompose()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Compose</button>
+    </div>`;
+  },
+
+  toggleThread(conversationId) {
+    this.openThreadId = String(this.openThreadId) === String(conversationId) ? '' : String(conversationId);
+    this.render();
+  },
+
+  defaultComposeTo() {
+    const contacts = this.contacts();
+    const account = this.account();
+    return this.compose.to || (contacts[0] && contacts[0].email) || (account && account.contactInfo) || '';
+  },
+
+  openCompose(opts) {
+    this.captureCompose();
+    const deal = this.deal();
+    const account = this.account();
+    const keepDraft = (opts && opts.keepDraft) || this.composeOpen;
+    this.section = 'conversations';
+    this.composeOpen = true;
+    this._composeFresh = true;
+    if (!keepDraft) {
+      this.compose = {
+        to: this.defaultComposeTo(),
+        cc: '',
+        bcc: '',
+        subject: (deal && deal.title) || (account && account.name) || '',
+        body: '',
+        threadId: '',
+        mediaIds: []
+      };
+    }
+    this.render();
+  },
+
+  closeCompose() {
+    this.captureCompose();
+    this.composeOpen = false;
+    this.render();
+  },
+
+  paintComposeDrawer() {
+    const drawer = document.getElementById('ew-mail-drawer');
+    const backdrop = document.getElementById('ew-mail-backdrop');
+    if (!drawer) return;
+    if (!this.composeOpen || this.section !== 'conversations') {
+      drawer.classList.add('hidden');
+      if (backdrop) backdrop.classList.add('hidden');
+      return;
+    }
+    const to = this.compose.to || this.defaultComposeTo();
+    drawer.classList.remove('hidden');
+    if (backdrop) backdrop.classList.remove('hidden');
+    drawer.innerHTML = `<div class="flex items-center justify-between gap-2 mb-3">
+      <h3 class="text-sm font-black text-amber-400 uppercase tracking-wide">${this.compose.threadId ? 'Reply' : 'New email'}</h3>
+      <button type="button" onclick="WORKSPACE.closeCompose()" class="text-slate-400 hover:text-white">✕</button>
+    </div>
+    <div class="rounded-xl bg-white text-slate-900 overflow-hidden">
+      <div class="ew-mail-row"><span>To</span><input id="ew-mail-to" value="${this.escape(to)}" placeholder="client@email.com"></div>
+      <div class="ew-mail-row"><span>Cc</span><input id="ew-mail-cc" value="${this.escape(this.compose.cc || '')}" placeholder="Add Cc"></div>
+      <div class="ew-mail-row"><span>Bcc</span><input id="ew-mail-bcc" value="${this.escape(this.compose.bcc || '')}" placeholder="Add Bcc"></div>
+      <div class="ew-mail-row"><span>Subject</span><input id="ew-mail-subject" value="${this.escape(this.compose.subject || '')}"></div>
+      <textarea id="ew-mail-body" class="w-full bg-white text-slate-900 px-4 py-3 text-[13px] leading-relaxed outline-none min-h-[14rem]">${this.escape(this.compose.body || '')}</textarea>
+    </div>
+    <div class="flex flex-wrap gap-1.5 mt-3">
+      <button type="button" onclick="WORKSPACE.openAttachPicker('vault', 'email')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Attach From Vault</button>
+      <button type="button" onclick="WORKSPACE.openAttachPicker('drive', 'email')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Attach From dimDrive</button>
+    </div>
+    ${(this.compose.mediaIds || []).length ? `<p class="mt-2 text-[11px] text-slate-400">Attached: ${this.compose.mediaIds.map((id) => this.escape(this.assetTitle(id))).join(', ')}</p>` : ''}
+    <p id="ew-mail-status" class="mt-2 text-[11px] text-slate-400">${this.escape(this.mailError || '')}</p>
+    <div class="flex gap-2 mt-3">
+      <button type="button" onclick="WORKSPACE.closeCompose()" class="flex-1 py-2 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
+      <button type="button" onclick="WORKSPACE.sendMail()" class="flex-1 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Send</button>
+    </div>`;
+  },
+
+  sortedMilestones(deal) {
+    const rows = ((deal && deal.production && deal.production.deliverables) || []).map((item, index) => PIPELINE.normalizeDeliverable(item, index));
+    return rows.sort((a, b) => String(a.due || '9999-99-99').localeCompare(String(b.due || '9999-99-99')) || String(a.text).localeCompare(String(b.text)));
+  },
+
+  milestoneTone(item) {
+    if (PIPELINE.milestoneComplete(item)) return { node: 'bg-emerald-400', ring: 'ring-emerald-400/30', text: 'text-emerald-300' };
+    if (PIPELINE.milestoneOverdue(item)) return { node: 'bg-rose-400', ring: 'ring-rose-400/40', text: 'text-rose-300' };
+    if (item.status === 'Submitted') return { node: 'bg-sky-300', ring: 'ring-sky-300/30', text: 'text-sky-300' };
+    if (item.status === 'In Progress') return { node: 'bg-amber-400', ring: 'ring-amber-400/40', text: 'text-amber-300' };
+    return { node: 'bg-slate-300', ring: 'ring-white/15', text: 'text-slate-300' };
+  },
+
+  paintWork(deal) {
+    const milestones = this.sortedMilestones(deal);
+    const done = milestones.filter((item) => PIPELINE.milestoneComplete(item)).length;
+    return `<div class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Contract schedule</p>
+          <p class="text-[12px] text-slate-400">${done} of ${milestones.length} commitment${milestones.length === 1 ? '' : 's'} complete</p>
+        </div>
+        <button type="button" onclick="switchTab('creator-projects')" class="text-[10px] font-bold text-amber-300">Open Active Projects</button>
+      </div>
+      <div class="rounded-2xl ring-1 ring-white/[0.06] bg-white/[0.02] p-3 grid grid-cols-1 sm:grid-cols-[1fr_9.5rem_auto] gap-2">
+        <input id="ew-ms-title" placeholder="Commitment title" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
+        <input id="ew-ms-due" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 [color-scheme:dark]">
+        <button type="button" onclick="WORKSPACE.addMilestone()" class="px-3 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Add Commitment</button>
+      </div>
+      ${this.milestoneNote ? `<p class="text-[11px] text-amber-300">${this.escape(this.milestoneNote)}</p>` : ''}
+      <div class="ew-path">
+        ${milestones.length ? milestones.map((item, index) => this.paintMilestoneCard(item, index, milestones.length)).join('') : '<p class="text-[12px] text-slate-500 px-1">No commitments yet. Add the work this contract committed to deliver.</p>'}
       </div>
     </div>`;
   },
 
-  paintWork(deal) {
-    const tasks = this.tasksFor(deal);
-    const deliverables = (deal.production && deal.production.deliverables) || [];
-    return `<div class="space-y-4">
-      <div class="flex flex-wrap gap-1.5">
-        <button type="button" onclick="WORKSPACE.applyTemplate('freelancer')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Freelancer Template</button>
-        <button type="button" onclick="WORKSPACE.applyTemplate('creator')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Creator Template</button>
+  paintMilestoneCard(item, index, total) {
+    const tone = this.milestoneTone(item);
+    const dueLabel = item.due ? PIPELINE.formatPitchDate(item.due) : 'No due date';
+    return `<div class="ew-path-row">
+      <div class="ew-path-rail">
+        <span class="ew-path-node ${tone.node} ring-4 ${tone.ring}"></span>
+        ${index < total - 1 ? '<span class="ew-path-line"></span>' : ''}
       </div>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div class="space-y-2">
-          <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Tasks</p>
-          ${tasks.map((task) => `<label class="flex items-start gap-2 text-[12px] text-slate-200"><input type="checkbox" ${task.completed ? 'checked' : ''} onchange="TASK_MANAGER.toggleTask(${this.js(task.id)})"><span>${this.escape(task.title)}<span class="block text-[10px] text-slate-500">${this.escape(task.date || '')} · ${this.escape(task.priority || 'Normal')}</span></span></label>`).join('') || '<p class="text-[12px] text-slate-500">No tasks on this contract.</p>'}
-          <input id="ew-task-title" placeholder="Task title" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-1.5 text-sm text-slate-200">
-          <div class="grid grid-cols-2 gap-2">
-            <input id="ew-task-due" type="date" class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-1.5 text-sm text-slate-200 [color-scheme:dark]">
-            <select id="ew-task-priority" class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-1.5 text-sm text-slate-200"><option>Normal</option><option>High</option><option>Low</option></select>
+      <button type="button" onclick="WORKSPACE.openMilestone(${this.js(item.id)})" class="flex-1 min-w-0 text-left rounded-2xl ring-1 ring-white/[0.06] bg-gradient-to-b from-white/[0.035] to-transparent px-3 py-3 hover:ring-amber-500/30 transition">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[13px] font-semibold ${PIPELINE.milestoneComplete(item) ? 'text-slate-400' : 'text-slate-50'}">${this.escape(item.text)}</p>
+            <p class="text-[11px] ${tone.text} mt-0.5">${this.escape(PIPELINE.daysAwayLabel(item.due))} · ${this.escape(PIPELINE.milestoneDisplayStatus(item))}</p>
           </div>
-          <button type="button" onclick="WORKSPACE.addTask()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Add Task</button>
+          <p class="text-[11px] font-mono text-slate-300 shrink-0">${this.escape(dueLabel)}</p>
         </div>
-        <div class="space-y-2">
-          <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Deliverables</p>
-          ${deliverables.map((item) => `<div class="rounded-lg ring-1 ring-white/[0.06] p-2 space-y-1">
-            <label class="flex items-start gap-2 text-[12px] text-slate-200"><input type="checkbox" ${item.done ? 'checked' : ''} onchange="WORKSPACE.toggleDeliverable(${this.js(item.id)})"><span>${this.escape(item.text)}</span></label>
-            <p class="text-[10px] text-slate-500">${this.escape(item.status || '')}${item.due ? ` · Due ${this.escape(item.due)}` : ''}${item.approvalRequired ? ` · Approval ${this.escape(item.approvalStatus || 'Pending')}` : ''}</p>
-            ${item.approvalRequired ? `<button type="button" onclick="WORKSPACE.setApproval(${this.js(item.id)}, 'Approved')" class="text-[10px] font-bold text-amber-300">Mark Approved</button>` : ''}
-          </div>`).join('') || '<p class="text-[12px] text-slate-500">No deliverables on this contract yet.</p>'}
-          <input id="ew-del-title" placeholder="Deliverable name" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-1.5 text-sm text-slate-200">
-          <div class="flex items-center gap-2">
-            <input id="ew-del-due" type="date" class="flex-1 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-1.5 text-sm text-slate-200 [color-scheme:dark]">
-            <label class="text-[11px] text-slate-400 flex items-center gap-1"><input id="ew-del-approval" type="checkbox"> Needs Approval</label>
-          </div>
-          <button type="button" onclick="WORKSPACE.addDeliverable()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Add Deliverable</button>
+      </button>
+    </div>`;
+  },
+
+  paintMilestoneDrawer() {
+    const drawer = document.getElementById('ew-ms-drawer');
+    const backdrop = document.getElementById('ew-ms-backdrop');
+    if (!drawer) return;
+    const deal = this.deal();
+    const milestones = deal ? this.sortedMilestones(deal) : [];
+    const item = this.section === 'work' && this.milestoneId
+      ? milestones.find((row) => String(row.id) === String(this.milestoneId))
+      : null;
+    if (!item) {
+      drawer.classList.add('hidden');
+      drawer.innerHTML = '';
+      if (backdrop) backdrop.classList.add('hidden');
+      return;
+    }
+    drawer.classList.remove('hidden');
+    if (backdrop) backdrop.classList.remove('hidden');
+    drawer.innerHTML = this.paintMilestoneDetail(deal, item);
+  },
+
+  paintMilestoneDetail(deal, item) {
+    const files = (item.mediaIds || []).map((id) => `<button type="button" onclick="WORKSPACE.viewDocument(${this.js(id)})" class="text-[11px] text-amber-300">${this.escape(this.assetTitle(id))}</button>`).join('') || '<p class="text-[11px] text-slate-500">No files attached.</p>';
+    const editing = this.milestoneEditing;
+    return `<div class="rounded-2xl ring-1 ring-amber-500/25 bg-white/[0.03] p-4 space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Commitment</p>
+          <p class="text-[15px] font-semibold text-slate-50">${this.escape(item.text)}</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="WORKSPACE.askDeleteMilestone()" class="w-7 h-7 rounded-full ring-1 ring-white/[0.08] text-slate-400 hover:text-rose-300" aria-label="Delete deliverable" title="Delete deliverable"><i class="fa-solid fa-trash text-[10px]"></i></button>
+          <button type="button" onclick="WORKSPACE.closeMilestone()" class="text-[10px] font-bold text-slate-400">Close</button>
+        </div>
+      </div>
+      ${this.milestoneDeleteConfirm ? `<div class="rounded-xl ring-1 ring-rose-400/30 bg-rose-500/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <p class="text-[11px] text-rose-200">Delete this deliverable?</p>
+        <div class="flex gap-2">
+          <button type="button" onclick="WORKSPACE.confirmDeleteMilestone()" class="text-[10px] font-bold text-rose-300">Delete</button>
+          <button type="button" onclick="WORKSPACE.cancelDeleteMilestone()" class="text-[10px] font-bold text-slate-400">Cancel</button>
+        </div>
+      </div>` : ''}
+      ${editing ? `
+        <input id="ew-ms-edit-title" value="${this.escape(item.text)}" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
+        <textarea id="ew-ms-edit-desc" rows="2" placeholder="Instructions" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">${this.escape(item.description || '')}</textarea>
+        <input id="ew-ms-edit-due" type="date" value="${this.escape(item.due || '')}" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 [color-scheme:dark]">
+        <div class="flex gap-2">
+          <button type="button" onclick="WORKSPACE.saveMilestoneEdit()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save</button>
+          <button type="button" onclick="WORKSPACE.milestoneEditing=false;WORKSPACE.render()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Cancel</button>
+        </div>
+      ` : `
+        <p class="text-[12px] text-slate-300">${this.escape(item.description || 'No instructions yet.')}</p>
+        <p class="text-[11px] text-slate-400">Due ${this.escape(item.due ? PIPELINE.formatPitchDate(item.due) : 'not set')} · ${this.escape(PIPELINE.daysAwayLabel(item.due))}</p>
+        <button type="button" onclick="WORKSPACE.milestoneEditing=true;WORKSPACE.render()" class="text-[10px] font-bold text-amber-300">Edit</button>
+      `}
+      <div class="flex flex-wrap gap-1.5">
+        ${['Not Started', 'In Progress', 'Submitted', 'Completed'].map((status) => `<button type="button" onclick="WORKSPACE.setMilestoneStatus(${this.js(item.id)}, ${this.js(status)})" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${item.status === status || (status === 'Completed' && item.done) ? 'bg-amber-500 text-slate-950' : 'ring-1 ring-white/[0.08] text-slate-200'}">${status === 'Not Started' ? 'Upcoming' : status}</button>`).join('')}
+      </div>
+      <label class="block space-y-1"><span class="text-[11px] text-slate-400">Notes</span>
+        <textarea id="ew-ms-notes" rows="2" onchange="WORKSPACE.saveMilestoneNotes()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">${this.escape(item.notes || '')}</textarea>
+      </label>
+      <div class="space-y-1">
+        <p class="text-[11px] text-slate-400">Files</p>
+        ${files}
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <button type="button" onclick="WORKSPACE.openAttachPicker('vault', 'milestone:${this.escape(item.id)}')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Attach From Vault</button>
+          <button type="button" onclick="WORKSPACE.openAttachPicker('drive', 'milestone:${this.escape(item.id)}')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Attach From dimDrive</button>
+          <label class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold cursor-pointer">Upload File<input type="file" class="hidden" onchange="WORKSPACE.uploadMilestoneFile(this)"></label>
         </div>
       </div>
     </div>`;
@@ -582,11 +852,12 @@ const WORKSPACE = {
     const source = this.documentSource(id);
     const editing = String(this.documentEditId) === String(id);
     const confirming = String(this.documentRemoveId) === String(id);
+    const defaultTitle = label || fileName;
     const titleBlock = editing
       ? `<div class="flex-1 min-w-0 space-y-1">
           <span class="text-[11px] text-slate-400">What Is This File</span>
           <div class="flex gap-1.5">
-            <input data-ew-doc-label="${this.escape(id)}" value="${this.escape(label)}" placeholder="NDA, contract, media kit…" onkeydown="if(event.key==='Enter'){event.preventDefault();WORKSPACE.saveDocumentEdit(${this.js(id)});}if(event.key==='Escape'){WORKSPACE.cancelDocumentEdit();}" class="flex-1 min-w-0 bg-white/[0.03] ring-1 ring-amber-500/40 rounded-xl px-3 py-1.5 text-sm text-slate-200">
+            <input data-ew-doc-label="${this.escape(id)}" value="${this.escape(defaultTitle)}" placeholder="${this.escape(fileName)}" onkeydown="if(event.key==='Enter'){event.preventDefault();WORKSPACE.saveDocumentEdit(${this.js(id)});}if(event.key==='Escape'){WORKSPACE.cancelDocumentEdit();}" class="flex-1 min-w-0 bg-white/[0.03] ring-1 ring-amber-500/40 rounded-xl px-3 py-1.5 text-sm text-slate-200">
             <button type="button" onclick="WORKSPACE.saveDocumentEdit(${this.js(id)})" class="px-2.5 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save</button>
             <button type="button" onclick="WORKSPACE.cancelDocumentEdit()" class="px-2.5 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Cancel</button>
           </div>
@@ -602,7 +873,7 @@ const WORKSPACE = {
           <button type="button" onclick="WORKSPACE.cancelRemoveDocument()" class="text-[10px] font-bold text-slate-400">Cancel</button>
         </div>`
       : `<div class="flex items-center gap-2 shrink-0">
-          ${editing ? '' : `<button type="button" onclick="WORKSPACE.startDocumentEdit(${this.js(id)})" class="text-[10px] font-bold text-amber-300">Edit</button>`}
+          ${editing ? '' : `<button type="button" onclick="WORKSPACE.startDocumentEdit(${this.js(id)})" class="text-[10px] font-bold text-amber-300">Rename</button>`}
           <button type="button" onclick="WORKSPACE.askRemoveDocument(${this.js(id)})" class="w-6 h-6 rounded-full ring-1 ring-white/[0.08] text-[12px] leading-none text-slate-400 hover:text-rose-300" aria-label="Remove file">×</button>
         </div>`;
     return `<div class="rounded-xl ring-1 ring-white/[0.06] px-3 py-2 space-y-2">
@@ -692,17 +963,34 @@ const WORKSPACE = {
 
   paintInvoices(deal, account) {
     const rows = this.invoicesFor(deal);
+    const outstanding = rows.reduce((sum, inv) => sum + (INVOICES.countsTowardBalance && !INVOICES.countsTowardBalance(inv) ? 0 : (INVOICES.invoiceBalance ? INVOICES.invoiceBalance(inv).remaining : 0)), 0);
     return `<div class="space-y-3">
-      <button type="button" onclick="WORKSPACE.createInvoice()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Create Invoice</button>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="WORKSPACE.createInvoice()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Create Invoice</button>
+        <p class="text-[11px] text-slate-400">Outstanding ${this.escape(PIPELINE.formatMoney(outstanding) || '$0')}</p>
+      </div>
       ${rows.map((inv) => {
         const balance = INVOICES.invoiceBalance ? INVOICES.invoiceBalance(inv) : { total: inv.total, paid: 0, remaining: inv.total };
-        return `<div class="rounded-xl ring-1 ring-white/[0.06] p-3 space-y-1">
-          <p class="text-[13px] font-bold text-slate-50">${this.escape(inv.number || inv.id)} · ${this.escape(inv.status)}</p>
-          <p class="text-[12px] text-slate-300">Amount ${this.escape(String(balance.total))} · Paid ${this.escape(String(balance.paid))} · Remaining ${this.escape(String(balance.remaining))}</p>
-          ${(inv.payments || []).map((pay) => `<p class="text-[11px] text-slate-500">${this.escape(pay.at || '')} · ${this.escape(String(pay.amount))} · ${this.escape(pay.source || '')}</p>`).join('')}
-          ${balance.remaining > 0 ? `<button type="button" onclick="WORKSPACE.startCheckout(${this.js(inv.id)})" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Create Payment Link</button>` : ''}
-          ${inv.stripeLink ? `<a href="${this.escape(inv.stripeLink)}" target="_blank" rel="noopener" class="block text-[11px] text-amber-300">Open payment link</a>` : ''}
-          <p class="text-[10px] text-slate-500">Payment status updates from verified Stripe events. Opening a link does not mark the invoice paid.</p>
+        const status = INVOICES.displayStatus ? INVOICES.displayStatus(inv) : inv.status;
+        const link = inv.externalUrl || inv.stripeLink;
+        return `<div class="rounded-xl ring-1 ring-white/[0.06] p-3 space-y-2">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="text-[13px] font-bold text-slate-50">${this.escape(inv.number || inv.id)} · ${this.escape(status)}</p>
+              <p class="text-[11px] text-slate-500">${this.escape(inv.provider || 'Dimad')} · Due ${this.escape(inv.dueDate || 'not set')}</p>
+            </div>
+            <button type="button" onclick="INVOICES.openInvoiceModal(${this.js(inv.id)})" class="text-[10px] font-bold text-amber-300">Edit</button>
+          </div>
+          <p class="text-[12px] text-slate-300">Amount ${this.escape(INVOICES.money ? INVOICES.money(balance.total, inv.currency) : String(balance.total))} · Paid ${this.escape(INVOICES.money ? INVOICES.money(balance.paid, inv.currency) : String(balance.paid))} · Remaining ${this.escape(INVOICES.money ? INVOICES.money(balance.remaining, inv.currency) : String(balance.remaining))}</p>
+          ${(inv.payments || []).map((pay) => `<p class="text-[11px] text-slate-500">${this.escape(pay.at || '')} · ${this.escape(INVOICES.money ? INVOICES.money(pay.amount, inv.currency) : String(pay.amount))} · ${this.escape(pay.method || pay.source || '')}</p>`).join('')}
+          <div class="flex flex-wrap gap-1.5">
+            ${balance.remaining > 0 ? `<button type="button" onclick="INVOICES.openPaymentModal(${this.js(inv.id)})" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Record Payment</button>` : ''}
+            ${balance.remaining > 0 ? `<button type="button" onclick="INVOICES.openReminder(${this.js(inv.id)})" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Send Reminder</button>` : ''}
+            ${balance.remaining > 0 ? `<button type="button" onclick="WORKSPACE.startCheckout(${this.js(inv.id)})" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Create Payment Link</button>` : ''}
+            <button type="button" onclick="INVOICES.openInvoiceEmail(${this.js(inv.id)})" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Preview and Send Email</button>
+          </div>
+          ${link ? `<a href="${this.escape(link)}" target="_blank" rel="noopener" class="block text-[11px] text-amber-300">Open invoice link</a>` : ''}
+          <p class="text-[10px] text-slate-500">Stripe payments update from verified events. Manual payments can be recorded here.</p>
         </div>`;
       }).join('') || '<p class="text-[12px] text-slate-500">No invoices on this contract yet.</p>'}
       ${this.payError ? `<p class="text-[11px] text-rose-300">${this.escape(this.payError)}</p>` : ''}
@@ -834,77 +1122,113 @@ const WORKSPACE = {
     this.render();
   },
 
-  addTask() {
+  addMilestone() {
     const deal = this.deal();
-    if (!deal || typeof TASK_MANAGER === 'undefined') return;
-    TASK_MANAGER.addEngagementTask(deal.id, {
-      title: document.getElementById('ew-task-title')?.value || '',
-      date: document.getElementById('ew-task-due')?.value || '',
-      priority: document.getElementById('ew-task-priority')?.value || 'Normal'
+    if (!deal) return;
+    const title = (document.getElementById('ew-ms-title')?.value || '').trim();
+    const due = document.getElementById('ew-ms-due')?.value || '';
+    if (!title || !due) {
+      this.milestoneNote = 'Add a title and due date to place this commitment on the schedule.';
+      this.render();
+      return;
+    }
+    this.milestoneNote = '';
+    const item = PIPELINE.addMilestone(deal.id, { title, due });
+    this.milestoneId = item ? item.id : '';
+    this.render();
+  },
+
+  openMilestone(id) {
+    this.milestoneId = String(id || '');
+    this.milestoneEditing = false;
+    this.milestoneDeleteConfirm = false;
+    this.render();
+  },
+
+  closeMilestone() {
+    this.milestoneId = '';
+    this.milestoneEditing = false;
+    this.milestoneDeleteConfirm = false;
+    this.render();
+  },
+
+  askDeleteMilestone() {
+    this.milestoneDeleteConfirm = true;
+    this.render();
+  },
+
+  cancelDeleteMilestone() {
+    this.milestoneDeleteConfirm = false;
+    this.render();
+  },
+
+  confirmDeleteMilestone() {
+    const deal = this.deal();
+    if (!deal || !this.milestoneId) return;
+    const milestoneId = this.milestoneId;
+    this.milestoneId = '';
+    this.milestoneEditing = false;
+    this.milestoneDeleteConfirm = false;
+    PIPELINE.removeMilestone(deal.id, milestoneId);
+  },
+
+  saveMilestoneEdit() {
+    const deal = this.deal();
+    if (!deal || !this.milestoneId) return;
+    const title = (document.getElementById('ew-ms-edit-title')?.value || '').trim();
+    const due = document.getElementById('ew-ms-edit-due')?.value || '';
+    if (!title || !due) {
+      this.milestoneNote = 'Title and due date are required.';
+      this.render();
+      return;
+    }
+    this.milestoneEditing = false;
+    this.milestoneNote = '';
+    PIPELINE.patchMilestone(deal.id, this.milestoneId, {
+      text: title,
+      due,
+      description: document.getElementById('ew-ms-edit-desc')?.value || ''
     });
-    PIPELINE.logAccountEvent(deal.accountId, { type: 'task_created', dealId: deal.id, summary: 'Task added' });
-    this.render();
   },
 
-  addDeliverable() {
+  saveMilestoneNotes() {
     const deal = this.deal();
-    if (!deal) return;
-    const text = (document.getElementById('ew-del-title')?.value || '').trim();
-    if (!text) return;
-    const production = PIPELINE.normalizeProduction(deal.production);
-    production.deliverables.push(PIPELINE.normalizeDeliverable({
-      id: `d-${Date.now()}`,
-      text,
-      due: document.getElementById('ew-del-due')?.value || '',
-      approvalRequired: !!document.getElementById('ew-del-approval')?.checked
-    }, production.deliverables.length));
-    PIPELINE.saveDealRecord({ ...deal, production });
-    PIPELINE.logAccountEvent(deal.accountId, { type: 'deliverable_added', dealId: deal.id, summary: `Deliverable added: ${text}` });
-    this.render();
+    if (!deal || !this.milestoneId) return;
+    PIPELINE.patchMilestone(deal.id, this.milestoneId, { notes: document.getElementById('ew-ms-notes')?.value || '' });
   },
 
-  toggleDeliverable(id) {
+  setMilestoneStatus(id, status) {
     const deal = this.deal();
     if (!deal) return;
-    const production = PIPELINE.normalizeProduction(deal.production);
-    production.deliverables = production.deliverables.map((item) => {
-      if (String(item.id) !== String(id)) return item;
-      const done = !item.done;
-      return { ...item, done, status: done ? 'Completed' : 'Active', completedAt: done ? new Date().toISOString() : '' };
-    });
-    PIPELINE.saveDealRecord({ ...deal, production });
-    const item = production.deliverables.find((row) => String(row.id) === String(id));
-    PIPELINE.logAccountEvent(deal.accountId, { type: 'deliverable_updated', dealId: deal.id, summary: `${item && item.done ? 'Completed' : 'Reopened'} deliverable: ${item ? item.text : id}` });
-    this.render();
+    this.milestoneId = String(id || this.milestoneId);
+    PIPELINE.setMilestoneStatus(deal.id, id, status);
   },
 
-  setApproval(id, status) {
+  async uploadMilestoneFile(input) {
+    const file = input && input.files && input.files[0];
     const deal = this.deal();
-    if (!deal) return;
-    const production = PIPELINE.normalizeProduction(deal.production);
-    production.deliverables = production.deliverables.map((item) => String(item.id) === String(id) ? { ...item, approvalStatus: status } : item);
-    PIPELINE.saveDealRecord({ ...deal, production });
-    PIPELINE.logAccountEvent(deal.accountId, { type: 'deliverable_approval', dealId: deal.id, summary: `Deliverable ${status.toLowerCase()}` });
-    this.render();
+    if (!file || !deal || !this.milestoneId || typeof DIMDRIVE === 'undefined' || !DIMDRIVE.ingestBrowserFile) return;
+    const row = await DIMDRIVE.ingestBrowserFile(file, 'user');
+    if (input) input.value = '';
+    if (!row) return;
+    if (DIMDRIVE.pushCloud) {
+      const cloud = await DIMDRIVE.pushCloud(file, '');
+      if (cloud) {
+        row.storagePath = cloud.storagePath;
+        row.downloadURL = cloud.downloadURL;
+        row.cloudId = cloud.id;
+      }
+    }
+    const rows = DIMDRIVE.load();
+    rows.unshift(row);
+    DIMDRIVE.persist(rows);
+    PIPELINE.attachMilestoneFile(deal.id, this.milestoneId, row.id);
   },
 
-  applyTemplate(kind) {
-    const deal = this.deal();
-    if (!deal) return;
-    const sets = {
-      freelancer: ['Initial Consultation', 'Website Audit', 'Homepage Design', 'Client Revisions', 'Final Website Delivery'],
-      creator: ['Receive Product', 'Produce Photography', 'Submit Sponsored Content For Approval', 'Publish Instagram Post', 'Publish Newsletter Placement', 'Submit Performance Report']
-    };
-    const names = sets[kind] || [];
-    const production = PIPELINE.normalizeProduction(deal.production);
-    names.forEach((text) => {
-      if (production.deliverables.some((item) => item.text === text)) return;
-      production.deliverables.push(PIPELINE.normalizeDeliverable({ id: `d-${Date.now()}-${production.deliverables.length}`, text, approvalRequired: /approval/i.test(text) }, production.deliverables.length));
-    });
-    PIPELINE.saveDealRecord({ ...deal, production, category: deal.category || (kind === 'creator' ? 'Sponsorship' : 'Freelance') });
-    PIPELINE.logAccountEvent(deal.accountId, { type: 'template_applied', dealId: deal.id, summary: `Applied ${kind} deliverable template` });
-    this.render();
-  },
+  addTask() { this.addMilestone(); },
+  addDeliverable() { this.addMilestone(); },
+  toggleDeliverable(id) { this.setMilestoneStatus(id, 'Completed'); },
+  setApproval(id) { this.setMilestoneStatus(id, 'Completed'); },
 
   pickDocument(target) {
     this.openAttachPicker('vault', target || 'documents');
@@ -974,7 +1298,7 @@ const WORKSPACE = {
       return;
     }
     const sourceLabel = this.attachPicker.source === 'drive' ? 'dimDrive' : 'Vault';
-    const needsLabel = this.attachPicker.target !== 'email';
+    const needsLabel = this.attachPicker.target !== 'email' && !String(this.attachPicker.target || '').startsWith('milestone:');
     const canAttach = !!this.attachPicker.selectedId;
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -1040,6 +1364,11 @@ const WORKSPACE = {
     if (target === 'email') {
       this.compose.mediaIds = Array.from(new Set([...(this.compose.mediaIds || []), String(fileId)]));
       this.section = 'conversations';
+    } else if (String(target).startsWith('milestone:') && deal) {
+      const milestoneId = String(target).slice('milestone:'.length);
+      PIPELINE.attachMilestoneFile(deal.id, milestoneId, fileId);
+      this.section = 'work';
+      this.milestoneId = milestoneId;
     } else if (deal) {
       PIPELINE.attachMedia(deal.id, fileId, purpose);
       PIPELINE.logAccountEvent(account.id, { type: 'file_uploaded', dealId: deal.id, summary });
@@ -1091,19 +1420,30 @@ const WORKSPACE = {
     const deal = this.deal();
     const account = this.account();
     if (!deal || !account) return;
-    const due = deal.billing && deal.billing.dueDate
-      ? deal.billing.dueDate
-      : new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10);
-    const withDue = { ...deal, billing: PIPELINE.normalizeBilling({ ...deal.billing, dueDate: due, amount: deal.billing.amount || deal.estValue }) };
-    PIPELINE.saveDealRecord(withDue);
-    const joined = PIPELINE.joinDeal(PIPELINE.dealById(deal.id), account);
-    const synced = INVOICES.upsertFromPipeline(joined);
-    if (synced && !synced.error) {
-      PIPELINE.saveDealRecord({ ...deal, billing: PIPELINE.normalizeBilling({ ...deal.billing, ...synced, invoiceId: synced.invoiceId }), financialStatus: deal.financialStatus === 'Paid' ? 'Paid' : 'Payment Request' });
-      PIPELINE.logAccountEvent(account.id, { type: 'invoice_generated', dealId: deal.id, summary: `Invoice generated for ${deal.title || account.name}` });
+    if (typeof INVOICES === 'undefined' || !INVOICES.openInvoiceModal) {
+      this.payError = 'Billing is not available yet.';
+      this.section = 'invoices';
+      this.render();
+      return;
     }
-    this.section = 'invoices';
-    this.render();
+    if (!document.getElementById('inv-invoice-modal')) {
+      this.payError = 'The billing invoice form is still loading.';
+      this.section = 'invoices';
+      this.render();
+      return;
+    }
+    this.payError = '';
+    INVOICES.load();
+    const amount = PIPELINE.parseMoney((deal.billing && deal.billing.amount) || deal.estValue);
+    INVOICES.openInvoiceModal({
+      clientId: account.id,
+      pipelineDealId: deal.id,
+      returnTo: 'engagement-workspace',
+      title: deal.title || account.name,
+      description: deal.description || deal.title || `${account.name} services`,
+      amount,
+      currency: account.currency || 'USD'
+    });
   },
 
   async startCheckout(invoiceId) {
@@ -1130,6 +1470,8 @@ const WORKSPACE = {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || 'Could not create a payment link.');
       inv.stripeLink = data.url;
+      inv.externalUrl = data.url;
+      inv.provider = 'Stripe';
       INVOICES.persist();
       if (deal) PIPELINE.saveDealRecord({ ...deal, billing: PIPELINE.normalizeBilling({ ...deal.billing, paymentLink: data.url, invoiceId: inv.id }) });
       this.payError = '';
@@ -1142,9 +1484,14 @@ const WORKSPACE = {
   },
 
   captureCompose() {
-    this.compose.to = document.getElementById('ew-mail-to')?.value || this.compose.to;
-    this.compose.subject = document.getElementById('ew-mail-subject')?.value || this.compose.subject;
-    this.compose.body = document.getElementById('ew-mail-body')?.value || this.compose.body;
+    if (!this.composeOpen) return;
+    const to = document.getElementById('ew-mail-to');
+    if (!to) return;
+    this.compose.to = to.value;
+    this.compose.cc = document.getElementById('ew-mail-cc')?.value || '';
+    this.compose.bcc = document.getElementById('ew-mail-bcc')?.value || '';
+    this.compose.subject = document.getElementById('ew-mail-subject')?.value || '';
+    this.compose.body = document.getElementById('ew-mail-body')?.value || '';
   },
 
   async attachmentPayloads() {
@@ -1190,6 +1537,8 @@ const WORKSPACE = {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           to: this.compose.to,
+          cc: this.compose.cc || '',
+          bcc: this.compose.bcc || '',
           subject: this.compose.subject,
           body: this.compose.body,
           threadId: this.compose.threadId || '',
@@ -1221,7 +1570,8 @@ const WORKSPACE = {
         }
       });
       PIPELINE.logAccountEvent(account.id, { type: 'email_sent', dealId: deal ? deal.id : '', summary: `Email sent: ${this.compose.subject}` });
-      this.compose = { to: this.compose.to, subject: '', body: '', threadId: '', mediaIds: [] };
+      this.compose = { to: this.compose.to, cc: '', bcc: '', subject: '', body: '', threadId: '', mediaIds: [] };
+      this.composeOpen = false;
       this.mailError = 'Message sent and linked to this relationship.';
       this.render();
     } catch (err) {
@@ -1252,13 +1602,74 @@ const WORKSPACE = {
     }
     if (payload.accountId) thread.accountId = payload.accountId;
     if (payload.dealId && !thread.dealId) thread.dealId = payload.dealId;
-    if (payload.message && !(thread.messages || []).some((msg) => String(msg.id) === String(payload.message.id))) {
-      thread.messages = [...(thread.messages || []), payload.message].sort((a, b) => String(a.receivedAt || '').localeCompare(String(b.receivedAt || '')));
+    if (payload.message) {
+      const tagged = this.tagAurinkoMessage(payload.message);
+      if (!(thread.messages || []).some((msg) => String(msg.id) === String(tagged.id) || (tagged.aurinkoId && String(msg.aurinkoId) === String(tagged.aurinkoId)))) {
+        thread.messages = [...(thread.messages || []), tagged].sort((a, b) => String(a.receivedAt || '').localeCompare(String(b.receivedAt || '')));
+      }
+      thread.taggedIds = Array.from(new Set([...(thread.taggedIds || []), tagged.aurinkoId || tagged.id].filter(Boolean)));
     }
     thread.unread = !!payload.unread || thread.unread;
     thread.subject = thread.subject || payload.subject || '';
     this.saveConversations(rows);
     return thread;
+  },
+
+  tagAurinkoMessage(msg) {
+    const id = String((msg && (msg.aurinkoId || msg.taggedId || msg.id)) || '');
+    return { ...(msg || {}), id: (msg && msg.id) || id, aurinkoId: id, taggedId: id };
+  },
+
+  contactEmailsForAccount(account) {
+    if (!account) return [];
+    const emails = [];
+    const push = (value) => {
+      const match = String(value || '').toLowerCase().match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
+      if (match) emails.push(match[0]);
+    };
+    push(account.contactInfo);
+    (typeof PIPELINE !== 'undefined' && PIPELINE.contactsForAccount ? PIPELINE.contactsForAccount(account.id) : []).forEach((row) => push(row.email));
+    return Array.from(new Set(emails));
+  },
+
+  accountForEmail(email) {
+    const needle = String(email || '').toLowerCase();
+    if (!needle || typeof PIPELINE === 'undefined') return null;
+    return PIPELINE.accounts().find((account) => this.contactEmailsForAccount(account).includes(needle)) || null;
+  },
+
+  fileInvoiceEmail(inv, payload, sent) {
+    if (!inv) return;
+    const accountId = inv.clientId || inv.accountId || this.accountId;
+    const account = typeof PIPELINE !== 'undefined' ? PIPELINE.accountById(accountId) : null;
+    if (!account && !accountId) return;
+    const aurinkoId = String((sent && (sent.id || sent.messageId || sent.threadId)) || `local-${Date.now()}`);
+    const threadId = String((sent && (sent.threadId || sent.id)) || aurinkoId);
+    this.upsertConversation({
+      threadId,
+      dealId: inv.pipelineDealId || '',
+      accountId: account ? account.id : accountId,
+      contactId: '',
+      subject: payload.subject || inv.number || 'Invoice email',
+      unread: false,
+      message: {
+        id: aurinkoId,
+        aurinkoId,
+        taggedId: aurinkoId,
+        threadId,
+        subject: payload.subject || '',
+        snippet: String(payload.body || '').slice(0, 160),
+        body: payload.body || '',
+        from: { name: 'Me', address: '' },
+        to: String(payload.to || '').split(/[,;]+/).map((part) => ({ name: '', address: part.trim() })).filter((row) => row.address),
+        receivedAt: new Date().toISOString(),
+        unread: false,
+        direction: 'outbound'
+      }
+    });
+    if (typeof PIPELINE !== 'undefined' && account) {
+      PIPELINE.logAccountEvent(account.id, { type: 'email_sent', dealId: inv.pipelineDealId || '', summary: `Invoice email sent: ${payload.subject || inv.number}` });
+    }
   },
 
   fileThread(conversationId, dealId) {
@@ -1272,13 +1683,18 @@ const WORKSPACE = {
     if (!thread) return;
     const last = (thread.messages || [])[thread.messages.length - 1] || {};
     this.compose = {
-      to: (last.from && last.from.address) || this.compose.to,
+      to: (last.from && last.from.address) || this.defaultComposeTo(),
+      cc: '',
+      bcc: '',
       subject: String(thread.subject || '').startsWith('Re:') ? thread.subject : `Re: ${thread.subject || ''}`,
       body: '',
       threadId: thread.threadId,
       mediaIds: []
     };
     this.section = 'conversations';
+    this.composeOpen = true;
+    this.openThreadId = thread.id;
+    this._composeFresh = true;
     this.render();
   },
 
@@ -1308,57 +1724,110 @@ const WORKSPACE = {
 
   addressesOf(msg) {
     const list = [];
-    if (msg && msg.from && msg.from.address) list.push(String(msg.from.address).toLowerCase());
-    (msg && msg.to || []).forEach((row) => { if (row && row.address) list.push(String(row.address).toLowerCase()); });
+    const push = (row) => {
+      const address = String((row && row.address) || row || '').toLowerCase().trim();
+      if (address.includes('@')) list.push(address);
+    };
+    push(msg && msg.from);
+    ['to', 'cc', 'bcc'].forEach((key) => {
+      (msg && msg[key] || []).forEach(push);
+    });
+    return Array.from(new Set(list));
+  },
+
+  recipientEmails(msg) {
+    const list = [];
+    ['to', 'cc', 'bcc'].forEach((key) => {
+      (msg && msg[key] || []).forEach((row) => {
+        const address = String((row && row.address) || '').toLowerCase().trim();
+        if (address.includes('@')) list.push(address);
+      });
+    });
     return list;
+  },
+
+  async fetchMailboxMessages() {
+    const token = await this.token();
+    const headers = { Authorization: `Bearer ${token}` };
+    const folderRes = await fetch(`${this.apiBase()}/api/email/folders`, { headers });
+    const folderData = await folderRes.json().catch(() => ({}));
+    const folders = Array.isArray(folderData.folders) ? folderData.folders : [];
+    const wanted = folders.filter((folder) => /inbox|sent/i.test(`${folder.type || ''} ${folder.name || ''} ${folder.id || ''}`));
+    const folderIds = wanted.length ? wanted.map((folder) => folder.id) : [''];
+    const messages = [];
+    for (const folderId of folderIds) {
+      const url = folderId ? `${this.apiBase()}/api/email/messages?folderId=${encodeURIComponent(folderId)}` : `${this.apiBase()}/api/email/messages`;
+      const res = await fetch(url, { headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Mailbox sync failed.');
+      (data.messages || []).forEach((msg) => messages.push(msg));
+    }
+    return messages;
+  },
+
+  fileMailboxMessage(msg, account, dealId) {
+    if (!msg || !account) return false;
+    const emails = this.contactEmailsForAccount(account);
+    const recipients = this.recipientEmails(msg);
+    const from = String((msg.from && msg.from.address) || '').toLowerCase();
+    const sentToContact = emails.some((email) => recipients.includes(email));
+    const fromContact = emails.includes(from);
+    const knownThreads = new Set(this.conversationsForAccount(account.id).map((row) => String(row.threadId)));
+    const tracked = knownThreads.has(String(msg.threadId || msg.id));
+    if (!sentToContact && !fromContact && !tracked) return false;
+    const tagged = this.tagAurinkoMessage(msg);
+    const before = this.conversationsForAccount(account.id).some((row) => (row.messages || []).some((item) => String(item.id) === String(tagged.id) || String(item.aurinkoId || '') === String(tagged.aurinkoId)));
+    let filedDealId = dealId || '';
+    if (!filedDealId && typeof PIPELINE !== 'undefined') {
+      const deals = PIPELINE.dealsForAccount(account.id).filter((row) => row.status !== 'Cancelled' && row.status !== 'Closed');
+      if (deals.length === 1) filedDealId = deals[0].id;
+      else if (String(this.accountId) === String(account.id) && this.dealId) filedDealId = this.dealId;
+    }
+    this.upsertConversation({
+      threadId: tagged.threadId || tagged.id,
+      dealId: filedDealId,
+      accountId: account.id,
+      contactId: '',
+      subject: tagged.subject,
+      unread: !!fromContact && !!tagged.unread,
+      message: tagged
+    });
+    if (!before && fromContact && typeof PIPELINE !== 'undefined') {
+      PIPELINE.logAccountEvent(account.id, { type: 'email_received', dealId: dealId || '', summary: `Reply received: ${tagged.subject || 'message'}` });
+    }
+    return true;
+  },
+
+  async syncAllContactMail(opts) {
+    if (typeof PIPELINE === 'undefined') return;
+    try {
+      const messages = await this.fetchMailboxMessages();
+      PIPELINE.accounts().forEach((account) => {
+        messages.forEach((msg) => this.fileMailboxMessage(msg, account, ''));
+      });
+      if (!(opts && opts.quiet)) this.render();
+    } catch (err) {
+      if (!(opts && opts.quiet)) this.mailError = err.message || 'Connect Gmail or Outlook to sync conversations.';
+    }
   },
 
   async syncMail(opts) {
     const deal = this.deal();
     const account = this.account();
-    if (!account) return;
-    const emails = this.contacts().map((row) => String(row.email || '').toLowerCase()).filter(Boolean);
-    if (account.contactInfo && account.contactInfo.includes('@')) emails.push(account.contactInfo.toLowerCase());
+    if (!account) {
+      await this.syncAllContactMail(opts);
+      return;
+    }
     try {
-      const token = await this.token();
-      const headers = { Authorization: `Bearer ${token}` };
-      const folderRes = await fetch(`${this.apiBase()}/api/email/folders`, { headers });
-      const folderData = await folderRes.json().catch(() => ({}));
-      const folders = Array.isArray(folderData.folders) ? folderData.folders : [];
-      const wanted = folders.filter((folder) => /inbox|sent/i.test(`${folder.type || ''} ${folder.name || ''} ${folder.id || ''}`));
-      const folderIds = wanted.length ? wanted.map((folder) => folder.id) : [''];
-      const messages = [];
-      for (const folderId of folderIds) {
-        const url = folderId ? `${this.apiBase()}/api/email/messages?folderId=${encodeURIComponent(folderId)}` : `${this.apiBase()}/api/email/messages`;
-        const res = await fetch(url, { headers });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Mailbox sync failed.');
-        (data.messages || []).forEach((msg) => messages.push(msg));
-      }
-      const knownThreads = new Set(this.conversationsForAccount(account.id).map((row) => String(row.threadId)));
+      const messages = await this.fetchMailboxMessages();
       const unmatched = [];
       messages.forEach((msg) => {
-        const addrs = this.addressesOf(msg);
-        const match = emails.some((email) => addrs.some((addr) => addr.includes(email) || email.includes(addr)));
-        const tracked = knownThreads.has(String(msg.threadId || msg.id));
-        if (match || tracked) {
-          const inbound = msg.from && emails.includes(String(msg.from.address || '').toLowerCase());
-          const before = this.conversationsForAccount(account.id).some((row) => (row.messages || []).some((item) => String(item.id) === String(msg.id)));
-          this.upsertConversation({
-            threadId: msg.threadId || msg.id,
-            dealId: deal ? deal.id : '',
-            accountId: account.id,
-            contactId: (deal && deal.contactIds && deal.contactIds[0]) || '',
-            subject: msg.subject,
-            unread: !!inbound && !!msg.unread,
-            message: msg
-          });
-          if (!before && inbound) {
-            PIPELINE.logAccountEvent(account.id, { type: 'email_received', dealId: deal ? deal.id : '', summary: `Reply received: ${msg.subject || 'message'}` });
-          }
-        } else if (msg.unread) {
-          unmatched.push(msg);
-        }
+        const filed = this.fileMailboxMessage(msg, account, deal ? deal.id : '');
+        if (!filed && msg.unread) unmatched.push(msg);
+      });
+      PIPELINE.accounts().forEach((row) => {
+        if (String(row.id) === String(account.id)) return;
+        messages.forEach((msg) => this.fileMailboxMessage(msg, row, ''));
       });
       this.unmatched = unmatched;
       this.mailError = '';
@@ -1388,12 +1857,9 @@ const WORKSPACE = {
       const overdue = inv.status === 'Overdue' || (inv.dueDate && inv.dueDate < today);
       items.push({ dealId: inv.pipelineDealId, label: `${overdue ? 'Overdue' : 'Awaiting payment'} · ${inv.clientName || inv.number}`, detail: inv.number || '' });
     });
-    if (typeof TASK_MANAGER !== 'undefined') {
-      TASK_MANAGER.ensure();
-      TASK_MANAGER.state.tasks.filter((task) => !task.completed && task.pipelineDealId && task.date <= today).slice(0, 4).forEach((task) => {
-        items.push({ dealId: task.pipelineDealId, label: `Work due · ${task.title}`, detail: task.date });
-      });
-    }
+    PIPELINE.listMilestones({ includeCompleted: false }).filter((item) => item.overdue || (item.due && item.due <= today)).slice(0, 4).forEach((item) => {
+      items.push({ dealId: item.dealId, label: `${item.overdue ? 'Overdue' : 'Due'} · ${item.text}`, detail: `${item.accountName} · ${item.daysLabel}` });
+    });
     root.innerHTML = items.length
       ? items.slice(0, 8).map((item) => {
           const action = item.dealId ? `WORKSPACE.open(${PIPELINE.js(item.dealId)})` : (item.accountId ? `WORKSPACE.openAccount(${PIPELINE.js(item.accountId)})` : `switchTab('creator-pipeline')`);
@@ -1407,3 +1873,209 @@ const WORKSPACE = {
 };
 
 window.WORKSPACE = WORKSPACE;
+
+const ACTIVE_PROJECTS = {
+  mode: 'timeline',
+  filter: 'upcoming',
+  projectId: 'all',
+  detail: { dealId: '', milestoneId: '' },
+  deleteConfirm: false,
+
+  mount() {
+    if (typeof PIPELINE !== 'undefined') PIPELINE.loadStore();
+    this.render();
+  },
+
+  setMode(mode) {
+    this.mode = mode === 'projects' ? 'projects' : 'timeline';
+    this.render();
+  },
+
+  setFilter(filter) {
+    this.filter = filter || 'upcoming';
+    this.render();
+  },
+
+  setProject(id) {
+    this.projectId = id || 'all';
+    this.render();
+  },
+
+  openDetail(dealId, milestoneId) {
+    this.detail = { dealId: String(dealId || ''), milestoneId: String(milestoneId || '') };
+    this.deleteConfirm = false;
+    this.render();
+  },
+
+  closeDetail() {
+    this.detail = { dealId: '', milestoneId: '' };
+    this.deleteConfirm = false;
+    this.render();
+  },
+
+  askDelete() {
+    this.deleteConfirm = true;
+    this.render();
+  },
+
+  cancelDelete() {
+    this.deleteConfirm = false;
+    this.render();
+  },
+
+  confirmDelete() {
+    if (!this.detail.dealId || !this.detail.milestoneId) return;
+    const dealId = this.detail.dealId;
+    const milestoneId = this.detail.milestoneId;
+    this.detail = { dealId: '', milestoneId: '' };
+    this.deleteConfirm = false;
+    PIPELINE.removeMilestone(dealId, milestoneId);
+  },
+
+  activeDeals() {
+    return PIPELINE.load().filter((deal) => PIPELINE.isActiveEngagement(deal));
+  },
+
+  filteredMilestones() {
+    const includeCompleted = this.filter === 'completed' || this.filter === 'all';
+    let rows = PIPELINE.listMilestones({ includeInactive: false, includeCompleted, dealId: this.projectId !== 'all' ? this.projectId : '' });
+    if (this.filter === 'completed') rows = rows.filter((item) => PIPELINE.milestoneComplete(item));
+    if (this.filter === 'overdue') rows = rows.filter((item) => item.overdue);
+    if (this.filter === 'upcoming') rows = rows.filter((item) => !PIPELINE.milestoneComplete(item));
+    return rows;
+  },
+
+  render() {
+    const root = document.getElementById('ap-root');
+    if (!root || typeof PIPELINE === 'undefined') return;
+    const deals = this.activeDeals();
+    const openRows = PIPELINE.listMilestones({ includeCompleted: false });
+    const weekEnd = new Date();
+    weekEnd.setDate(weekEnd.getDate() + 7);
+    const weekKey = `${weekEnd.getFullYear()}-${String(weekEnd.getMonth() + 1).padStart(2, '0')}-${String(weekEnd.getDate()).padStart(2, '0')}`;
+    const dueWeek = openRows.filter((item) => item.due && item.due >= PIPELINE.todayKey() && item.due <= weekKey).length;
+    const overdue = openRows.filter((item) => item.overdue).length;
+    const completed = PIPELINE.listMilestones({ includeCompleted: true }).filter((item) => PIPELINE.milestoneComplete(item)).length;
+    root.innerHTML = `
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 mb-4">
+        <div>
+          <h1 class="page-title">Active Projects</h1>
+          <p class="page-subtitle">Upcoming work across every active contract, organized by due date.</p>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" onclick="ACTIVE_PROJECTS.setMode('timeline')" class="px-3 py-1.5 rounded-full text-[10px] font-bold ${this.mode === 'timeline' ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 ring-1 ring-white/[0.06]'}">Timeline</button>
+          <button type="button" onclick="ACTIVE_PROJECTS.setMode('projects')" class="px-3 py-1.5 rounded-full text-[10px] font-bold ${this.mode === 'projects' ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 ring-1 ring-white/[0.06]'}">By Project</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 xl:grid-cols-5 gap-2 mb-3">
+        ${this.kpi('Active projects', deals.length)}
+        ${this.kpi('Upcoming', openRows.length)}
+        ${this.kpi('Due this week', dueWeek)}
+        ${this.kpi('Overdue', overdue, overdue ? 'text-rose-300' : '')}
+        ${this.kpi('Completed', completed)}
+      </div>
+      <div class="flex flex-wrap gap-1.5 mb-4">
+        ${[['upcoming', 'Upcoming'], ['overdue', 'Overdue'], ['completed', 'Completed'], ['all', 'All active']].map(([id, label]) => `<button type="button" onclick="ACTIVE_PROJECTS.setFilter('${id}')" class="px-3 py-1.5 rounded-full text-[10px] font-bold ${this.filter === id ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 ring-1 ring-white/[0.06]'}">${label}</button>`).join('')}
+        <select onchange="ACTIVE_PROJECTS.setProject(this.value)" class="w-full sm:w-auto max-w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-3 py-1.5 text-[11px] text-slate-200">
+          <option value="all">All projects</option>
+          ${deals.map((deal) => `<option value="${PIPELINE.escape(deal.id)}" ${this.projectId === String(deal.id) ? 'selected' : ''}>${PIPELINE.escape(deal.name)} · ${PIPELINE.escape(deal.title || 'Untitled contract')}</option>`).join('')}
+        </select>
+      </div>
+      ${this.mode === 'projects' ? this.paintProjects(deals) : this.paintTimeline()}
+      ${this.paintDetail()}
+    `;
+  },
+
+  kpi(label, value, tone) {
+    return `<div class="rounded-2xl ring-1 ring-white/[0.06] bg-white/[0.03] px-3 py-2"><p class="text-[9px] font-bold tracking-[0.14em] text-slate-400">${label}</p><p class="text-lg font-bold ${tone || 'text-slate-50'} mt-1">${value}</p></div>`;
+  },
+
+  paintTimeline() {
+    const rows = this.filteredMilestones();
+    if (!rows.length) return '<p class="text-[12px] text-slate-500">No commitments match this view.</p>';
+    const groups = [];
+    rows.forEach((item) => {
+      const key = item.due || 'No due date';
+      const last = groups[groups.length - 1];
+      if (!last || last.key !== key) groups.push({ key, items: [item] });
+      else last.items.push(item);
+    });
+    return `<div class="space-y-4">${groups.map((group) => `
+      <section>
+        <p class="text-[10px] font-bold tracking-[0.16em] text-amber-300 mb-2">${PIPELINE.escape(group.key === 'No due date' ? group.key : PIPELINE.formatPitchDate(group.key).toUpperCase())}</p>
+        <div class="space-y-2">${group.items.map((item) => `
+          <button type="button" onclick="ACTIVE_PROJECTS.openDetail(${PIPELINE.js(item.dealId)}, ${PIPELINE.js(item.id)})" class="w-full text-left rounded-2xl ring-1 ${item.overdue ? 'ring-rose-400/30' : 'ring-white/[0.06]'} bg-white/[0.02] px-3 py-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[13px] font-semibold text-slate-50">${PIPELINE.escape(item.text)}</p>
+                <p class="text-[11px] text-slate-400">${PIPELINE.escape(item.accountName)} · ${PIPELINE.escape(item.dealTitle)}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] ${item.overdue ? 'text-rose-300' : 'text-amber-200'}">${PIPELINE.escape(item.daysLabel)}</p>
+                <p class="text-[10px] text-slate-500">${PIPELINE.escape(item.displayStatus)}</p>
+              </div>
+            </div>
+          </button>`).join('')}</div>
+      </section>`).join('')}</div>`;
+  },
+
+  paintProjects(deals) {
+    const visible = this.projectId === 'all' ? deals : deals.filter((deal) => String(deal.id) === String(this.projectId));
+    if (!visible.length) return '<p class="text-[12px] text-slate-500">No active projects.</p>';
+    return `<div class="grid grid-cols-1 lg:grid-cols-2 gap-3">${visible.map((deal) => {
+      const items = PIPELINE.normalizeProduction(deal.production).deliverables;
+      const done = items.filter((item) => PIPELINE.milestoneComplete(item)).length;
+      const remaining = items.length - done;
+      const overdue = items.filter((item) => PIPELINE.milestoneOverdue(item));
+      const next = items.filter((item) => !PIPELINE.milestoneComplete(item)).sort((a, b) => String(a.due || '9999').localeCompare(String(b.due || '9999')))[0];
+      return `<button type="button" onclick="WORKSPACE.open(${PIPELINE.js(deal.id)}, 'work')" class="text-left rounded-2xl ring-1 ring-white/[0.06] bg-white/[0.02] p-4 space-y-2">
+        <p class="text-[13px] font-semibold text-slate-50">${PIPELINE.escape(deal.title || 'Untitled contract')}</p>
+        <p class="text-[11px] text-slate-400">${PIPELINE.escape(deal.name)}</p>
+        <p class="text-[11px] text-slate-300">${done} of ${items.length} complete · ${remaining} remaining</p>
+        <p class="text-[11px] text-slate-400">${next ? `Next: ${PIPELINE.escape(next.text)} · ${PIPELINE.escape(PIPELINE.daysAwayLabel(next.due))}` : 'No remaining commitments'}</p>
+        ${overdue.length ? `<p class="text-[11px] text-rose-300">${overdue.length} overdue</p>` : ''}
+      </button>`;
+    }).join('')}</div>`;
+  },
+
+  paintDetail() {
+    if (!this.detail.dealId || !this.detail.milestoneId) return '';
+    const deal = PIPELINE.dealById(this.detail.dealId);
+    if (!deal) return '';
+    const item = PIPELINE.normalizeProduction(deal.production).deliverables.find((row) => String(row.id) === String(this.detail.milestoneId));
+    if (!item) return '';
+    return `<div class="fixed inset-0 z-[80] bg-black/60 flex items-end sm:items-center justify-center p-4" onclick="if(event.target===this) ACTIVE_PROJECTS.closeDetail()">
+      <div class="w-full max-w-lg rounded-2xl bg-[#0b0d12] ring-1 ring-white/[0.08] p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">${PIPELINE.escape(deal.name)} · ${PIPELINE.escape(deal.title || 'Contract')}</p>
+            <p class="text-[16px] font-semibold text-slate-50">${PIPELINE.escape(item.text)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="ACTIVE_PROJECTS.askDelete()" class="w-7 h-7 rounded-full ring-1 ring-white/[0.08] text-slate-400 hover:text-rose-300" aria-label="Delete deliverable" title="Delete deliverable"><i class="fa-solid fa-trash text-[10px]"></i></button>
+            <button type="button" onclick="ACTIVE_PROJECTS.closeDetail()" class="text-[10px] font-bold text-slate-400">Close</button>
+          </div>
+        </div>
+        ${this.deleteConfirm ? `<div class="rounded-xl ring-1 ring-rose-400/30 bg-rose-500/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] text-rose-200">Delete this deliverable?</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="ACTIVE_PROJECTS.confirmDelete()" class="text-[10px] font-bold text-rose-300">Delete</button>
+            <button type="button" onclick="ACTIVE_PROJECTS.cancelDelete()" class="text-[10px] font-bold text-slate-400">Cancel</button>
+          </div>
+        </div>` : ''}
+        <p class="text-[12px] text-slate-300">${PIPELINE.escape(item.description || 'No instructions yet.')}</p>
+        <p class="text-[11px] ${PIPELINE.milestoneOverdue(item) ? 'text-rose-300' : 'text-slate-400'}">${PIPELINE.escape(item.due ? PIPELINE.formatPitchDate(item.due) : 'No due date')} · ${PIPELINE.escape(PIPELINE.daysAwayLabel(item.due))} · ${PIPELINE.escape(PIPELINE.milestoneDisplayStatus(item))}</p>
+        <div class="flex flex-wrap gap-1.5">
+          ${['Not Started', 'In Progress', 'Submitted', 'Completed'].map((status) => `<button type="button" onclick="PIPELINE.setMilestoneStatus(${PIPELINE.js(deal.id)}, ${PIPELINE.js(item.id)}); ACTIVE_PROJECTS.openDetail(${PIPELINE.js(deal.id)}, ${PIPELINE.js(item.id)})" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${item.status === status ? 'bg-amber-500 text-slate-950' : 'ring-1 ring-white/[0.08] text-slate-200'}">${status === 'Not Started' ? 'Upcoming' : status}</button>`).join('')}
+        </div>
+        <label class="block space-y-1"><span class="text-[11px] text-slate-400">Due date</span>
+          <input type="date" value="${PIPELINE.escape(item.due || '')}" onchange="PIPELINE.patchMilestone(${PIPELINE.js(deal.id)}, ${PIPELINE.js(item.id)}, { due: this.value }); ACTIVE_PROJECTS.openDetail(${PIPELINE.js(deal.id)}, ${PIPELINE.js(item.id)})" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 [color-scheme:dark]">
+        </label>
+        <p class="text-[11px] text-slate-500">${PIPELINE.escape(item.notes || 'No notes yet.')}</p>
+        <button type="button" onclick="WORKSPACE.open(${PIPELINE.js(deal.id)}, 'work'); setTimeout(() => WORKSPACE.openMilestone(${PIPELINE.js(item.id)}), 40)" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Open contract schedule</button>
+      </div>
+    </div>`;
+  }
+};
+
+window.ACTIVE_PROJECTS = ACTIVE_PROJECTS;

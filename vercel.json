@@ -9,6 +9,10 @@
     {
       "path": "/api/cron/dim-reconcile",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/invoice-emails",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

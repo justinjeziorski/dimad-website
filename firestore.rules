@@ -197,6 +197,18 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /invoiceNumberSeq/{year} {
+      allow read, write: if false;
+    }
+
+    match /invoiceNumbers/{number} {
+      allow read, write: if false;
+    }
+
+    match /invoiceEmailJobs/{jobId} {
+      allow read, write: if false;
+    }
+
     // Blog popularity. Public read; click increments go through /api/blog/click.
     match /blogClicks/{slug} {
       allow read: if true;

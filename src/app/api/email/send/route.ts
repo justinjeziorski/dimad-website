@@ -17,6 +17,7 @@ export async function POST(req: NextRequest) {
     const bcc = String(body.bcc || "").trim();
     const threadId = String(body.threadId || "").trim();
     const attachments = Array.isArray(body.attachments) ? body.attachments : [];
+    const bodyType = body.bodyType === "html" ? "html" : "text";
     if (!to) {
       return NextResponse.json({ ok: false, error: "Add a recipient before sending." }, { status: 400 });
     }
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
       cc,
       bcc,
       threadId,
+      bodyType,
       attachments
     });
     return NextResponse.json({ ok: true, sent });
