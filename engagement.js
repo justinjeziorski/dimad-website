@@ -340,7 +340,7 @@ const WORKSPACE = {
           <div class="min-w-0">
             <button type="button" onclick="WORKSPACE.close()" class="text-[10px] font-bold text-amber-300 hover:text-amber-200">← Pipeline</button>
             <h1 class="page-title truncate">${this.escape(account.name)}</h1>
-            <p class="page-subtitle truncate">${PIPELINE.dealsForAccount(account.id).filter((row) => row.status === 'Pitched').length} lead${PIPELINE.dealsForAccount(account.id).filter((row) => row.status === 'Pitched').length === 1 ? '' : 's'} · ${PIPELINE.dealsForAccount(account.id).filter((row) => row.status !== 'Pitched').length} contract${PIPELINE.dealsForAccount(account.id).filter((row) => row.status !== 'Pitched').length === 1 ? '' : 's'}</p>
+            <p class="page-subtitle truncate">${PIPELINE.dealsForAccount(account.id).filter((row) => row.status === 'Pitched').length} lead${PIPELINE.dealsForAccount(account.id).filter((row) => row.status === 'Pitched').length === 1 ? '' : 's'} · ${PIPELINE.dealsForAccount(account.id).filter((row) => row.status !== 'Pitched').length} project${PIPELINE.dealsForAccount(account.id).filter((row) => row.status !== 'Pitched').length === 1 ? '' : 's'}</p>
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" onclick="WORKSPACE.newLead()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">New Lead</button>
@@ -350,7 +350,7 @@ const WORKSPACE = {
       : `<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div class="min-w-0">
             <button type="button" onclick="WORKSPACE.close()" class="text-[10px] font-bold text-amber-300 hover:text-amber-200">← ${this.escape(account.name)}</button>
-            <h1 class="page-title truncate">${this.escape(deal.title || 'Untitled contract')}</h1>
+            <h1 class="page-title truncate">${this.escape(deal.title || 'Untitled project')}</h1>
             <p class="page-subtitle truncate">${this.escape(account.name)} · ${this.escape(PIPELINE.displayStatus(deal.status))} · ${this.escape(deal.estValue || 'No value yet')}</p>
           </div>
           <div class="flex flex-wrap gap-1.5">
@@ -489,14 +489,14 @@ const WORKSPACE = {
         </button>`).join('') : '<p class="text-[12px] text-slate-500">No open leads on this account.</p>'}
       </div>
       <div class="rounded-xl ring-1 ring-white/[0.06] p-3 space-y-2">
-        <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Contracts</p>
+        <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Projects</p>
         ${contracts.length ? contracts.map((deal) => `<button type="button" onclick="WORKSPACE.open(${this.js(deal.id)})" class="w-full flex items-center justify-between gap-2 rounded-xl ring-1 ring-white/[0.06] px-3 py-2 text-left hover:bg-white/[0.03]">
           <span class="min-w-0">
-            <span class="block text-[13px] font-bold text-slate-50 truncate">${this.escape(deal.title || 'Untitled contract')}</span>
+            <span class="block text-[13px] font-bold text-slate-50 truncate">${this.escape(deal.title || 'Untitled project')}</span>
             <span class="block text-[11px] text-slate-500">${this.escape(PIPELINE.displayStatus(deal.status))}</span>
           </span>
           <span class="text-[11px] font-mono text-amber-200">${this.escape(deal.estValue || '—')}</span>
-        </button>`).join('') : '<p class="text-[12px] text-slate-500">No contracts yet. Start one from a lead when they respond.</p>'}
+        </button>`).join('') : '<p class="text-[12px] text-slate-500">No projects yet. Start one from a lead when they respond.</p>'}
       </div>
       <div class="rounded-xl ring-1 ring-white/[0.06] p-3 space-y-1">
         <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Recent Messages</p>
@@ -537,7 +537,7 @@ const WORKSPACE = {
         </div>
         <div class="rounded-xl ring-1 ring-white/[0.06] p-3 space-y-1">
           <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Files</p>
-          <p class="text-[12px] text-slate-300">${files} contract file${files === 1 ? '' : 's'}</p>
+          <p class="text-[12px] text-slate-300">${files} project file${files === 1 ? '' : 's'}</p>
           <p class="text-[12px] text-slate-300">Invoice: ${this.escape((invoices[0] && invoices[0].status) || 'None yet')}</p>
         </div>
         <div class="rounded-xl ring-1 ring-white/[0.06] p-3 space-y-1">
@@ -613,16 +613,16 @@ const WORKSPACE = {
                 <button type="button" onclick="WORKSPACE.reply(${this.js(thread.id)})" class="text-[10px] font-bold text-amber-300">Reply</button>
                 <button type="button" onclick="WORKSPACE.markReviewed(${this.js(thread.id)})" class="text-[10px] font-bold text-slate-400">Mark Reviewed</button>
               </div>
-              ${!deal ? `<label class="block text-[11px] text-slate-400">File to contract
+              ${!deal ? `<label class="block text-[11px] text-slate-400">File to project
                 <select onchange="WORKSPACE.fileThread(${this.js(thread.id)}, this.value)" class="mt-1 w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-1.5 text-slate-200">
                   <option value="">Account only</option>
-                  ${deals.map((row) => `<option value="${this.escape(row.id)}" ${String(thread.dealId) === String(row.id) ? 'selected' : ''}>${this.escape(row.title || 'Untitled contract')}</option>`).join('')}
+                  ${deals.map((row) => `<option value="${this.escape(row.id)}" ${String(thread.dealId) === String(row.id) ? 'selected' : ''}>${this.escape(row.title || 'Untitled project')}</option>`).join('')}
                 </select>
               </label>` : ''}
               ${(thread.messages || []).map((msg) => `<div class="rounded-lg bg-white/[0.03] px-3 py-2 text-[12px] text-slate-300"><p class="text-slate-500">${this.escape((msg.from && (msg.from.name || msg.from.address)) || '')} · ${this.escape(this.mailWhen(msg.receivedAt))}${msg.aurinkoId || msg.taggedId ? ` · Aurinko ${this.escape(msg.aurinkoId || msg.taggedId)}` : ''}</p><p class="mt-1 whitespace-pre-wrap">${this.escape(msg.body || msg.snippet || '')}</p></div>`).join('')}
             </div>` : ''}
           </div>`;
-        }).join('') : `<p class="px-3 py-4 text-[12px] text-slate-500">${deal ? 'No conversations filed to this contract yet.' : 'No conversations with this account yet.'}</p>`}
+        }).join('') : `<p class="px-3 py-4 text-[12px] text-slate-500">${deal ? 'No conversations filed to this project yet.' : 'No conversations with this account yet.'}</p>`}
       </div>
       <button type="button" onclick="WORKSPACE.openCompose()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Compose</button>
     </div>`;
@@ -721,10 +721,10 @@ const WORKSPACE = {
     return `<div class="space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Contract schedule</p>
+          <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">Project schedule</p>
           <p class="text-[12px] text-slate-400">${done} of ${milestones.length} commitment${milestones.length === 1 ? '' : 's'} complete</p>
         </div>
-        <button type="button" onclick="switchTab('creator-projects')" class="text-[10px] font-bold text-amber-300">Open Active Projects</button>
+        <button type="button" onclick="PIPELINE.openCommitments()" class="text-[10px] font-bold text-amber-300">Open Commitments</button>
       </div>
       <div class="rounded-2xl ring-1 ring-white/[0.06] bg-white/[0.02] p-3 grid grid-cols-1 sm:grid-cols-[1fr_9.5rem_auto] gap-2">
         <input id="ew-ms-title" placeholder="Commitment title" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
@@ -733,7 +733,7 @@ const WORKSPACE = {
       </div>
       ${this.milestoneNote ? `<p class="text-[11px] text-amber-300">${this.escape(this.milestoneNote)}</p>` : ''}
       <div class="ew-path">
-        ${milestones.length ? milestones.map((item, index) => this.paintMilestoneCard(item, index, milestones.length)).join('') : '<p class="text-[12px] text-slate-500 px-1">No commitments yet. Add the work this contract committed to deliver.</p>'}
+        ${milestones.length ? milestones.map((item, index) => this.paintMilestoneCard(item, index, milestones.length)).join('') : '<p class="text-[12px] text-slate-500 px-1">No commitments yet. Add the work this project committed to deliver.</p>'}
       </div>
     </div>`;
   },
@@ -834,13 +834,13 @@ const WORKSPACE = {
     const ids = Array.isArray(owner.mediaIds) ? owner.mediaIds : [];
     const empty = accountLevel
       ? 'No account files yet. Attach an NDA, brand guidelines, or other files that stay with this relationship.'
-      : 'No contract files yet. Attach the agreement, brief, or signed copy from the vault or dimDrive.';
+      : 'No project files yet. Attach the agreement, brief, or signed copy from the vault or dimDrive.';
     return `<div class="space-y-3">
       <div class="flex flex-wrap gap-1.5">
         <button type="button" onclick="WORKSPACE.openAttachPicker('vault')" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Attach From Vault</button>
         <button type="button" onclick="WORKSPACE.openAttachPicker('drive')" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Attach From dimDrive</button>
       </div>
-      <p class="text-[11px] text-slate-500">Title each attachment by what the file is, such as NDA, contract, or media kit. The stored file name stays the same.</p>
+      <p class="text-[11px] text-slate-500">Title each attachment by what the file is, such as NDA, agreement, or media kit. The stored file name stays the same.</p>
       ${this.documentNote ? `<p class="text-[11px] text-amber-300">${this.escape(this.documentNote)}</p>` : ''}
       ${ids.length ? ids.map((id) => this.paintDocumentRow(owner, id)).join('') : `<p class="text-[12px] text-slate-500">${empty}</p>`}
     </div>`;
@@ -992,7 +992,7 @@ const WORKSPACE = {
           ${link ? `<a href="${this.escape(link)}" target="_blank" rel="noopener" class="block text-[11px] text-amber-300">Open invoice link</a>` : ''}
           <p class="text-[10px] text-slate-500">Stripe payments update from verified events. Manual payments can be recorded here.</p>
         </div>`;
-      }).join('') || '<p class="text-[12px] text-slate-500">No invoices on this contract yet.</p>'}
+      }).join('') || '<p class="text-[12px] text-slate-500">No invoices on this project yet.</p>'}
       ${this.payError ? `<p class="text-[11px] text-rose-300">${this.escape(this.payError)}</p>` : ''}
     </div>`;
   },
@@ -1317,7 +1317,7 @@ const WORKSPACE = {
       ${needsLabel ? `<div class="px-4 pt-3">
         <label class="block space-y-1">
           <span class="text-[11px] text-slate-400">What Is This File</span>
-          <input id="ew-attach-label" value="${this.escape(this.attachPicker.label)}" placeholder="NDA, contract, media kit…" oninput="WORKSPACE.attachPicker.label=this.value" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
+          <input id="ew-attach-label" value="${this.escape(this.attachPicker.label)}" placeholder="NDA, agreement, media kit…" oninput="WORKSPACE.attachPicker.label=this.value" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
         </label>
       </div>` : ''}
       <div class="flex justify-end gap-2 px-4 py-4">
@@ -1875,8 +1875,7 @@ const WORKSPACE = {
 window.WORKSPACE = WORKSPACE;
 
 const ACTIVE_PROJECTS = {
-  mode: 'timeline',
-  filter: 'upcoming',
+  filter: 'all',
   projectId: 'all',
   detail: { dealId: '', milestoneId: '' },
   deleteConfirm: false,
@@ -1886,13 +1885,8 @@ const ACTIVE_PROJECTS = {
     this.render();
   },
 
-  setMode(mode) {
-    this.mode = mode === 'projects' ? 'projects' : 'timeline';
-    this.render();
-  },
-
   setFilter(filter) {
-    this.filter = filter || 'upcoming';
+    this.filter = filter || 'all';
     this.render();
   },
 
@@ -1957,16 +1951,6 @@ const ACTIVE_PROJECTS = {
     const overdue = openRows.filter((item) => item.overdue).length;
     const completed = PIPELINE.listMilestones({ includeCompleted: true }).filter((item) => PIPELINE.milestoneComplete(item)).length;
     root.innerHTML = `
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 mb-4">
-        <div>
-          <h1 class="page-title">Active Projects</h1>
-          <p class="page-subtitle">Upcoming work across every active contract, organized by due date.</p>
-        </div>
-        <div class="flex gap-1.5">
-          <button type="button" onclick="ACTIVE_PROJECTS.setMode('timeline')" class="px-3 py-1.5 rounded-full text-[10px] font-bold ${this.mode === 'timeline' ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 ring-1 ring-white/[0.06]'}">Timeline</button>
-          <button type="button" onclick="ACTIVE_PROJECTS.setMode('projects')" class="px-3 py-1.5 rounded-full text-[10px] font-bold ${this.mode === 'projects' ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 ring-1 ring-white/[0.06]'}">By Project</button>
-        </div>
-      </div>
       <div class="grid grid-cols-2 xl:grid-cols-5 gap-2 mb-3">
         ${this.kpi('Active projects', deals.length)}
         ${this.kpi('Upcoming', openRows.length)}
@@ -1975,13 +1959,13 @@ const ACTIVE_PROJECTS = {
         ${this.kpi('Completed', completed)}
       </div>
       <div class="flex flex-wrap gap-1.5 mb-4">
-        ${[['upcoming', 'Upcoming'], ['overdue', 'Overdue'], ['completed', 'Completed'], ['all', 'All active']].map(([id, label]) => `<button type="button" onclick="ACTIVE_PROJECTS.setFilter('${id}')" class="px-3 py-1.5 rounded-full text-[10px] font-bold ${this.filter === id ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 ring-1 ring-white/[0.06]'}">${label}</button>`).join('')}
+        ${[['all', 'All'], ['upcoming', 'Upcoming'], ['overdue', 'Overdue'], ['completed', 'Completed']].map(([id, label]) => `<button type="button" onclick="ACTIVE_PROJECTS.setFilter('${id}')" class="px-3 py-1.5 rounded-full text-[10px] font-bold ${this.filter === id ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' : 'text-slate-400 ring-1 ring-white/[0.06]'}">${label}</button>`).join('')}
         <select onchange="ACTIVE_PROJECTS.setProject(this.value)" class="w-full sm:w-auto max-w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-3 py-1.5 text-[11px] text-slate-200">
           <option value="all">All projects</option>
-          ${deals.map((deal) => `<option value="${PIPELINE.escape(deal.id)}" ${this.projectId === String(deal.id) ? 'selected' : ''}>${PIPELINE.escape(deal.name)} · ${PIPELINE.escape(deal.title || 'Untitled contract')}</option>`).join('')}
+          ${deals.map((deal) => `<option value="${PIPELINE.escape(deal.id)}" ${this.projectId === String(deal.id) ? 'selected' : ''}>${PIPELINE.escape(deal.name)} · ${PIPELINE.escape(deal.title || 'Untitled project')}</option>`).join('')}
         </select>
       </div>
-      ${this.mode === 'projects' ? this.paintProjects(deals) : this.paintTimeline()}
+      ${this.paintTimeline()}
       ${this.paintDetail()}
     `;
   },
@@ -1990,9 +1974,48 @@ const ACTIVE_PROJECTS = {
     return `<div class="rounded-2xl ring-1 ring-white/[0.06] bg-white/[0.03] px-3 py-2"><p class="text-[9px] font-bold tracking-[0.14em] text-slate-400">${label}</p><p class="text-lg font-bold ${tone || 'text-slate-50'} mt-1">${value}</p></div>`;
   },
 
-  paintTimeline() {
-    const rows = this.filteredMilestones();
-    if (!rows.length) return '<p class="text-[12px] text-slate-500">No commitments match this view.</p>';
+  paintTimelineCard(item) {
+    const complete = PIPELINE.milestoneComplete(item);
+    const tone = complete
+      ? 'ring-white/[0.04] bg-white/[0.015]'
+      : item.overdue
+        ? 'ring-2 ring-red-500 bg-red-500/15'
+        : 'ring-white/[0.06] bg-white/[0.02]';
+    const title = complete ? 'text-slate-400' : 'text-slate-50';
+    const meta = complete ? 'text-slate-500' : 'text-slate-400';
+    const days = complete ? 'text-slate-500' : item.overdue ? 'text-red-400 font-bold' : 'text-amber-200';
+    const status = complete ? 'text-slate-500' : item.overdue ? 'text-red-300' : 'text-slate-500';
+    const daysLabel = complete ? (item.due ? PIPELINE.formatPitchDate(item.due) : 'No due date') : item.daysLabel;
+    return `<button type="button" onclick="ACTIVE_PROJECTS.openDetail(${PIPELINE.js(item.dealId)}, ${PIPELINE.js(item.id)})" class="w-full text-left rounded-2xl ${complete || !item.overdue ? 'ring-1' : ''} ${tone} px-3 py-3">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[13px] font-semibold ${title}">${PIPELINE.escape(item.text)}</p>
+          <p class="text-[11px] ${meta}">${PIPELINE.escape(item.accountName)} · ${PIPELINE.escape(item.dealTitle)}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-[11px] ${days}">${PIPELINE.escape(daysLabel)}</p>
+          <p class="text-[10px] ${status}">${PIPELINE.escape(item.displayStatus)}</p>
+        </div>
+      </div>
+    </button>`;
+  },
+
+  paintDateGroup(label, items, labelClass) {
+    if (!items.length) return '';
+    return `<section>
+      <p class="text-[10px] font-bold tracking-[0.16em] ${labelClass || 'text-amber-300'} mb-2">${PIPELINE.escape(label)}</p>
+      <div class="space-y-2">${items.map((item) => this.paintTimelineCard(item)).join('')}</div>
+    </section>`;
+  },
+
+  paintTodayLine() {
+    return `<div class="flex items-center gap-2" aria-label="Today">
+      <span class="text-[10px] font-bold tracking-[0.16em] text-amber-400 shrink-0">TODAY</span>
+      <span class="flex-1 h-px bg-amber-400"></span>
+    </div>`;
+  },
+
+  groupByDue(rows) {
     const groups = [];
     rows.forEach((item) => {
       const key = item.due || 'No due date';
@@ -2000,42 +2023,28 @@ const ACTIVE_PROJECTS = {
       if (!last || last.key !== key) groups.push({ key, items: [item] });
       else last.items.push(item);
     });
-    return `<div class="space-y-4">${groups.map((group) => `
-      <section>
-        <p class="text-[10px] font-bold tracking-[0.16em] text-amber-300 mb-2">${PIPELINE.escape(group.key === 'No due date' ? group.key : PIPELINE.formatPitchDate(group.key).toUpperCase())}</p>
-        <div class="space-y-2">${group.items.map((item) => `
-          <button type="button" onclick="ACTIVE_PROJECTS.openDetail(${PIPELINE.js(item.dealId)}, ${PIPELINE.js(item.id)})" class="w-full text-left rounded-2xl ring-1 ${item.overdue ? 'ring-rose-400/30' : 'ring-white/[0.06]'} bg-white/[0.02] px-3 py-3">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div class="min-w-0">
-                <p class="text-[13px] font-semibold text-slate-50">${PIPELINE.escape(item.text)}</p>
-                <p class="text-[11px] text-slate-400">${PIPELINE.escape(item.accountName)} · ${PIPELINE.escape(item.dealTitle)}</p>
-              </div>
-              <div class="text-right">
-                <p class="text-[11px] ${item.overdue ? 'text-rose-300' : 'text-amber-200'}">${PIPELINE.escape(item.daysLabel)}</p>
-                <p class="text-[10px] text-slate-500">${PIPELINE.escape(item.displayStatus)}</p>
-              </div>
-            </div>
-          </button>`).join('')}</div>
-      </section>`).join('')}</div>`;
+    return groups;
   },
 
-  paintProjects(deals) {
-    const visible = this.projectId === 'all' ? deals : deals.filter((deal) => String(deal.id) === String(this.projectId));
-    if (!visible.length) return '<p class="text-[12px] text-slate-500">No active projects.</p>';
-    return `<div class="grid grid-cols-1 lg:grid-cols-2 gap-3">${visible.map((deal) => {
-      const items = PIPELINE.normalizeProduction(deal.production).deliverables;
-      const done = items.filter((item) => PIPELINE.milestoneComplete(item)).length;
-      const remaining = items.length - done;
-      const overdue = items.filter((item) => PIPELINE.milestoneOverdue(item));
-      const next = items.filter((item) => !PIPELINE.milestoneComplete(item)).sort((a, b) => String(a.due || '9999').localeCompare(String(b.due || '9999')))[0];
-      return `<button type="button" onclick="WORKSPACE.open(${PIPELINE.js(deal.id)}, 'work')" class="text-left rounded-2xl ring-1 ring-white/[0.06] bg-white/[0.02] p-4 space-y-2">
-        <p class="text-[13px] font-semibold text-slate-50">${PIPELINE.escape(deal.title || 'Untitled contract')}</p>
-        <p class="text-[11px] text-slate-400">${PIPELINE.escape(deal.name)}</p>
-        <p class="text-[11px] text-slate-300">${done} of ${items.length} complete · ${remaining} remaining</p>
-        <p class="text-[11px] text-slate-400">${next ? `Next: ${PIPELINE.escape(next.text)} · ${PIPELINE.escape(PIPELINE.daysAwayLabel(next.due))}` : 'No remaining commitments'}</p>
-        ${overdue.length ? `<p class="text-[11px] text-rose-300">${overdue.length} overdue</p>` : ''}
-      </button>`;
-    }).join('')}</div>`;
+  paintTimeline() {
+    const rows = this.filteredMilestones();
+    const today = PIPELINE.todayKey();
+    const showToday = this.filter === 'all' || this.filter === 'upcoming';
+    const overdue = rows.filter((item) => item.overdue);
+    const dueToday = rows.filter((item) => !PIPELINE.milestoneComplete(item) && item.due === today);
+    const future = rows.filter((item) => !PIPELINE.milestoneComplete(item) && item.due && item.due > today);
+    const undated = rows.filter((item) => !PIPELINE.milestoneComplete(item) && !item.due);
+    const completed = rows.filter((item) => PIPELINE.milestoneComplete(item));
+    const hasItems = overdue.length || dueToday.length || future.length || undated.length || completed.length;
+    if (!hasItems && !showToday) return '<p class="text-[12px] text-slate-500">No commitments match this view.</p>';
+    return `<div class="space-y-4">
+      ${this.paintDateGroup('OVERDUE', overdue, 'text-red-400')}
+      ${showToday ? this.paintTodayLine() : ''}
+      ${dueToday.length ? this.paintDateGroup('DUE TODAY', dueToday) : (showToday && !hasItems ? '<p class="text-[12px] text-slate-500">No commitments match this view.</p>' : '')}
+      ${this.groupByDue(future).map((group) => this.paintDateGroup(PIPELINE.formatPitchDate(group.key).toUpperCase(), group.items)).join('')}
+      ${this.paintDateGroup('NO DUE DATE', undated, 'text-slate-400')}
+      ${this.paintDateGroup('COMPLETED', completed, 'text-slate-500')}
+    </div>`;
   },
 
   paintDetail() {
@@ -2048,7 +2057,7 @@ const ACTIVE_PROJECTS = {
       <div class="w-full max-w-lg rounded-2xl bg-[#0b0d12] ring-1 ring-white/[0.08] p-4 space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">${PIPELINE.escape(deal.name)} · ${PIPELINE.escape(deal.title || 'Contract')}</p>
+            <p class="text-[10px] font-bold tracking-[0.14em] text-amber-300">${PIPELINE.escape(deal.name)} · ${PIPELINE.escape(deal.title || 'Project')}</p>
             <p class="text-[16px] font-semibold text-slate-50">${PIPELINE.escape(item.text)}</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
@@ -2066,13 +2075,13 @@ const ACTIVE_PROJECTS = {
         <p class="text-[12px] text-slate-300">${PIPELINE.escape(item.description || 'No instructions yet.')}</p>
         <p class="text-[11px] ${PIPELINE.milestoneOverdue(item) ? 'text-rose-300' : 'text-slate-400'}">${PIPELINE.escape(item.due ? PIPELINE.formatPitchDate(item.due) : 'No due date')} · ${PIPELINE.escape(PIPELINE.daysAwayLabel(item.due))} · ${PIPELINE.escape(PIPELINE.milestoneDisplayStatus(item))}</p>
         <div class="flex flex-wrap gap-1.5">
-          ${['Not Started', 'In Progress', 'Submitted', 'Completed'].map((status) => `<button type="button" onclick="PIPELINE.setMilestoneStatus(${PIPELINE.js(deal.id)}, ${PIPELINE.js(item.id)}); ACTIVE_PROJECTS.openDetail(${PIPELINE.js(deal.id)}, ${PIPELINE.js(item.id)})" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${item.status === status ? 'bg-amber-500 text-slate-950' : 'ring-1 ring-white/[0.08] text-slate-200'}">${status === 'Not Started' ? 'Upcoming' : status}</button>`).join('')}
+          ${['Not Started', 'In Progress', 'Submitted', 'Completed'].map((status) => `<button type="button" onclick="PIPELINE.setMilestoneStatus(${PIPELINE.js(deal.id)}, ${PIPELINE.js(item.id)}, ${PIPELINE.js(status)}); ACTIVE_PROJECTS.openDetail(${PIPELINE.js(deal.id)}, ${PIPELINE.js(item.id)})" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${item.status === status || (status === 'Completed' && item.done) ? 'bg-amber-500 text-slate-950' : 'ring-1 ring-white/[0.08] text-slate-200'}">${status === 'Not Started' ? 'Upcoming' : status}</button>`).join('')}
         </div>
         <label class="block space-y-1"><span class="text-[11px] text-slate-400">Due date</span>
           <input type="date" value="${PIPELINE.escape(item.due || '')}" onchange="PIPELINE.patchMilestone(${PIPELINE.js(deal.id)}, ${PIPELINE.js(item.id)}, { due: this.value }); ACTIVE_PROJECTS.openDetail(${PIPELINE.js(deal.id)}, ${PIPELINE.js(item.id)})" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 [color-scheme:dark]">
         </label>
         <p class="text-[11px] text-slate-500">${PIPELINE.escape(item.notes || 'No notes yet.')}</p>
-        <button type="button" onclick="WORKSPACE.open(${PIPELINE.js(deal.id)}, 'work'); setTimeout(() => WORKSPACE.openMilestone(${PIPELINE.js(item.id)}), 40)" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Open contract schedule</button>
+        <button type="button" onclick="WORKSPACE.open(${PIPELINE.js(deal.id)}, 'work'); setTimeout(() => WORKSPACE.openMilestone(${PIPELINE.js(item.id)}), 40)" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Open project schedule</button>
       </div>
     </div>`;
   }

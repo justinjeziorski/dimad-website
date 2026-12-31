@@ -25,7 +25,6 @@ const VIEW_FILES = [
   'creator-design',
   'creator-pipeline',
   'engagement-workspace',
-  'creator-projects',
   'creator-scheduler',
   'creator-vault',
   'nomad-city',
@@ -59,8 +58,7 @@ const MODE_NAV = {
     items: [
       { id: 'creator-writespace', label: 'WriteSpace' },
       { id: 'creator-design', label: 'Design Suite', badge: 'Demo' },
-      { id: 'creator-pipeline', label: 'Creator Pipeline' },
-      { id: 'creator-projects', label: 'Active Projects' },
+      { id: 'creator-pipeline', label: 'Pipeline' },
       { id: 'creator-scheduler', label: 'Content Calendar' },
       { id: 'creator-vault', label: 'Asset & Media Vault' }
     ]
@@ -83,7 +81,7 @@ async function loadViews() {
   const container = document.getElementById('view-container');
   try {
     const fragments = await Promise.all(VIEW_FILES.map(async (id) => {
-      const res = await fetch(new URL(`../views/${id}.html?v=engagement-workspace-27`, window.location.href), { cache: 'no-store' });
+      const res = await fetch(new URL(`../views/${id}.html?v=pipeline-title-1`, window.location.href), { cache: 'no-store' });
       if (!res.ok) throw new Error(`Failed to load views/${id}.html (${res.status})`);
       return res.text();
     }));
@@ -2182,6 +2180,12 @@ function switchTab(tabId) {
     switchTab('ent-dashboard');
     return;
   }
+  if (tabId === 'creator-projects') {
+    if (typeof PIPELINE !== 'undefined') PIPELINE.listTab = 'commitments';
+    try { history.replaceState({}, '', location.pathname + location.search + '#creator-pipeline'); } catch (err) { /* ignore */ }
+    switchTab('creator-pipeline');
+    return;
+  }
   if (typeof markActiveSubNav === 'function') markActiveSubNav(tabId === 'engagement-workspace' ? 'creator-pipeline' : tabId);
   if (tabId === 'settings') {
     openSettingsVaultNav('dim-wallet');
@@ -2295,9 +2299,6 @@ function switchTab(tabId) {
   }
   if (tabId === 'engagement-workspace' && typeof WORKSPACE !== 'undefined') {
     WORKSPACE.mount();
-  }
-  if (tabId === 'creator-projects' && typeof ACTIVE_PROJECTS !== 'undefined') {
-    ACTIVE_PROJECTS.mount();
   }
   if (tabId === 'creator-scheduler' && typeof SCHEDULER !== 'undefined') {
     SCHEDULER.mount();
@@ -17328,7 +17329,7 @@ const PIPELINE = {
   settledStatuses: ['Paid', 'Cancelled', 'Closed'],
   restStatuses: ['Pitched', 'Paid', 'Cancelled', 'Closed'],
   billingStatuses: ['Active', 'Invoice Sent', 'Paid'],
-  listTab: 'contracts',
+  listTab: 'projects',
   accountFilter: 'all',
   sortKey: '',
   sortDir: 'asc',
@@ -17880,7 +17881,7 @@ const PIPELINE = {
         type: 'deal_created',
         dealId: deal.id,
         dealTitle: deal.title || account.name,
-        summary: `Created new contract: ${deal.title || account.name}${deal.estValue ? ` (${this.formatMoney(deal.estValue) || deal.estValue})` : ''}`,
+        summary: `Created new project: ${deal.title || account.name}${deal.estValue ? ` (${this.formatMoney(deal.estValue) || deal.estValue})` : ''}`,
         createdAt: now
       });
     });
@@ -18299,8 +18300,10 @@ const PIPELINE = {
 
   formatHistorySummary(summary) {
     return String(summary || '')
-      .replace(/\bCreated new deal\b/gi, 'Created new contract')
-      .replace(/\bCancelled deal\b/gi, 'Cancelled contract')
+      .replace(/\bCreated new deal\b/gi, 'Created new project')
+      .replace(/\bCancelled deal\b/gi, 'Cancelled project')
+      .replace(/\bCreated new contract\b/gi, 'Created new project')
+      .replace(/\bCancelled contract\b/gi, 'Cancelled project')
       .replace(/\bMilestone added\b/gi, 'Commitment added')
       .replace(/\bMilestone deleted\b/gi, 'Commitment deleted')
       .replace(/\bMilestone\b/g, 'Commitment')
@@ -18363,8 +18366,8 @@ const PIPELINE = {
     const q = (document.getElementById('pl-filter-site')?.value || '').trim().toLowerCase();
     return this.load().filter((row) => {
       if (this.listTab === 'leads' && row.status !== 'Pitched') return false;
-      if (this.listTab === 'contracts' && row.status === 'Pitched') return false;
-      if (this.listTab === 'contracts' && status === 'all' && this.isSettled(row)) return false;
+      if (this.listTab === 'projects' && row.status === 'Pitched') return false;
+      if (this.listTab === 'projects' && status === 'all' && this.isSettled(row)) return false;
       if (status !== 'all' && row.status !== status) return false;
       if (origin !== 'all' && row.origin !== origin) return false;
       if (!this.matchesDue(row, due)) return false;
@@ -18384,7 +18387,7 @@ const PIPELINE = {
     if (!statusEl) return;
     const current = statusEl.value || 'all';
     const opts = this.listTab === 'leads' ? ['Pitched'] : this.contractStatuses;
-    statusEl.innerHTML = `<option value="all">${this.listTab === 'contracts' ? 'Open' : 'All Statuses'}</option>${opts.map((s) => `<option value="${this.escape(s)}">${this.escape(this.displayStatus(s))}</option>`).join('')}`;
+    statusEl.innerHTML = `<option value="all">${this.listTab === 'projects' ? 'Open' : 'All Statuses'}</option>${opts.map((s) => `<option value="${this.escape(s)}">${this.escape(this.displayStatus(s))}</option>`).join('')}`;
     statusEl.value = opts.includes(current) || current === 'all' ? current : 'all';
     const categoryEl = document.getElementById('pl-filter-category');
     if (categoryEl) {
@@ -18433,8 +18436,14 @@ const PIPELINE = {
   },
 
   setListTab(tab) {
-    this.listTab = tab === 'leads' || tab === 'accounts' ? tab : 'contracts';
+    this.listTab = tab === 'leads' || tab === 'accounts' || tab === 'commitments' ? tab : 'projects';
     this.render();
+  },
+
+  openCommitments() {
+    this.listTab = 'commitments';
+    if (typeof switchTab === 'function') switchTab('creator-pipeline');
+    else this.render();
   },
 
   renderStudio() {
@@ -18442,7 +18451,7 @@ const PIPELINE = {
     if (!root) return;
     const rows = this.load().filter((row) => !this.isClosed(row)).slice(0, 5);
     if (!rows.length) {
-      root.innerHTML = '<p class="text-slate-500 px-1 py-2">No open pipeline contracts.</p>';
+      root.innerHTML = '<p class="text-slate-500 px-1 py-2">No open pipeline projects.</p>';
       return;
     }
     root.innerHTML = rows.map((row) => `
@@ -18468,7 +18477,7 @@ const PIPELINE = {
     else rows = rows.filter((row) => row.status === this.mapLegacyStatus(status, row.origin) || row.status === status);
     rows = this.sorted(rows).slice(0, 8);
     if (!rows.length) {
-      root.innerHTML = '<p class="text-slate-500 px-1 py-2">No pipeline contracts for this status.</p>';
+      root.innerHTML = '<p class="text-slate-500 px-1 py-2">No pipeline projects for this status.</p>';
       return;
     }
     root.innerHTML = rows.map((row) => `
@@ -18508,26 +18517,38 @@ const PIPELINE = {
     const all = this.load();
     const heading = document.getElementById('pl-heading');
     const subhead = document.getElementById('pl-subhead');
-    if (heading) heading.textContent = this.listTab === 'accounts' ? 'Accounts' : this.listTab === 'leads' ? 'Leads' : 'Contracts';
+    const commitments = this.listTab === 'commitments';
+    if (heading) heading.textContent = this.listTab === 'accounts' ? 'Accounts' : this.listTab === 'leads' ? 'Leads' : commitments ? 'Commitments' : 'Projects';
     if (subhead) {
       subhead.textContent = this.listTab === 'accounts'
-        ? 'Saved companies. Open an account to see its leads and contracts.'
+        ? 'Saved companies. Open an account to see its leads and projects.'
         : this.listTab === 'leads'
-          ? 'Open reach-outs. Start a contract when the other side responds.'
-          : 'Active work on an account. Open a contract to continue the job.';
+          ? 'Open reach-outs. Start a project when the other side responds.'
+          : commitments
+            ? 'Upcoming work across every active project, organized by due date.'
+            : 'Active work on an account. Open a project to continue the job.';
     }
     const leadsBtn = document.getElementById('pl-leads-btn');
-    const contractsBtn = document.getElementById('pl-contracts-btn');
+    const projectsBtn = document.getElementById('pl-projects-btn');
+    const commitmentsBtn = document.getElementById('pl-commitments-btn');
     const accountsBtn = document.getElementById('pl-accounts-btn');
     if (leadsBtn) leadsBtn.className = this.tabClass(this.listTab === 'leads');
-    if (contractsBtn) contractsBtn.className = this.tabClass(this.listTab === 'contracts');
+    if (projectsBtn) projectsBtn.className = this.tabClass(this.listTab === 'projects');
+    if (commitmentsBtn) commitmentsBtn.className = this.tabClass(commitments);
     if (accountsBtn) accountsBtn.className = this.tabClass(this.listTab === 'accounts');
     ['pl-filter-status-wrap', 'pl-filter-type-wrap', 'pl-filter-origin-wrap', 'pl-filter-due-wrap'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.classList.toggle('hidden', this.listTab === 'accounts' || (this.listTab === 'leads' && id === 'pl-filter-status-wrap'));
     });
     const metrics = document.getElementById('pl-metrics');
-    if (metrics) {
+    const filters = document.getElementById('pl-filters');
+    const tableWrap = document.getElementById('pl-table-wrap');
+    const commitmentsWrap = document.getElementById('pl-commitments-wrap');
+    if (metrics) metrics.classList.toggle('hidden', commitments);
+    if (filters) filters.classList.toggle('hidden', commitments);
+    if (tableWrap) tableWrap.classList.toggle('hidden', commitments);
+    if (commitmentsWrap) commitmentsWrap.classList.toggle('hidden', !commitments);
+    if (metrics && !commitments) {
       if (this.listTab === 'leads') {
         const leads = all.filter((row) => row.status === 'Pitched');
         const due = leads.filter((row) => row.followUpDate && row.followUpDate <= this.todayKey()).length;
@@ -18537,12 +18558,16 @@ const PIPELINE = {
       } else {
         const open = all.filter((row) => row.status === 'Active' || row.status === 'Invoice Sent');
         const overdue = all.filter((row) => row.isOverdue).length;
-        metrics.innerHTML = `<div class="pl-kpi"><div class="text-[9px] font-bold text-slate-400 tracking-[0.14em]">Open Contracts</div><div class="text-lg font-bold text-slate-50 tracking-tight mt-1">${open.length}</div></div><div class="pl-kpi"><div class="text-[9px] font-bold text-slate-400 tracking-[0.14em]">Open Value</div><div class="text-lg font-bold text-amber-100 tracking-tight mt-1">$${this.pipelineValue(open).toLocaleString()}</div></div>${overdue ? `<div class="pl-kpi"><div class="text-[9px] font-bold text-rose-300 tracking-[0.14em]">Overdue</div><div class="text-lg font-bold text-rose-200 tracking-tight mt-1">${overdue}</div></div>` : ''}`;
+        metrics.innerHTML = `<div class="pl-kpi"><div class="text-[9px] font-bold text-slate-400 tracking-[0.14em]">Open Projects</div><div class="text-lg font-bold text-slate-50 tracking-tight mt-1">${open.length}</div></div><div class="pl-kpi"><div class="text-[9px] font-bold text-slate-400 tracking-[0.14em]">Open Value</div><div class="text-lg font-bold text-amber-100 tracking-tight mt-1">$${this.pipelineValue(open).toLocaleString()}</div></div>${overdue ? `<div class="pl-kpi"><div class="text-[9px] font-bold text-rose-300 tracking-[0.14em]">Overdue</div><div class="text-lg font-bold text-rose-200 tracking-tight mt-1">${overdue}</div></div>` : ''}`;
       }
     }
-    this.paintListHead();
-    if (this.listTab === 'accounts') this.renderAccounts();
-    else this.renderDeals();
+    if (commitments) {
+      if (typeof ACTIVE_PROJECTS !== 'undefined') ACTIVE_PROJECTS.render();
+    } else {
+      this.paintListHead();
+      if (this.listTab === 'accounts') this.renderAccounts();
+      else this.renderDeals();
+    }
     this.renderDash();
     this.renderStudio();
     if (typeof TASK_MANAGER !== 'undefined' && TASK_MANAGER.render) TASK_MANAGER.render();
@@ -18556,14 +18581,14 @@ const PIPELINE = {
     const head = document.getElementById('pl-head');
     if (!head) return;
     if (this.listTab === 'accounts') {
-      head.innerHTML = `<th class="py-2.5 px-3 font-semibold">Account</th><th class="py-2.5 px-3 font-semibold">Contact</th><th class="py-2.5 px-3 font-semibold">Leads</th><th class="py-2.5 px-3 font-semibold">Contracts</th><th class="py-2.5 px-3 font-semibold text-right">Paid</th>`;
+      head.innerHTML = `<th class="py-2.5 px-3 font-semibold">Account</th><th class="py-2.5 px-3 font-semibold">Contact</th><th class="py-2.5 px-3 font-semibold">Leads</th><th class="py-2.5 px-3 font-semibold">Projects</th><th class="py-2.5 px-3 font-semibold text-right">Paid</th>`;
       return;
     }
     if (this.listTab === 'leads') {
       head.innerHTML = `<th class="py-2.5 px-3 font-semibold w-[42%]"><button type="button" onclick="PIPELINE.sortBy('name')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Account <span data-pl-sort="name" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold">Direction</th><th class="py-2.5 px-3 font-semibold"><button type="button" onclick="PIPELINE.sortBy('dueDate')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Follow-Up <span data-pl-sort="dueDate" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold text-right">Value</th>`;
       return;
     }
-    head.innerHTML = `<th class="py-2.5 px-3 font-semibold w-[34%]"><button type="button" onclick="PIPELINE.sortBy('title')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Contract <span data-pl-sort="title" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold"><button type="button" onclick="PIPELINE.sortBy('name')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Account <span data-pl-sort="name" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold w-[18%]"><button type="button" onclick="PIPELINE.sortBy('status')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Status <span data-pl-sort="status" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold"><button type="button" onclick="PIPELINE.sortBy('dueDate')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Follow-Up <span data-pl-sort="dueDate" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold text-right">Value</th>`;
+    head.innerHTML = `<th class="py-2.5 px-3 font-semibold w-[34%]"><button type="button" onclick="PIPELINE.sortBy('title')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Project <span data-pl-sort="title" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold"><button type="button" onclick="PIPELINE.sortBy('name')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Account <span data-pl-sort="name" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold w-[18%]"><button type="button" onclick="PIPELINE.sortBy('status')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Status <span data-pl-sort="status" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold"><button type="button" onclick="PIPELINE.sortBy('dueDate')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Follow-Up <span data-pl-sort="dueDate" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold text-right">Value</th>`;
   },
 
   renderDeals() {
@@ -18574,7 +18599,7 @@ const PIPELINE = {
     this.syncSortMarks();
     const cols = this.listTab === 'leads' ? 4 : 5;
     if (!rows.length) {
-      body.innerHTML = `<tr><td colspan="${cols}" class="px-3 py-10 text-center text-slate-500 text-xs">${this.listTab === 'leads' ? 'No open leads. Add a reach-out to start.' : 'No contracts in this list. Start a contract from a lead when they respond.'}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="${cols}" class="px-3 py-10 text-center text-slate-500 text-xs">${this.listTab === 'leads' ? 'No open leads. Add a reach-out to start.' : 'No projects in this list. Start a project from a lead when they respond.'}</td></tr>`;
       return;
     }
     if (this.listTab === 'leads') {
@@ -18593,7 +18618,7 @@ const PIPELINE = {
       const overdue = row.isOverdue ? `<span class="ml-1 text-[10px] text-rose-300">Overdue</span>` : '';
       return `<tr class="hover:bg-white/[0.03]">
         <td class="py-2.5 px-3 cursor-pointer" onclick="PIPELINE.openDetail(${this.js(row.id)})">
-          <div class="text-slate-50 font-bold">${this.escape(row.title || 'Untitled contract')}</div>
+          <div class="text-slate-50 font-bold">${this.escape(row.title || 'Untitled project')}</div>
         </td>
         <td class="py-2.5 px-3 cursor-pointer text-slate-300" onclick="PIPELINE.openAccount(${this.js(row.accountId)})">${this.escape(row.name)}</td>
         <td class="py-2.5 px-3 whitespace-nowrap" onclick="event.stopPropagation()">
@@ -19172,7 +19197,7 @@ const PIPELINE = {
       header.innerHTML = `
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
-            <p class="text-[9px] font-bold tracking-[0.14em] text-amber-300">${deal.status === 'Pitched' ? 'Lead' : 'Contract'}</p>
+            <p class="text-[9px] font-bold tracking-[0.14em] text-amber-300">${deal.status === 'Pitched' ? 'Lead' : 'Project'}</p>
             <h2 class="text-base font-black text-slate-50 truncate">${this.escape(deal.title || account.name || 'Untitled')}</h2>
             <p class="text-[11px] text-slate-400 truncate">${this.escape(account.name)}</p>
           </div>
@@ -19186,8 +19211,8 @@ const PIPELINE = {
           <p class="text-[11px] text-slate-300">Reason / note for history — optional</p>
           <input id="pl-cancel-note" type="text" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200" placeholder="Budget cut">
           <div class="flex justify-end gap-2">
-            <button type="button" onclick="PIPELINE.drawer.pendingCancel=false; PIPELINE.paintDrawer()" class="px-3 py-1 rounded-full text-[10px] font-bold text-slate-400">Keep contract</button>
-            <button type="button" onclick="PIPELINE.confirmCancel()" class="px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Cancel contract</button>
+            <button type="button" onclick="PIPELINE.drawer.pendingCancel=false; PIPELINE.paintDrawer()" class="px-3 py-1 rounded-full text-[10px] font-bold text-slate-400">Keep project</button>
+            <button type="button" onclick="PIPELINE.confirmCancel()" class="px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Cancel project</button>
           </div>
         </div>` : ''}
         ${deal.status === 'Pitched' ? '' : `<div class="flex items-center gap-2">
@@ -19218,8 +19243,8 @@ const PIPELINE = {
         <button type="button" onclick="PIPELINE.saveQuickNote()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Save Note</button>
         <button type="button" onclick="WORKSPACE.openAccount(${this.js(account.id)})" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Account</button>
         ${deal.status === 'Pitched'
-          ? `<button type="button" onclick="PIPELINE.startContract(${this.js(deal.id)})" class="flex-1 px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Start Contract</button>`
-          : `<button type="button" onclick="WORKSPACE.open(${this.js(deal.id)})" class="flex-1 px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Open Contract</button>`}
+          ? `<button type="button" onclick="PIPELINE.startContract(${this.js(deal.id)})" class="flex-1 px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Start Project</button>`
+          : `<button type="button" onclick="WORKSPACE.open(${this.js(deal.id)})" class="flex-1 px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Open Project</button>`}
       </div>`;
     }
   },
@@ -19443,7 +19468,7 @@ const PIPELINE = {
         type: 'cancelled',
         dealId: saved.id,
         dealTitle: saved.title,
-        summary: opts && opts.note ? `Cancelled contract: ${opts.note}` : `Cancelled contract${saved.title ? `: ${saved.title}` : ''}`,
+        summary: opts && opts.note ? `Cancelled project: ${opts.note}` : `Cancelled project${saved.title ? `: ${saved.title}` : ''}`,
         meta: { from: prev, to: next, reason: (opts && opts.note) || '' }
       });
     } else if (next === 'Closed') {
@@ -19484,7 +19509,7 @@ const PIPELINE = {
       if (next === 'Paid' && INVOICES.markPaidFromPipeline) INVOICES.markPaidFromPipeline(this.joinDeal(saved, account));
       if (prev === 'Paid' && next !== 'Paid' && INVOICES.markUnpaidFromPipeline) INVOICES.markUnpaidFromPipeline(this.joinDeal(saved, account));
     }
-    this.listTab = next === 'Pitched' ? 'leads' : 'contracts';
+    this.listTab = next === 'Pitched' ? 'leads' : 'projects';
     this.render();
     const needsDrawer = next === 'Active' || next === 'Invoice Sent' || next === 'Cancelled' || next === 'Closed';
     if (needsDrawer || this.drawer.mode === 'record') {
@@ -19705,7 +19730,7 @@ const PIPELINE = {
           ...item,
           dealId: deal.id,
           accountId: deal.accountId,
-          dealTitle: deal.title || 'Untitled contract',
+          dealTitle: deal.title || 'Untitled project',
           accountName: deal.name || 'Account',
           dealStatus: deal.status,
           overdue: this.milestoneOverdue(item),
@@ -19728,8 +19753,8 @@ const PIPELINE = {
       if (view && !view.classList.contains('hidden')) WORKSPACE.render();
     }
     if (typeof ACTIVE_PROJECTS !== 'undefined' && ACTIVE_PROJECTS.render) {
-      const view = document.getElementById('view-creator-projects');
-      if (view && !view.classList.contains('hidden')) ACTIVE_PROJECTS.render();
+      const view = document.getElementById('view-creator-pipeline');
+      if (view && !view.classList.contains('hidden') && this.listTab === 'commitments') ACTIVE_PROJECTS.render();
     }
     if (typeof SCHEDULER !== 'undefined' && SCHEDULER.render) SCHEDULER.render();
     if (typeof DIMAD_CAL !== 'undefined' && DIMAD_CAL.renderFull) DIMAD_CAL.renderFull();
@@ -29673,7 +29698,7 @@ const INVOICES = {
     const deals = typeof PIPELINE !== 'undefined' && clientId
       ? PIPELINE.dealsForAccount(clientId).filter((deal) => deal.status !== 'Pitched')
       : [];
-    sel.innerHTML = `<option value="">No engagement</option>` + deals.map((deal) => `<option value="${this.escape(deal.id)}" style="color:#000;background:#fff">${this.escape(deal.title || 'Untitled contract')}</option>`).join('');
+    sel.innerHTML = `<option value="">No engagement</option>` + deals.map((deal) => `<option value="${this.escape(deal.id)}" style="color:#000;background:#fff">${this.escape(deal.title || 'Untitled project')}</option>`).join('');
     if (selectedId && deals.some((deal) => String(deal.id) === String(selectedId))) sel.value = selectedId;
     else if (deals.length === 1) sel.value = deals[0].id;
   },
@@ -30130,8 +30155,8 @@ const INVOICES = {
     if (!deals.length) return '';
     return `<div class="inv-surface p-3 space-y-2">
       <div class="flex items-center justify-between">
-        <h3 class="text-[11px] font-bold tracking-[0.14em] text-slate-400">Contract Billing</h3>
-        <span class="text-[10px] text-slate-500">${deals.length} linked contract${deals.length === 1 ? '' : 's'}</span>
+        <h3 class="text-[11px] font-bold tracking-[0.14em] text-slate-400">Project Billing</h3>
+        <span class="text-[10px] text-slate-500">${deals.length} linked project${deals.length === 1 ? '' : 's'}</span>
       </div>
       ${deals.map((deal) => {
         const overdue = PIPELINE.isOverdue(deal);
@@ -30916,7 +30941,7 @@ const INVOICES = {
           type: 'deal_created',
           dealId: deal.id,
           dealTitle: deal.title,
-          summary: `Created new contract: ${deal.title || inv.clientName}${deal.estValue ? ` (${deal.estValue})` : ''}`
+          summary: `Created new project: ${deal.title || inv.clientName}${deal.estValue ? ` (${deal.estValue})` : ''}`
         });
       }
       if (!deal) return;
@@ -33989,7 +34014,7 @@ const COMMAND_CENTER = {
     { id: 'goals', label: 'Accountability Log', group: 'core' },
     { id: 'tasks', label: 'Task Manager', group: 'core' },
     { id: 'attention', label: 'Needs Attention', group: 'core' },
-    { id: 'pipeline', label: 'Creator Pipeline', group: 'core' },
+    { id: 'pipeline', label: 'Pipeline', group: 'core' },
     { id: 'billing', label: 'Billing', group: 'core' },
     { id: 'revenue-snapshot', label: 'Revenue Snapshot', group: 'core' },
     { id: 'growth-snapshot', label: 'Growth Snapshot', group: 'core' }
@@ -34640,7 +34665,7 @@ const DIMAD_STUDIO = {
     { id: 'notepad', label: 'dimPad', group: 'core' },
     { id: 'journal', label: 'Daily Journal', group: 'core' },
     { id: 'scheduler', label: 'Content Calendar', group: 'core' },
-    { id: 'pipeline', label: 'Creator Pipeline', group: 'core' }
+    { id: 'pipeline', label: 'Pipeline', group: 'core' }
   ],
   railIds: [],
 
@@ -34899,7 +34924,12 @@ window.onload = async function() {
   FOCUS_TIMER.init();
   if (typeof DIMAD_GOALS !== 'undefined') DIMAD_GOALS.checkReminders();
   const requestedTab = String(location.hash || '').replace(/^#/, '').split('/')[0];
-  const hashTab = VIEW_FILES.includes(requestedTab) || requestedTab === 'settings' ? requestedTab : '';
+  if (requestedTab === 'creator-projects' && typeof PIPELINE !== 'undefined') PIPELINE.listTab = 'commitments';
+  const resolvedTab = requestedTab === 'creator-projects' ? 'creator-pipeline' : requestedTab;
+  if (requestedTab === 'creator-projects') {
+    try { history.replaceState({}, '', location.pathname + location.search + '#creator-pipeline'); } catch (err) { /* ignore */ }
+  }
+  const hashTab = VIEW_FILES.includes(resolvedTab) || resolvedTab === 'settings' ? resolvedTab : '';
   if (bootParams.get('aurinko') === 'success') switchTab('ent-email');
   else if (youtubeStatus || xStatus) switchTab('ent-growth');
   else if (hashTab) {

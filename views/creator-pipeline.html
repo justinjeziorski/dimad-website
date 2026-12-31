@@ -13,6 +13,7 @@
       box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
     }
     #view-creator-pipeline select option { color: #000; background-color: #fff; }
+    #view-creator-pipeline #ap-root select option { color: #000; background-color: #fff; }
     #pl-drawer, #pl-mail-drawer {
       background: #060A13;
       box-shadow: -24px 0 48px rgba(0,0,0,0.45);
@@ -36,8 +37,8 @@
 
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1 mb-4 shrink-0">
       <div>
-        <h1 id="pl-heading" class="page-title">Creator Pipeline</h1>
-        <p id="pl-subhead" class="page-subtitle">Leads are reach-outs. Contracts are active work. Accounts are saved companies.</p>
+        <h1 id="pl-heading" class="page-title">Pipeline</h1>
+        <p id="pl-subhead" class="page-subtitle">Leads are reach-outs. Projects are active work. Commitments are the work those projects deliver. Accounts are saved companies.</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" onclick="PIPELINE.openCreate()" class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-bold transition">
@@ -47,8 +48,11 @@
           <button type="button" id="pl-leads-btn" onclick="PIPELINE.setListTab('leads')" class="px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200">
             Leads
           </button>
-          <button type="button" id="pl-contracts-btn" onclick="PIPELINE.setListTab('contracts')" class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35">
-            Contracts
+          <button type="button" id="pl-projects-btn" onclick="PIPELINE.setListTab('projects')" class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35">
+            Projects
+          </button>
+          <button type="button" id="pl-commitments-btn" onclick="PIPELINE.setListTab('commitments')" class="px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200">
+            Commitments
           </button>
           <button type="button" id="pl-accounts-btn" onclick="PIPELINE.setListTab('accounts')" class="px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200">
             Accounts
@@ -103,6 +107,10 @@
         </thead>
         <tbody id="pl-rows" class="divide-y divide-white/[0.05]"></tbody>
       </table>
+    </div>
+
+    <div id="pl-commitments-wrap" class="hidden flex-1 min-h-0 overflow-y-auto">
+      <div id="ap-root"></div>
     </div>
   </div>
 
