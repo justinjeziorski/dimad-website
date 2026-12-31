@@ -8,6 +8,7 @@ const copies = [
   ["index.html", "public/index.html"],
   ["login.html", "public/login.html"],
   ["script.js", "public/script.js"],
+  ["engagement.js", "public/engagement.js"],
   ["firebase.js", "public/firebase.js"],
   ["dashboard", "public/dashboard"],
   ["views", "public/views"],

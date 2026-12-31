@@ -13,305 +13,135 @@
       box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
     }
     #view-creator-pipeline select option { color: #000; background-color: #fff; }
+    #pl-drawer, #pl-mail-drawer {
+      background: #060A13;
+      box-shadow: -24px 0 48px rgba(0,0,0,0.45);
+    }
+    #pl-drawer input[type="date"] { min-width: 0; width: 100%; }
+    #pl-drawer.is-compose {
+      right: auto;
+      left: max(1rem, calc(50% - 230px));
+      border-left: 0;
+      border-right: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 24px 48px rgba(0,0,0,0.45);
+    }
+    @media (max-width: 1100px) {
+      #pl-drawer.is-compose {
+        left: auto;
+        right: min(420px, 46vw);
+      }
+    }
   </style>
   <div id="pl-root" class="h-[calc(100vh-7.25rem)] min-h-0 flex flex-col text-slate-200 p-4 lg:p-6 selection:bg-amber-500 selection:text-slate-950">
 
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1 mb-4 shrink-0">
       <div>
         <h1 id="pl-heading" class="page-title">Creator Pipeline</h1>
-        <p id="pl-subhead" class="page-subtitle">One deal record from first pitch through paid. Click a business to open the job.</p>
+        <p id="pl-subhead" class="page-subtitle">Leads are reach-outs. Contracts are active work. Accounts are saved companies.</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <button type="button" onclick="PIPELINE.openDetail()" class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-bold transition">
-          + New Reach-Out
+        <button type="button" onclick="PIPELINE.openCreate()" class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-bold transition">
+          + New Lead
         </button>
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" id="pl-all-btn" onclick="PIPELINE.showAllJobs()" class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35">
-            All Jobs
+          <button type="button" id="pl-leads-btn" onclick="PIPELINE.setListTab('leads')" class="px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200">
+            Leads
           </button>
-          <button type="button" id="pl-jobs-btn" onclick="PIPELINE.toggleJobsFilter()" class="px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200">
-            Active Jobs
+          <button type="button" id="pl-contracts-btn" onclick="PIPELINE.setListTab('contracts')" class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35">
+            Contracts
           </button>
-          <button type="button" id="pl-closed-btn" onclick="PIPELINE.toggleClosedFolder()" class="px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200">
-            View Closed
+          <button type="button" id="pl-accounts-btn" onclick="PIPELINE.setListTab('accounts')" class="px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200">
+            Accounts
           </button>
         </div>
       </div>
     </div>
 
-    <div id="pl-metrics" class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2 mb-3 shrink-0"></div>
+    <div id="pl-metrics" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 mb-3 shrink-0"></div>
 
-    <div class="pl-surface p-3 mb-3 shrink-0">
+    <div id="pl-filters" class="pl-surface p-3 mb-3 shrink-0">
       <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 text-[11px]">
-        <label class="space-y-1">
-          <span class="block text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Status</span>
+        <label id="pl-filter-status-wrap" class="space-y-1">
+          <span class="block text-[9px] font-bold text-slate-400 tracking-[0.14em]">Status</span>
           <select id="pl-filter-status" onchange="PIPELINE.render()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none focus:ring-amber-500/40"></select>
         </label>
-        <label class="space-y-1">
-          <span class="block text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Company sector</span>
-          <select id="pl-filter-sector" onchange="PIPELINE.render()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none focus:ring-amber-500/40"></select>
-        </label>
-        <label class="space-y-1">
-          <span class="block text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Website pitch</span>
-          <select id="pl-filter-website" onchange="PIPELINE.render()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none focus:ring-amber-500/40">
-            <option value="all">All</option>
-            <option value="has">Has website pitch</option>
-            <option value="none">No website pitch</option>
+        <label id="pl-filter-type-wrap" class="space-y-1">
+          <span class="block text-[9px] font-bold text-slate-400 tracking-[0.14em]">Type</span>
+          <select id="pl-filter-category" onchange="PIPELINE.render()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none focus:ring-amber-500/40">
+            <option value="all">All Types</option>
           </select>
         </label>
-        <label class="space-y-1">
-          <span class="block text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Who pitched</span>
+        <label id="pl-filter-origin-wrap" class="space-y-1">
+          <span class="block text-[9px] font-bold text-slate-400 tracking-[0.14em]">Who Pitched</span>
           <select id="pl-filter-origin" onchange="PIPELINE.render()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none focus:ring-amber-500/40">
             <option value="all">All</option>
             <option value="we">We pitched them</option>
             <option value="them">They pitched us</option>
           </select>
         </label>
-        <label class="space-y-1">
-          <span class="block text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Follow-up</span>
+        <label id="pl-filter-due-wrap" class="space-y-1">
+          <span class="block text-[9px] font-bold text-slate-400 tracking-[0.14em]">Follow-Up</span>
           <select id="pl-filter-due" onchange="PIPELINE.render()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2.5 py-1.5 text-slate-200 focus:outline-none focus:ring-amber-500/40">
             <option value="all">All</option>
-            <option value="week">This week</option>
-            <option value="month">This month</option>
-            <option value="year">This year</option>
-            <option value="overdue">Overdue</option>
-            <option value="none">No follow-up date</option>
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
+            <option value="overdue">Overdue Invoice</option>
+            <option value="none">No Follow-Up Date</option>
           </select>
         </label>
-        <label class="space-y-1">
-          <span class="block text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">Website search</span>
-          <input id="pl-filter-site" type="text" oninput="PIPELINE.render()" placeholder="Filter by website…" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-3 py-1.5 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-amber-500/40">
+        <label class="space-y-1 md:col-span-2">
+          <span class="block text-[9px] font-bold text-slate-400 tracking-[0.14em]">Search</span>
+          <input id="pl-filter-site" type="text" oninput="PIPELINE.render()" placeholder="Account, contact, opportunity, or website…" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-3 py-1.5 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-amber-500/40">
         </label>
       </div>
     </div>
 
-    <div id="pl-jobs-panel" class="hidden mb-3 shrink-0 pl-surface p-3">
-      <div class="flex items-center justify-between gap-2 mb-2">
-        <p class="text-[11px] text-slate-400">Read-only view of deals in Active, Booked, or Delivered. Open a row to edit the job on the deal.</p>
-        <span id="pl-jobs-count" class="text-[10px] font-mono text-amber-300"></span>
-      </div>
-      <div id="pl-jobs-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
-    </div>
-
-    <div class="flex-1 min-h-0 overflow-auto pl-surface">
+    <div id="pl-table-wrap" class="flex-1 min-h-0 overflow-auto pl-surface">
       <table class="w-full text-left text-[11px] text-slate-300">
         <thead class="sticky top-0 z-10">
-          <tr class="bg-white/[0.02] text-slate-400 text-[9px] uppercase tracking-wider border-b border-white/[0.06]">
-            <th class="py-2.5 px-3 font-semibold w-[40%]">
-              <button type="button" onclick="PIPELINE.sortBy('name')" class="inline-flex items-center gap-1.5 uppercase tracking-wider hover:text-amber-200">
-                Business <span data-pl-sort="name" class="text-amber-400/80 font-mono text-[10px]"></span>
-              </button>
-            </th>
-            <th class="py-2.5 px-3 font-semibold w-[22%]">
-              <button type="button" onclick="PIPELINE.sortBy('status')" class="inline-flex items-center gap-1.5 uppercase tracking-wider hover:text-amber-200">
-                Status <span data-pl-sort="status" class="text-amber-400/80 font-mono text-[10px]"></span>
-              </button>
-            </th>
-            <th class="py-2.5 px-3 font-semibold">
-              <button type="button" onclick="PIPELINE.sortBy('pitchDate')" class="inline-flex items-center gap-1.5 uppercase tracking-wider hover:text-amber-200">
-                Follow-up <span data-pl-sort="dueDate" class="text-amber-400/80 font-mono text-[10px]"></span>
-              </button>
-            </th>
-          </tr>
+          <tr id="pl-head" class="bg-white/[0.02] text-slate-400 text-[9px] tracking-wider border-b border-white/[0.06]"></tr>
         </thead>
         <tbody id="pl-rows" class="divide-y divide-white/[0.05]"></tbody>
       </table>
     </div>
   </div>
 
-  <div id="pl-detail" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md items-center justify-center z-[350] p-4" onclick="if(event.target===this)PIPELINE.closeDetail()">
-    <div class="bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 shadow-2xl">
-      <div class="flex items-center justify-between mb-3">
-        <h2 id="pl-detail-title" class="text-sm font-black text-amber-400 uppercase tracking-wide">New reach-out</h2>
-        <button type="button" onclick="PIPELINE.closeDetail()" class="text-slate-400 hover:text-white">✕</button>
+  <aside id="pl-drawer" class="hidden fixed top-[7.25rem] right-0 z-[350] h-[calc(100%-12.25rem)] w-full max-w-[460px] border-l border-white/[0.08] flex flex-col text-slate-200" aria-label="Account record">
+    <div id="pl-drawer-header" class="shrink-0 border-b border-white/[0.06] px-4 py-3"></div>
+    <div id="pl-drawer-body" class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3"></div>
+    <div id="pl-drawer-foot" class="shrink-0 border-t border-white/[0.06] px-4 py-3"></div>
+  </aside>
+
+  <aside id="pl-mail-drawer" class="hidden fixed top-[7.25rem] right-0 z-[360] h-[calc(100%-12.25rem)] w-full max-w-[420px] border-l border-white/[0.08] flex flex-col text-slate-200" aria-label="Reach email">
+    <div class="shrink-0 border-b border-white/[0.06] px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <p class="text-[9px] font-bold tracking-[0.14em] text-amber-300">Reach Email</p>
+          <h2 class="text-sm font-black text-slate-50">New Message</h2>
+        </div>
+        <button type="button" onclick="PIPELINE.closeLeadMail()" class="text-slate-400 hover:text-white">✕</button>
       </div>
-      <form onsubmit="PIPELINE.saveDetail(event)" class="space-y-3">
-        <input id="pl-id" type="hidden">
-        <input id="pl-origin" type="hidden" value="we">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label class="space-y-1 md:col-span-2">
-            <span class="block text-[11px] text-slate-400">Business name</span>
-            <input id="pl-name" type="text" required class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-          </label>
-          <label class="space-y-1 md:col-span-2">
-            <span class="block text-[11px] text-slate-400">Contact info</span>
-            <input id="pl-contact" type="text" placeholder="name@brand.com / @handle" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-          </label>
-          <div class="space-y-1 md:col-span-2">
-            <span class="block text-[11px] text-slate-400">Direction</span>
-            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.03] ring-1 ring-white/[0.08]">
-              <button type="button" id="pl-origin-we" onclick="PIPELINE.setOrigin('we')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35">We pitched them</button>
-              <button type="button" id="pl-origin-them" onclick="PIPELINE.setOrigin('them')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200">They pitched us</button>
-            </div>
-          </div>
-          <label class="space-y-1">
-            <span class="block text-[11px] text-slate-400">Status</span>
-            <select id="pl-status" onchange="PIPELINE.onStatusChange()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40"></select>
-          </label>
-          <label class="space-y-1">
-            <span class="block text-[11px] text-slate-400">Est. value</span>
-            <input id="pl-profit" type="text" inputmode="decimal" placeholder="$1,000" onblur="PIPELINE.formatValueField()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-          </label>
-          <label class="space-y-1 md:col-span-2">
-            <span class="block text-[11px] text-slate-400">Follow-up date</span>
-            <input id="pl-due" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40 [color-scheme:dark]">
-          </label>
-        </div>
-
-        <details id="pl-more" class="rounded-xl ring-1 ring-white/[0.06] bg-white/[0.02] px-3 py-2">
-          <summary class="cursor-pointer text-xs font-semibold text-amber-300 select-none">More details</summary>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3">
-            <label class="space-y-1">
-              <span class="block text-[11px] text-slate-400">Company sector</span>
-              <input id="pl-sector" type="text" placeholder="Beauty, Tech, Fitness" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-            </label>
-            <label class="space-y-1">
-              <span class="block text-[11px] text-slate-400">Pitch date</span>
-              <input id="pl-pitch" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40 [color-scheme:dark]">
-            </label>
-            <label class="space-y-1 md:col-span-2">
-              <span class="block text-[11px] text-slate-400">Website pitch</span>
-              <input id="pl-website" type="text" placeholder="https://brand.com/creators or landing page pitched" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-            </label>
-            <label class="space-y-1 md:col-span-2">
-              <span class="block text-[11px] text-slate-400">Pitch description</span>
-              <textarea id="pl-description" rows="3" placeholder="What was pitched, deliverables, talking points…" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40 resize-y"></textarea>
-            </label>
-            <label class="space-y-1">
-              <span class="block text-[11px] text-slate-400">Start date</span>
-              <input id="pl-start" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40 [color-scheme:dark]">
-            </label>
-            <label class="space-y-1">
-              <span class="block text-[11px] text-slate-400">End date</span>
-              <input id="pl-end" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40 [color-scheme:dark]">
-            </label>
-            <div class="md:col-span-2 space-y-2 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.02] p-3">
-              <span class="block text-[11px] text-slate-400">Deliverables from Media</span>
-              <div id="pl-media" class="flex flex-wrap gap-1"></div>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="PIPELINE.pickMedia()" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">From Media</button>
-                <button type="button" onclick="PIPELINE.attachPressKit()" class="px-2.5 py-1 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200 hover:bg-white/[0.04]">Attach press kit</button>
-              </div>
-              <p id="pl-media-note" class="text-[10px] text-slate-500"></p>
-            </div>
-          </div>
-        </details>
-
-        <div id="pl-active-job" class="hidden space-y-3 rounded-xl ring-1 ring-amber-500/25 bg-amber-500/[0.04] p-3">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-[9px] font-bold uppercase tracking-[0.14em] text-amber-300">Active Job</h3>
-            <button type="button" onclick="PIPELINE.openWriteSpace()" class="text-[10px] font-bold text-amber-300 hover:text-amber-200">Open in WriteSpace</button>
-          </div>
-          <label class="space-y-1 block">
-            <span class="block text-[11px] text-slate-400">Hooks / Script scratchpad</span>
-            <textarea id="pl-hooks" rows="4" placeholder="UGC openers, talking points, sponsor reads…" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40 resize-y"></textarea>
-          </label>
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] text-slate-400">Deliverables checklist</span>
-              <button type="button" onclick="PIPELINE.addDeliverable()" class="text-[10px] font-bold text-amber-300">+ Item</button>
-            </div>
-            <div id="pl-deliverables" class="space-y-1.5"></div>
-            <p class="text-[10px] text-slate-500">Items without a due date stay in Needs Date. Only dated commitments appear on the Calendar.</p>
-          </div>
-          <label class="space-y-1 block">
-            <span class="block text-[11px] text-slate-400">Asset link</span>
-            <input id="pl-drive" type="text" placeholder="dimDrive folder or file URL" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-          </label>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label class="space-y-1">
-              <span class="block text-[11px] text-slate-400">Draft due (optional)</span>
-              <input id="pl-draft-due" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40 [color-scheme:dark]">
-            </label>
-            <label class="space-y-1">
-              <span class="block text-[11px] text-slate-400">Go-live reminder (optional)</span>
-              <input id="pl-golive" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40 [color-scheme:dark]">
-            </label>
-            <label class="space-y-1 md:col-span-2">
-              <span class="block text-[11px] text-slate-400">Platform</span>
-              <select id="pl-platform" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-                <option value="">No public post</option>
-                <option>TikTok</option>
-                <option>Instagram</option>
-                <option>YouTube</option>
-                <option>Blog</option>
-                <option>Podcast</option>
-                <option>LinkedIn</option>
-                <option>X</option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        <div id="pl-invoice" class="hidden space-y-3 rounded-xl ring-1 ring-amber-500/25 bg-amber-500/[0.04] p-3">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-[9px] font-bold uppercase tracking-[0.14em] text-amber-300">Invoice handoff</h3>
-            <button type="button" onclick="PIPELINE.copyInvoiceSummary()" class="text-[10px] font-bold text-amber-300 hover:text-amber-200">Copy Invoice Summary</button>
-          </div>
-          <p class="text-[10px] text-slate-500">Saving as Invoiced creates the same Billing invoice you would generate from the Billing tab. Save the client first.</p>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div class="space-y-1 md:col-span-2">
-              <span class="block text-[11px] text-slate-400">Client</span>
-              <div id="pl-inv-client-wrap" class="relative">
-                <input type="hidden" id="pl-inv-client" value="">
-                <button type="button" id="pl-inv-client-toggle" onclick="PIPELINE.toggleClientMenu(event)" class="w-full flex items-center justify-between gap-2 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-                  <span id="pl-inv-client-label">Select...</span>
-                  <span class="text-slate-500">▾</span>
-                </button>
-                <div id="pl-inv-client-menu" class="hidden mt-1 rounded-xl ring-1 ring-white/[0.08] bg-gradient-to-b from-white/[0.05] to-slate-950 p-1 space-y-1">
-                  <input id="pl-inv-client-search" type="search" placeholder="Search clients" oninput="PIPELINE.filterClients()" onclick="event.stopPropagation()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-full px-2.5 py-1 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-amber-500/40">
-                  <div id="pl-inv-client-list" class="max-h-36 overflow-y-auto"></div>
-                  <button type="button" onclick="PIPELINE.chooseClient('__new__')" class="w-full text-left px-2 py-1 rounded-md text-xs font-semibold text-amber-300 hover:bg-amber-500/10">+ New Client</button>
-                </div>
-              </div>
-              <p id="pl-inv-client-note" class="text-[10px] text-slate-500"></p>
-            </div>
-            <div id="pl-new-client" class="hidden md:col-span-2 space-y-2 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.02] p-3">
-              <p class="text-[11px] font-semibold text-amber-300">New client</p>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                <input id="pl-cli-name" placeholder="Name" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-                <input id="pl-cli-company" placeholder="Company" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-                <input id="pl-cli-email" placeholder="Email" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-                <input id="pl-cli-location" placeholder="Location" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-                <input id="pl-cli-tz" placeholder="Timezone (e.g. Europe/Berlin)" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-                <select id="pl-cli-currency" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-                  <option>USD</option><option>EUR</option><option>GBP</option>
-                </select>
-                <select id="pl-cli-terms" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40 md:col-span-2">
-                  <option>Due on Receipt</option><option>Net 15</option><option>Net 30</option>
-                </select>
-              </div>
-              <button type="button" onclick="PIPELINE.savePipelineClient()" class="px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save client</button>
-            </div>
-            <label class="space-y-1">
-              <span class="block text-[11px] text-slate-400">Amount</span>
-              <input id="pl-inv-amount" type="text" inputmode="decimal" onblur="PIPELINE.formatInvoiceAmount()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-            </label>
-            <label class="space-y-1">
-              <span class="block text-[11px] text-slate-400">Invoice # <span class="text-slate-500">(optional)</span></span>
-              <input id="pl-inv-ref" type="text" placeholder="INV-1042" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-            </label>
-            <label class="space-y-1">
-              <span class="block text-[11px] text-slate-400">Payment link <span class="text-slate-500">(optional)</span></span>
-              <input id="pl-inv-link" type="text" placeholder="https://…" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
-            </label>
-            <label class="space-y-1">
-              <span class="block text-[11px] text-slate-400">Due / Follow-up date</span>
-              <input id="pl-inv-due" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40 [color-scheme:dark]">
-            </label>
-            <label class="space-y-1 md:col-span-2">
-              <span class="block text-[11px] text-slate-400">Payment account</span>
-              <select id="pl-inv-account" onchange="PIPELINE.onAccountChange()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40"></select>
-            </label>
-          </div>
-        </div>
-
-        <p id="pl-handoff-note" class="hidden text-[11px] text-amber-300"></p>
-        <div class="flex justify-end gap-2 pt-3 border-t border-white/[0.06]">
-          <button type="button" onclick="PIPELINE.closeDetail()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
-          <button type="submit" class="px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save record</button>
-        </div>
-      </form>
     </div>
-  </div>
+    <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
+      <label class="space-y-1 block">
+        <span class="block text-[11px] text-slate-400">To</span>
+        <input id="pl-mail-to" type="text" placeholder="name@brand.com" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
+      </label>
+      <label class="space-y-1 block">
+        <span class="block text-[11px] text-slate-400">Subject</span>
+        <input id="pl-mail-subject" type="text" placeholder="Subject" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
+      </label>
+      <label class="space-y-1 block">
+        <span class="block text-[11px] text-slate-400">Message</span>
+        <textarea id="pl-mail-body" rows="10" placeholder="Write the reach-out" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200"></textarea>
+      </label>
+      <p id="pl-mail-status" class="text-[11px] text-slate-400">Sends from the connected Gmail or Outlook account.</p>
+    </div>
+    <div class="shrink-0 border-t border-white/[0.06] px-4 py-3">
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="PIPELINE.closeLeadMail()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
+        <button type="button" onclick="PIPELINE.sendLeadMail()" class="px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Send</button>
+      </div>
+    </div>
+  </aside>
 </div>

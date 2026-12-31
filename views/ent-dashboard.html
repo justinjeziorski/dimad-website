@@ -271,6 +271,17 @@
       </div>
     </div>
 
+    <div data-cc-module="attention" class="cc-bento-card p-3 space-y-2 min-w-0 flex flex-col">
+      <h3 class="border-b border-white/10 pb-1.5 flex items-center justify-between gap-2 shrink-0">
+        <button type="button" onclick="switchTab('creator-pipeline')" class="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-100 tracking-wide hover:text-brand-gold transition">
+          <i class="fa-solid fa-bell text-brand-gold text-[9px]"></i> Needs Attention
+        </button>
+      </h3>
+      <div data-cc-body class="cc-bento-body space-y-1.5 text-[10px]">
+        <div id="cc-attention-list" class="space-y-1.5"></div>
+      </div>
+    </div>
+
     <div data-cc-module="pipeline" class="cc-bento-card p-3 space-y-2 min-w-0 flex flex-col">
       <h3 class="border-b border-white/10 pb-1.5 flex items-center justify-between gap-2 shrink-0">
         <button type="button" onclick="switchTab('creator-pipeline')" class="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-100 tracking-wide hover:text-brand-gold transition">
@@ -280,13 +291,11 @@
         <select id="cc-pipeline-status" onchange="PIPELINE.renderDash()" class="text-[9px] font-mono bg-white/[0.03] text-slate-300 border border-white/10 px-2 py-0.5 rounded-full outline-none cursor-pointer hover:text-brand-gold hover:border-gold-soft max-w-[7.5rem]">
           <option value="all">All open</option>
           <option value="Pitched">Pitched</option>
-          <option value="Inbound">Inbound</option>
           <option value="Active">Active</option>
-          <option value="Booked">Booked</option>
-          <option value="Delivered">Delivered</option>
-          <option value="Invoiced">Invoiced</option>
+          <option value="Invoice Sent">Invoice Sent</option>
           <option value="Paid">Paid</option>
-          <option value="Lost">Lost</option>
+          <option value="Cancelled">Cancelled</option>
+          <option value="Closed">Closed</option>
         </select>
       </h3>
       <div data-cc-body class="cc-bento-body space-y-1.5 text-[10px]">

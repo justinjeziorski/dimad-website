@@ -29,12 +29,12 @@
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
       <div>
         <h2 class="page-title">Billing</h2>
-        <p class="page-subtitle">Payment accounts, invoices, and the global ledger. Deal invoices also land here from Pipeline.</p>
+        <p class="page-subtitle">Payment accounts, invoices, and the global ledger. Contract invoices also land here from Pipeline.</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" onclick="INVOICES.openProposalModal()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200 transition"><i class="fa-solid fa-file-contract text-amber-400/90 mr-1"></i>+ Proposal</button>
         <button type="button" onclick="INVOICES.openInvoiceModal()" class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-bold transition"><i class="fa-solid fa-plus mr-1"></i>+ Invoice</button>
-        <button type="button" onclick="INVOICES.openClientModal()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200 transition"><i class="fa-solid fa-user-plus text-slate-400 mr-1"></i>+ Client</button>
+        <button type="button" onclick="INVOICES.openClientModal()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-semibold text-slate-200 hover:bg-white/[0.06] hover:text-amber-200 transition"><i class="fa-solid fa-user-plus text-slate-400 mr-1"></i>+ Account</button>
       </div>
     </div>
 
@@ -65,7 +65,7 @@
       <div class="flex items-center gap-1.5 flex-wrap">
         <button type="button" data-inv-tab="invoices" onclick="INVOICES.setTab('invoices')" class="px-3 py-1.5 rounded-full text-[10px] font-bold">Invoices</button>
         <button type="button" data-inv-tab="proposals" onclick="INVOICES.setTab('proposals')" class="px-3 py-1.5 rounded-full text-[10px] font-bold">Proposals</button>
-        <button type="button" data-inv-tab="clients" onclick="INVOICES.setTab('clients')" class="px-3 py-1.5 rounded-full text-[10px] font-bold">Clients</button>
+        <button type="button" data-inv-tab="clients" onclick="INVOICES.setTab('clients')" class="px-3 py-1.5 rounded-full text-[10px] font-bold">Accounts</button>
         <button type="button" data-inv-tab="accounts" onclick="INVOICES.setTab('accounts')" class="px-3 py-1.5 rounded-full text-[10px] font-bold">Payment accounts</button>
       </div>
       <div class="relative">
@@ -103,7 +103,7 @@
         <button type="button" onclick="INVOICES.closeModals()" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
-        <label class="space-y-1"><span class="text-slate-400">Client</span><select id="inv-new-client" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></select></label>
+        <label class="space-y-1"><span class="text-slate-400">Account</span><select id="inv-new-client" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></select></label>
         <label class="space-y-1"><span class="text-slate-400">Reference</span><input id="inv-new-number" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200 font-mono"></label>
         <label class="space-y-1"><span class="text-slate-400">Currency</span>
           <select id="inv-new-currency" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200">
@@ -141,21 +141,22 @@
 
   <div id="inv-proposal-modal" class="hidden fixed inset-0 z-[350] bg-slate-950/80 backdrop-blur-md items-center justify-center p-4">
     <div class="bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08] rounded-2xl max-w-md w-full p-5 space-y-3">
-      <div class="flex items-center justify-between"><h3 class="text-sm font-black text-amber-400 uppercase tracking-wide">New proposal</h3><button type="button" onclick="INVOICES.closeModals()" class="text-slate-400 hover:text-white">✕</button></div>
-      <label class="block text-[11px] space-y-1"><span class="text-slate-400">Client</span><select id="prop-new-client" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></select></label>
+      <div class="flex items-center justify-between"><h3 id="prop-modal-title" class="text-sm font-black text-amber-400 uppercase tracking-wide">New proposal</h3><button type="button" onclick="INVOICES.closeModals()" class="text-slate-400 hover:text-white">✕</button></div>
+      <label class="block text-[11px] space-y-1"><span class="text-slate-400">Account</span><select id="prop-new-client" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></select></label>
       <label class="block text-[11px] space-y-1"><span class="text-slate-400">Title</span><input id="prop-new-title" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></label>
       <label class="block text-[11px] space-y-1"><span class="text-slate-400">Amount</span><input id="prop-new-total" type="number" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></label>
       <label class="block text-[11px] space-y-1"><span class="text-slate-400">Currency</span><select id="prop-new-currency" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"><option>USD</option><option>EUR</option><option>GBP</option></select></label>
+      <label class="block text-[11px] space-y-1"><span class="text-slate-400">Description</span><textarea id="prop-new-notes" rows="3" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-slate-200"></textarea></label>
       <div class="flex gap-2 pt-1">
         <button type="button" onclick="INVOICES.closeModals()" class="flex-1 py-2 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
-        <button type="button" onclick="INVOICES.saveProposal()" class="flex-1 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save draft</button>
+        <button type="button" id="prop-modal-save" onclick="INVOICES.saveProposal()" class="flex-1 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save draft</button>
       </div>
     </div>
   </div>
 
   <div id="inv-client-modal" class="hidden fixed inset-0 z-[350] bg-slate-950/80 backdrop-blur-md items-center justify-center p-4">
     <div class="bg-gradient-to-b from-white/[0.05] to-slate-950 ring-1 ring-white/[0.08] rounded-2xl max-w-md w-full p-5 space-y-3">
-      <div class="flex items-center justify-between"><h3 id="cli-modal-title" class="text-sm font-black text-amber-400 uppercase tracking-wide">New client</h3><button type="button" onclick="INVOICES.closeModals()" class="text-slate-400 hover:text-white">✕</button></div>
+      <div class="flex items-center justify-between"><h3 id="cli-modal-title" class="text-sm font-black text-amber-400 uppercase tracking-wide">New account</h3><button type="button" onclick="INVOICES.closeModals()" class="text-slate-400 hover:text-white">✕</button></div>
       <input id="cli-name" placeholder="Name" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-[11px] text-slate-200">
       <input id="cli-company" placeholder="Company" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-[11px] text-slate-200">
       <input id="cli-email" placeholder="Email" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-[11px] text-slate-200">
@@ -165,7 +166,7 @@
       <select id="cli-terms" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-2 text-[11px] text-slate-200"><option>Due on Receipt</option><option>Net 15</option><option>Net 30</option></select>
       <div class="flex gap-2">
         <button type="button" onclick="INVOICES.closeModals()" class="flex-1 py-2 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
-        <button type="button" id="cli-modal-save" onclick="INVOICES.saveClient()" class="flex-1 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Add client</button>
+        <button type="button" id="cli-modal-save" onclick="INVOICES.saveClient()" class="flex-1 py-2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Add account</button>
       </div>
     </div>
   </div>

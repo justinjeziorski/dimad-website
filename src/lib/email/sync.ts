@@ -363,20 +363,38 @@ function parseAddresses(value: string) {
 export async function sendEmailMessage(
   uid: string,
   idToken: string,
-  payload: { to: string; subject: string; body: string; cc?: string; bcc?: string; threadId?: string }
+  payload: {
+    to: string;
+    subject: string;
+    body: string;
+    cc?: string;
+    bcc?: string;
+    threadId?: string;
+    attachments?: Array<{ name?: string; content?: string; contentType?: string; mimeType?: string }>;
+  }
 ) {
   const { token } = await aurinkoTokenForUser(uid, idToken);
   const to = parseAddresses(payload.to);
   if (!to.length) throw new Error("Enter at least one recipient.");
   const cc = parseAddresses(payload.cc || "");
   const bcc = parseAddresses(payload.bcc || "");
+  const attachments = Array.isArray(payload.attachments)
+    ? payload.attachments
+        .filter((item) => item && item.content && item.name)
+        .map((item) => ({
+          name: String(item.name),
+          content: String(item.content).replace(/^data:[^;]+;base64,/, ""),
+          mimeType: String(item.contentType || item.mimeType || "application/octet-stream")
+        }))
+    : [];
   const body = JSON.stringify({
     subject: payload.subject || "(No Subject)",
     body: payload.body,
     to,
     ...(cc.length ? { cc } : {}),
     ...(bcc.length ? { bcc } : {}),
-    ...(payload.threadId ? { threadId: payload.threadId } : {})
+    ...(payload.threadId ? { threadId: payload.threadId } : {}),
+    ...(attachments.length ? { attachments } : {})
   });
   let sent = await aurinkoFetch("/email/messages/send", token, { method: "POST", body });
   console.log("Aurinko send email /messages/send", sent.status, sent.data);

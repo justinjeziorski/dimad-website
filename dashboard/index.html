@@ -478,6 +478,11 @@
       pointer-events: none !important;
     }
 
+    @media (max-width: 767px) {
+      body.ew-workspace-open #main-sidebar { display: none !important; }
+      body.ew-workspace-open #view-engagement-workspace { min-height: calc(100vh - 7.25rem); }
+    }
+
     /* COLLAPSED SIDEBAR STATES */
     .sidebar-collapsed { width: 3.5rem !important; }
     .sidebar-collapsed .nav-text-label { display: none !important; }
@@ -2015,7 +2020,8 @@
 <script type="module" src="../auth/sops.js?v=sops-lean-30"></script>
 <script type="module" src="../auth/aurinko-status.js?v=aurinko-connect-badge-2"></script>
 <script type="module" src="../auth/email.js?v=mail-glass-2"></script>
-<script src="../script.js?v=aesthetic-7"></script>
+<script src="../script.js?v=engagement-workspace-15"></script>
+<script src="../engagement.js?v=engagement-workspace-15"></script>
 </body>
 </html>
 

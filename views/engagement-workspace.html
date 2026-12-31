@@ -1,0 +1,23 @@
+<div id="view-engagement-workspace" class="tab-view hidden w-full overflow-hidden">
+  <style>
+    #view-engagement-workspace { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    #view-engagement-workspace .ew-surface {
+      border-radius: 1rem;
+      background: linear-gradient(180deg, rgba(255,255,255,0.035) 0%, transparent 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+    }
+    #view-engagement-workspace select option { color: #000; background-color: #fff; }
+    @media (max-width: 767px) {
+      #ew-root { height: calc(100vh - 7.25rem); padding-left: 0.75rem; padding-right: 0.75rem; }
+      #ew-nav { padding-bottom: 0.25rem; }
+    }
+  </style>
+  <div id="ew-root" class="h-[calc(100vh-7.25rem)] min-h-0 flex flex-col text-slate-200 p-3 lg:p-5">
+    <div id="ew-header" class="shrink-0 mb-3"></div>
+    <div class="flex-1 min-h-0 flex flex-col lg:flex-row gap-3">
+      <nav id="ew-nav" class="shrink-0 lg:w-48 flex lg:flex-col gap-1 overflow-x-auto"></nav>
+      <div id="ew-body" class="flex-1 min-h-0 overflow-y-auto ew-surface p-4"></div>
+    </div>
+  </div>
+  <div id="ew-attach-modal" class="hidden fixed inset-0 z-[90] items-center justify-center p-4 bg-black/70"></div>
+</div>

@@ -24,6 +24,7 @@ const VIEW_FILES = [
   'creator-writespace',
   'creator-design',
   'creator-pipeline',
+  'engagement-workspace',
   'creator-scheduler',
   'creator-vault',
   'nomad-city',
@@ -80,7 +81,7 @@ async function loadViews() {
   const container = document.getElementById('view-container');
   try {
     const fragments = await Promise.all(VIEW_FILES.map(async (id) => {
-      const res = await fetch(new URL(`../views/${id}.html?v=blog-body-text-1`, window.location.href), { cache: 'no-store' });
+      const res = await fetch(new URL(`../views/${id}.html?v=engagement-workspace-15`, window.location.href), { cache: 'no-store' });
       if (!res.ok) throw new Error(`Failed to load views/${id}.html (${res.status})`);
       return res.text();
     }));
@@ -2179,7 +2180,7 @@ function switchTab(tabId) {
     switchTab('ent-dashboard');
     return;
   }
-  if (typeof markActiveSubNav === 'function') markActiveSubNav(tabId);
+  if (typeof markActiveSubNav === 'function') markActiveSubNav(tabId === 'engagement-workspace' ? 'creator-pipeline' : tabId);
   if (tabId === 'settings') {
     openSettingsVaultNav('dim-wallet');
     return;
@@ -2221,6 +2222,7 @@ function switchTab(tabId) {
   });
   const target = document.getElementById(`view-${tabId}`);
   if (target) target.classList.remove('hidden');
+  document.body.classList.toggle('ew-workspace-open', tabId === 'engagement-workspace');
   if (typeof DIMAD_NOTEPAD !== 'undefined' && tabId !== 'dimad-notepad') {
     DIMAD_NOTEPAD.unmount();
   }
@@ -2288,6 +2290,9 @@ function switchTab(tabId) {
   }
   if (tabId === 'creator-pipeline' && typeof PIPELINE !== 'undefined') {
     PIPELINE.mount();
+  }
+  if (tabId === 'engagement-workspace' && typeof WORKSPACE !== 'undefined') {
+    WORKSPACE.mount();
   }
   if (tabId === 'creator-scheduler' && typeof SCHEDULER !== 'undefined') {
     SCHEDULER.mount();
@@ -17306,22 +17311,34 @@ const WRITESPACE = {
 };
 
 const PIPELINE = {
-  storageKey: 'dimad_content_pipeline',
-  openStatuses: ['Pitched', 'Inbound', 'Active', 'Booked', 'Delivered', 'Invoiced', 'Paid'],
-  statuses: ['Pitched', 'Inbound', 'Active', 'Booked', 'Delivered', 'Invoiced', 'Paid', 'Lost'],
-  jobStatuses: ['Active', 'Booked', 'Delivered'],
-  closedStatuses: ['Lost'],
-  showClosed: false,
-  showJobs: false,
+  accountsKey: 'dimad_accounts',
+  dealsKey: 'dimad_deals',
+  contactsKey: 'dimad_contacts',
+  historyKey: 'dimad_account_history',
+  legacyKey: 'dimad_content_pipeline',
+  migratedKey: 'dimad_accounts_migrated',
+  statuses: ['Pitched', 'Active', 'Invoice Sent', 'Paid', 'Cancelled', 'Closed'],
+  activeStatuses: ['Active', 'Invoice Sent'],
+  contractStatuses: ['Active', 'Invoice Sent', 'Paid', 'Cancelled', 'Closed'],
+  settledStatuses: ['Paid', 'Cancelled', 'Closed'],
+  restStatuses: ['Pitched', 'Paid', 'Cancelled', 'Closed'],
+  billingStatuses: ['Active', 'Invoice Sent', 'Paid'],
+  listTab: 'contracts',
+  accountFilter: 'all',
   sortKey: '',
   sortDir: 'asc',
   draftDeliverables: [],
+  drawer: { mode: '', dealId: '', accountId: '', focus: '', pendingCancel: false, editSection: '', accountMenu: false, historyMenu: false },
+  leadMail: { open: false, to: '', subject: '', body: '', status: '' },
+  _syncingFromBilling: false,
+  typeaheadOpen: false,
+  cloudReady: false,
   seed: [
-    { id: 1, name: 'Glossier', contact: 'sarah@glossier.com', sector: 'Beauty / Skincare', status: 'Pitched', profit: '$1,200', websitePitch: 'https://glossier.com/pages/creators', origin: 'we', description: 'UGC skincare routine + unboxing for new cloud paint.', pitchDate: '2026-10-18', startDate: '2026-10-20', endDate: '2026-11-30', dueDate: '2026-11-07' },
-    { id: 2, name: 'Gymshark', contact: 'partnerships@gymshark.com', sector: 'Fitness', status: 'Pitched', profit: '$800', websitePitch: 'https://gymshark.com/pages/influencers', origin: 'we', description: 'Training-day reel series in new seamless drop.', pitchDate: '2026-10-28', startDate: '', endDate: '', dueDate: '2026-11-12' },
-    { id: 3, name: 'Article', contact: 'ugc@article.com', sector: 'Home / Living', status: 'Active', profit: '$2,500', websitePitch: 'https://article.com/collabs', origin: 'them', description: 'They reached out for a living-room styling video.', pitchDate: '2026-09-22', startDate: '2026-10-01', endDate: '2026-12-15', dueDate: '2026-11-21' },
-    { id: 4, name: 'Notion', contact: 'creators@notion.so', sector: 'Tech / Productivity', status: 'Pitched', profit: '$1,500', websitePitch: '', origin: 'we', description: 'Shorts walkthrough of creator CRM in Notion.', pitchDate: '', startDate: '', endDate: '', dueDate: '2026-12-01' },
-    { id: 5, name: 'AG1 Athletic Greens', contact: 'influencers@drinkag1.com', sector: 'Wellness', status: 'Paid', profit: '$3,000', websitePitch: 'https://drinkag1.com/creators', origin: 'them', description: '30-day morning routine integration. Paid in full.', pitchDate: '2026-08-14', startDate: '2026-09-01', endDate: '2026-09-30', dueDate: '2026-09-30' }
+    { id: 1, name: 'Glossier', contact: 'sarah@glossier.com', sector: 'Beauty / Skincare', status: 'Pitched', profit: '$1,200', websitePitch: 'https://glossier.com/pages/creators', origin: 'we', description: 'UGC skincare routine + unboxing for new cloud paint.', pitchDate: '2026-10-18', dueDate: '2026-11-07' },
+    { id: 2, name: 'Gymshark', contact: 'partnerships@gymshark.com', sector: 'Fitness', status: 'Pitched', profit: '$800', websitePitch: 'https://gymshark.com/pages/influencers', origin: 'we', description: 'Training-day reel series in new seamless drop.', pitchDate: '2026-10-28', dueDate: '2026-11-12' },
+    { id: 3, name: 'Article', contact: 'ugc@article.com', sector: 'Home / Living', status: 'Active', profit: '$2,500', websitePitch: 'https://article.com/collabs', origin: 'them', description: 'They reached out for a living-room styling video.', pitchDate: '2026-09-22', dueDate: '2026-11-21' },
+    { id: 4, name: 'Notion', contact: 'creators@notion.so', sector: 'Tech / Productivity', status: 'Pitched', profit: '$1,500', websitePitch: '', origin: 'we', description: 'Shorts walkthrough of creator CRM in Notion.', pitchDate: '', dueDate: '2026-12-01' },
+    { id: 5, name: 'AG1 Athletic Greens', contact: 'influencers@drinkag1.com', sector: 'Wellness', status: 'Paid', profit: '$3,000', websitePitch: 'https://drinkag1.com/creators', origin: 'them', description: '30-day morning routine integration. Paid in full.', pitchDate: '2026-08-14', dueDate: '2026-09-30' }
   ],
 
   escape(value) {
@@ -17330,6 +17347,23 @@ const PIPELINE = {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  },
+
+  js(value) {
+    return "'" + String(value ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+  },
+
+  nowIso() {
+    return new Date().toISOString();
+  },
+
+  todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  },
+
+  uid(prefix) {
+    return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   },
 
   emptyProduction() {
@@ -17341,48 +17375,93 @@ const PIPELINE = {
   },
 
   emptyBilling() {
-    return { amount: '', invoiceRef: '', paymentLink: '', accountId: '', dueDate: '', paidAt: '', invoiceId: '' };
+    return { amount: '', invoiceRef: '', paymentLink: '', accountId: '', dueDate: '', paidAt: '', invoiceId: '', billingAccountId: '' };
   },
 
-  emptyRecord() {
+  emptyAccount() {
     return {
       id: '',
       name: '',
-      status: 'Pitched',
+      contactInfo: '',
       sector: '',
-      contact: '',
-      profit: '',
-      websitePitch: '',
-      origin: 'we',
+      website: '',
+      driveFolderUrl: '',
+      notes: '',
+      createdInBilling: false,
+      currency: 'USD',
+      defaultTerms: 'Net 15',
+      location: '',
+      timezone: '',
+      mediaIds: [],
+      mediaLabels: {},
+      createdAt: '',
+      updatedAt: ''
+    };
+  },
+
+  emptyDeal() {
+    return {
+      id: '',
+      accountId: '',
+      title: '',
+      direction: 'outbound',
+      status: 'Pitched',
+      estValue: '',
+      followUpDate: '',
       description: '',
       mediaIds: [],
+      mediaLabels: {},
       pitchDate: '',
-      startDate: '',
-      endDate: '',
-      dueDate: '',
       production: this.emptyProduction(),
       publishing: this.emptyPublishing(),
-      billing: this.emptyBilling()
+      billing: this.emptyBilling(),
+      contactIds: [],
+      category: '',
+      currency: 'USD',
+      source: '',
+      expectedCloseDate: '',
+      kind: 'opportunity',
+      projectStatus: 'Not Started',
+      financialStatus: 'Unbilled',
+      proposalId: '',
+      createdAt: '',
+      updatedAt: ''
     };
   },
 
   mapLegacyStatus(status, origin) {
     const raw = String(status || '').trim();
     if (this.statuses.includes(raw)) return raw;
-    if (raw === 'Target' || raw === 'Sent') return origin === 'them' ? 'Inbound' : 'Pitched';
-    if (raw === 'Negotiating') return 'Pitched';
-    if (raw === 'Active Collab') return 'Active';
-    if (raw === 'Closed') return 'Lost';
-    return origin === 'them' ? 'Inbound' : 'Pitched';
+    if (raw === 'Invoiced' || raw === 'Delivered') return raw === 'Invoiced' ? 'Invoice Sent' : 'Active';
+    if (raw === 'Booked' || raw === 'Active Collab') return 'Active';
+    if (raw === 'Lost') return 'Cancelled';
+    if (raw === 'Inbound' || raw === 'Target' || raw === 'Sent' || raw === 'Negotiating') return 'Pitched';
+    return 'Pitched';
+  },
+
+  directionOf(row) {
+    if (row && (row.direction === 'inbound' || row.origin === 'them' || row.status === 'Inbound')) return 'inbound';
+    return 'outbound';
+  },
+
+  originOf(direction) {
+    return direction === 'inbound' ? 'them' : 'we';
   },
 
   normalizeDeliverable(item, index) {
     const row = item && typeof item === 'object' ? item : { text: String(item || '') };
+    const done = !!(row.done || row.completed);
     return {
       id: String(row.id || `d-${index + 1}`),
       text: String(row.text || row.title || '').trim(),
+      description: String(row.description || ''),
       due: String(row.due || row.dueDate || ''),
-      done: !!(row.done || row.completed)
+      done,
+      status: String(row.status || (done ? 'Completed' : 'Not Started')),
+      approvalRequired: !!row.approvalRequired,
+      approvalStatus: String(row.approvalStatus || (row.approvalRequired ? 'Pending' : '')),
+      completedAt: String(row.completedAt || ''),
+      mediaIds: Array.isArray(row.mediaIds) ? row.mediaIds.map(String) : []
     };
   },
 
@@ -17416,12 +17495,278 @@ const PIPELINE = {
       amount: String(src.amount || ''),
       invoiceRef: String(src.invoiceRef || ''),
       paymentLink: String(src.paymentLink || ''),
-      accountId: String(src.accountId || ''),
+      accountId: String(src.accountId || src.billingAccountId || ''),
+      billingAccountId: String(src.billingAccountId || src.accountId || ''),
       dueDate: String(src.dueDate || ''),
       paidAt: String(src.paidAt || ''),
       invoiceId: String(src.invoiceId || ''),
       clientId: String(src.clientId || '')
     };
+  },
+
+  normalizeAccount(row) {
+    const src = row && typeof row === 'object' ? row : {};
+    const base = this.emptyAccount();
+    return {
+      ...base,
+      ...src,
+      id: String(src.id || ''),
+      name: String(src.name || src.company || '').trim(),
+      contactInfo: String(src.contactInfo || src.contact || src.email || '').trim(),
+      sector: String(src.sector || src.niche || ''),
+      website: String(src.website || src.websitePitch || ''),
+      driveFolderUrl: String(src.driveFolderUrl || ''),
+      notes: String(src.notes || ''),
+      createdInBilling: !!src.createdInBilling,
+      currency: src.currency || 'USD',
+      defaultTerms: src.defaultTerms || 'Net 15',
+      location: src.location || '',
+      timezone: src.timezone || '',
+      mediaIds: Array.isArray(src.mediaIds) ? src.mediaIds.map(String) : [],
+      mediaLabels: this.normalizeMediaLabels(src.mediaLabels, src.mediaIds),
+      createdAt: src.createdAt || '',
+      updatedAt: src.updatedAt || ''
+    };
+  },
+
+  normalizeMediaLabels(raw, mediaIds) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const allowed = Array.isArray(mediaIds) ? new Set(mediaIds.map(String)) : null;
+    const out = {};
+    Object.keys(src).forEach((id) => {
+      const key = String(id);
+      const label = String(src[id] || '').trim();
+      if (!label) return;
+      if (allowed && !allowed.has(key)) return;
+      out[key] = label;
+    });
+    return out;
+  },
+
+  normalizeDeal(row) {
+    const src = row && typeof row === 'object' ? row : {};
+    const direction = this.directionOf(src);
+    return {
+      ...this.emptyDeal(),
+      ...src,
+      id: String(src.id || ''),
+      accountId: String(src.accountId || ''),
+      title: String(src.title || ''),
+      direction,
+      status: this.mapLegacyStatus(src.status, this.originOf(direction)),
+      estValue: String(src.estValue || src.profit || src.value || ''),
+      followUpDate: String(src.followUpDate || src.dueDate || ''),
+      description: String(src.description || ''),
+      mediaIds: Array.isArray(src.mediaIds) ? src.mediaIds.map(String) : [],
+      mediaLabels: this.normalizeMediaLabels(src.mediaLabels, src.mediaIds),
+      pitchDate: String(src.pitchDate || ''),
+      production: this.normalizeProduction(src.production),
+      publishing: this.normalizePublishing(src.publishing),
+      billing: this.normalizeBilling(src.billing),
+      contactIds: Array.isArray(src.contactIds) ? src.contactIds.map(String) : [],
+      category: String(src.category || ''),
+      currency: String(src.currency || 'USD'),
+      source: String(src.source || (direction === 'inbound' ? 'Inbound' : 'Outbound')),
+      expectedCloseDate: String(src.expectedCloseDate || ''),
+      kind: src.kind === 'engagement' || ['Active', 'Invoice Sent', 'Paid', 'Closed'].includes(this.mapLegacyStatus(src.status, this.originOf(direction))) ? 'engagement' : (src.kind || 'opportunity'),
+      projectStatus: String(src.projectStatus || this.defaultProjectStatus(src.status)),
+      financialStatus: String(src.financialStatus || this.defaultFinancialStatus(src)),
+      proposalId: String(src.proposalId || ''),
+      createdAt: src.createdAt || '',
+      updatedAt: src.updatedAt || ''
+    };
+  },
+
+  defaultProjectStatus(status) {
+    const mapped = this.mapLegacyStatus(status);
+    if (mapped === 'Paid' || mapped === 'Cancelled' || mapped === 'Closed') return 'Closed';
+    if (mapped === 'Active' || mapped === 'Invoice Sent') return 'Active';
+    return 'Not Started';
+  },
+
+  defaultFinancialStatus(row) {
+    const mapped = this.mapLegacyStatus(row && row.status);
+    if (mapped === 'Paid') return 'Paid';
+    if (mapped === 'Invoice Sent') return this.isOverdue({ ...row, status: 'Invoice Sent', billing: this.normalizeBilling(row && row.billing) }) ? 'Overdue' : 'Payment Request';
+    return 'Unbilled';
+  },
+
+  displayStatus(status) {
+    const map = { Pitched: 'New Lead', Active: 'Active', 'Invoice Sent': 'Payment Request', Paid: 'Paid', Cancelled: 'Cancelled', Closed: 'Closed' };
+    return map[status] || status;
+  },
+
+  emptyContact() {
+    return {
+      id: '',
+      accountId: '',
+      name: '',
+      email: '',
+      phone: '',
+      position: '',
+      notes: '',
+      createdAt: '',
+      updatedAt: ''
+    };
+  },
+
+  normalizeContact(row) {
+    const src = row && typeof row === 'object' ? row : {};
+    const email = String(src.email || '').trim();
+    const raw = String(src.name || src.contactInfo || '').trim();
+    return {
+      ...this.emptyContact(),
+      ...src,
+      id: String(src.id || ''),
+      accountId: String(src.accountId || ''),
+      name: raw || email || 'Contact',
+      email: email || (raw.includes('@') ? raw : ''),
+      phone: String(src.phone || ''),
+      position: String(src.position || src.title || ''),
+      notes: String(src.notes || ''),
+      createdAt: src.createdAt || '',
+      updatedAt: src.updatedAt || ''
+    };
+  },
+
+  loadContacts() {
+    const rows = this.readJson(this.contactsKey, []);
+    return Array.isArray(rows) ? rows.map((row) => this.normalizeContact(row)) : [];
+  },
+
+  contacts() {
+    const store = this.loadStore();
+    return Array.isArray(store.contacts) ? store.contacts : this.loadContacts();
+  },
+
+  contactsForAccount(accountId) {
+    return this.contacts().filter((row) => String(row.accountId) === String(accountId));
+  },
+
+  contactById(id) {
+    return this.contacts().find((row) => String(row.id) === String(id)) || null;
+  },
+
+  parseContactInfo(value) {
+    const raw = String(value || '').trim();
+    const emailMatch = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    const phoneMatch = raw.match(/(\+?\d[\d\s().-]{6,}\d)/);
+    const email = emailMatch ? emailMatch[0] : '';
+    const phone = phoneMatch ? phoneMatch[0].trim() : '';
+    const name = raw.replace(email, '').replace(phone, '').replace(/[\/|,]+/g, ' ').trim() || email || raw || 'Contact';
+    return { name, email, phone, contactInfo: raw };
+  },
+
+  ensureContacts(store) {
+    if (!store) return false;
+    store.contacts = Array.isArray(store.contacts) ? store.contacts.map((row) => this.normalizeContact(row)) : [];
+    let changed = false;
+    const now = this.nowIso();
+    (store.accounts || []).forEach((account) => {
+      const existing = store.contacts.filter((row) => String(row.accountId) === String(account.id));
+      if (existing.length) {
+        (store.deals || []).forEach((deal) => {
+          if (String(deal.accountId) !== String(account.id)) return;
+          if (Array.isArray(deal.contactIds) && deal.contactIds.length) return;
+          deal.contactIds = existing.map((row) => row.id);
+          changed = true;
+        });
+        if (!account.contactInfo && existing[0]) {
+          account.contactInfo = existing[0].email || existing[0].name;
+          changed = true;
+        }
+        return;
+      }
+      const info = this.parseContactInfo(account.contactInfo);
+      if (!info.contactInfo) return;
+      const contact = this.normalizeContact({
+        id: this.uid('ct'),
+        accountId: account.id,
+        name: info.name,
+        email: info.email,
+        phone: info.phone,
+        createdAt: now,
+        updatedAt: now
+      });
+      store.contacts.push(contact);
+      (store.deals || []).forEach((deal) => {
+        if (String(deal.accountId) === String(account.id) && !(deal.contactIds || []).length) {
+          deal.contactIds = [contact.id];
+        }
+      });
+      changed = true;
+    });
+    return changed;
+  },
+
+  upsertContact(payload) {
+    const store = this.loadStore();
+    store.contacts = Array.isArray(store.contacts) ? store.contacts : [];
+    const now = this.nowIso();
+    let contact = payload.id ? store.contacts.find((row) => String(row.id) === String(payload.id)) : null;
+    if (!contact && payload.email) {
+      contact = store.contacts.find((row) => String(row.accountId) === String(payload.accountId) && String(row.email || '').toLowerCase() === String(payload.email).toLowerCase());
+    }
+    if (contact) {
+      contact = this.normalizeContact({ ...contact, ...payload, updatedAt: now });
+      const idx = store.contacts.findIndex((row) => String(row.id) === String(contact.id));
+      store.contacts[idx] = contact;
+    } else {
+      contact = this.normalizeContact({
+        ...payload,
+        id: payload.id || this.uid('ct'),
+        createdAt: now,
+        updatedAt: now
+      });
+      store.contacts.push(contact);
+    }
+    const account = store.accounts.find((row) => String(row.id) === String(contact.accountId));
+    if (account) account.contactInfo = contact.email || contact.name || account.contactInfo;
+    this.saveStore(store);
+    return contact;
+  },
+
+  activateEngagement(dealId) {
+    const deal = this.dealById(dealId);
+    if (!deal) return null;
+    const saved = this.saveDealRecord({
+      ...deal,
+      status: deal.status === 'Pitched' ? 'Active' : deal.status,
+      kind: 'engagement',
+      projectStatus: deal.projectStatus === 'Not Started' ? 'Active' : deal.projectStatus
+    }).deal;
+    this.logAccountEvent(saved.accountId, {
+      type: 'engagement_activated',
+      dealId: saved.id,
+      dealTitle: saved.title,
+      summary: `Activated engagement${saved.title ? `: ${saved.title}` : ''}`
+    });
+    return saved;
+  },
+
+  syncFinancialFromInvoices(dealId) {
+    const deal = this.dealById(dealId);
+    if (!deal || typeof INVOICES === 'undefined') return deal;
+    INVOICES.load();
+    const invoices = (INVOICES.invoices || []).filter((inv) => String(inv.pipelineDealId || '') === String(dealId) || String(inv.id) === String(deal.billing.invoiceId));
+    if (!invoices.length) return deal;
+    const total = invoices.reduce((sum, inv) => sum + INVOICES.parseAmount(inv.total), 0);
+    const paid = invoices.reduce((sum, inv) => sum + INVOICES.parseAmount(inv.amountPaid != null ? inv.amountPaid : (inv.status === 'Paid' ? inv.total : 0)), 0);
+    let financialStatus = 'Unbilled';
+    if (paid <= 0 && invoices.some((inv) => inv.status === 'Overdue' || (inv.dueDate && inv.dueDate < this.todayKey() && inv.status !== 'Paid' && inv.status !== 'Draft'))) financialStatus = 'Overdue';
+    else if (paid <= 0) financialStatus = invoices.some((inv) => inv.status === 'Draft') ? 'Unbilled' : 'Payment Request';
+    else if (paid + 0.009 < total) financialStatus = 'Partially Paid';
+    else financialStatus = 'Paid';
+    let projectStatus = deal.projectStatus || this.defaultProjectStatus(deal.status);
+    let status = deal.status;
+    if (status === 'Closed' || status === 'Cancelled') {
+      const saved = this.saveDealRecord({ ...deal, projectStatus, financialStatus, kind: deal.kind || 'engagement' }).deal;
+      return saved;
+    }
+    if (financialStatus === 'Paid' && status === 'Invoice Sent') status = 'Paid';
+    else if ((financialStatus === 'Payment Request' || financialStatus === 'Partially Paid' || financialStatus === 'Overdue') && (status === 'Active' || status === 'Pitched')) status = 'Invoice Sent';
+    const saved = this.saveDealRecord({ ...deal, status, projectStatus, financialStatus, kind: status === 'Pitched' ? deal.kind : 'engagement' }).deal;
+    return saved;
   },
 
   parseMoney(value) {
@@ -17435,171 +17780,16 @@ const PIPELINE = {
     return '$' + n.toLocaleString('en-US', { maximumFractionDigits: n % 1 ? 2 : 0 });
   },
 
-  normalize(row) {
-    const base = this.emptyRecord();
-    const src = row && typeof row === 'object' ? row : {};
-    const origin = src.origin === 'them' ? 'them' : 'we';
-    return {
-      ...base,
-      ...src,
-      sector: src.sector || src.niche || '',
-      profit: src.profit || src.value || src.estValue || '',
-      websitePitch: src.websitePitch || src.website || '',
-      origin,
-      description: src.description || '',
-      mediaIds: Array.isArray(src.mediaIds) ? src.mediaIds.map(String) : [],
-      pitchDate: src.pitchDate || src.startDate || '',
-      startDate: src.startDate || '',
-      endDate: src.endDate || '',
-      dueDate: src.dueDate || src.followUpDate || '',
-      status: this.mapLegacyStatus(src.status, origin),
-      production: this.normalizeProduction(src.production),
-      publishing: this.normalizePublishing(src.publishing),
-      billing: this.normalizeBilling(src.billing)
-    };
-  },
-
-  migrateProductionOntoDeals(rows) {
-    if (typeof SCHEDULER === 'undefined' || typeof SCHEDULER.loadProd !== 'function') return rows;
-    let changed = false;
-    let prod = [];
-    try { prod = SCHEDULER.loadProd(); } catch (err) { prod = []; }
-    const next = rows.map((row) => {
-      const deal = this.normalize(row);
-      const match = prod.find((item) => String(item.brand || '').toLowerCase().includes(String(deal.name || '').toLowerCase())
-        || String(deal.name || '').toLowerCase().includes(String(item.brand || '').split('(')[0].trim().toLowerCase()));
-      if (!match) return deal;
-      const production = this.normalizeProduction(deal.production);
-      if (!production.hooks && match.script) {
-        production.hooks = match.script;
-        changed = true;
-      }
-      if (!production.driveUrl && match.driveLink) {
-        production.driveUrl = match.driveLink;
-        changed = true;
-      }
-      if (!production.deliverables.length && Array.isArray(match.checklists) && match.checklists.length) {
-        production.deliverables = match.checklists.map((check, i) => this.normalizeDeliverable({
-          id: check.id || `d-${i + 1}`,
-          text: check.text,
-          due: i === 0 ? (match.dueDate || '') : '',
-          done: !!check.completed
-        }, i));
-        changed = true;
-      }
-      return { ...deal, production };
-    });
-    if (changed) this.persist(next);
-    return next;
-  },
-
-  load() {
-    let rows = null;
-    try {
-      const parsed = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
-      if (Array.isArray(parsed) && parsed.length) rows = parsed.map((row) => this.normalize(row));
-    } catch (err) { /* empty */ }
-    if (!rows) {
-      rows = this.seed.map((row) => this.normalize(row));
-      this.persist(rows);
-    }
-    return this.migrateProductionOntoDeals(rows);
-  },
-
-  persist(brands) {
-    localStorage.setItem(this.storageKey, JSON.stringify(brands.map((row) => this.normalize(row))));
-  },
-
-  isClosed(row) {
-    return this.closedStatuses.includes(row.status) || row.status === 'Closed';
-  },
-
-  isJob(row) {
-    return this.jobStatuses.includes(row.status);
-  },
-
-  renderStudio() {
-    const root = document.getElementById('cs-pipeline-list');
-    if (!root) return;
-    const rows = this.load().filter((row) => this.openStatuses.includes(row.status)).slice(0, 5);
-    if (!rows.length) {
-      root.innerHTML = '<p class="text-slate-500 px-1 py-2">No open pipeline deals.</p>';
-      return;
-    }
-    root.innerHTML = rows.map((row) => `
-      <button type="button" onclick="switchTab('creator-pipeline')" class="w-full flex items-center justify-between gap-2 bg-brand-black/50 border border-brand-border rounded px-2 py-1.5 text-left hover:border-brand-gold/40 transition">
-        <span class="min-w-0">
-          <span class="block text-[11px] font-semibold text-slate-100 truncate">${this.escape(row.name)}</span>
-          <span class="block text-[9px] text-slate-500 truncate">${this.escape(row.sector || row.contact || '')}</span>
-        </span>
-        <span class="text-right shrink-0">
-          <span class="block text-[9px] font-bold text-brand-mint">${this.escape(row.status)}</span>
-          <span class="block text-[9px] text-brand-gold">${this.escape(row.profit || '')}</span>
-        </span>
-      </button>
-    `).join('');
-  },
-
-  statusBadgeClass(status) {
-    const map = {
-      Pitched: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-      Inbound: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-      Active: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-      Booked: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-      Delivered: 'bg-cyan-500/15 text-cyan-200 border-cyan-500/30',
-      Invoiced: 'bg-amber-500/20 text-amber-200 border-amber-500/40',
-      Paid: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40',
-      Lost: 'bg-slate-600/20 text-slate-400 border-slate-600/30',
-      Target: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
-      Negotiating: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-      'Active Collab': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-      Closed: 'bg-slate-600/20 text-slate-400 border-slate-600/30'
-    };
-    return map[status] || 'bg-white/5 text-slate-300 border-white/10';
-  },
-
-  renderDash() {
-    const root = document.getElementById('cc-pipeline-list');
-    if (!root) return;
-    const status = document.getElementById('cc-pipeline-status')?.value || 'all';
-    let rows = this.load();
-    if (status === 'all') rows = rows.filter((row) => this.openStatuses.includes(row.status));
-    else rows = rows.filter((row) => row.status === this.mapLegacyStatus(status, row.origin) || row.status === status);
-    rows = this.sorted(rows).slice(0, 8);
-    if (!rows.length) {
-      root.innerHTML = `<p class="text-slate-500 px-1 py-2">${status === 'Lost' || status === 'Closed' ? 'No closed deals.' : 'No pipeline deals for this status.'}</p>`;
-      return;
-    }
-    root.innerHTML = rows.map((row) => `
-      <button type="button" onclick="PIPELINE.openFromDash(${Number(row.id)})" class="w-full flex items-start justify-between gap-2 bg-white/[0.03] border border-white/10 rounded-lg px-2 py-1.5 text-left hover:border-gold-soft transition">
-        <span class="min-w-0">
-          <span class="block text-[11px] font-semibold text-slate-100 leading-snug break-words">${this.escape(row.name)}</span>
-          <span class="block text-[9px] text-slate-500 leading-snug break-words">${this.escape(row.sector || row.contact || '—')}</span>
-        </span>
-        <span class="text-right shrink-0 space-y-0.5">
-          <span class="inline-flex items-center text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full border ${this.statusBadgeClass(row.status)}">${this.escape(row.status)}</span>
-          <span class="block text-[9px] text-brand-gold font-mono tabular-nums">${this.escape(row.profit || '')}</span>
-        </span>
-      </button>
-    `).join('');
-  },
-
-  openFromDash(id) {
-    if (typeof switchTab === 'function') switchTab('creator-pipeline');
-    window.setTimeout(() => {
-      if (typeof this.mount === 'function') this.mount();
-      this.openDetail(id);
-    }, 80);
-  },
-
-  pipelineValue(brands) {
-    return brands.reduce((acc, curr) => acc + this.parseMoney(curr.profit), 0);
-  },
-
   parseDate(value) {
     if (!value) return null;
     const d = new Date(`${value}T00:00:00`);
     return Number.isNaN(d.getTime()) ? null : d;
+  },
+
+  startOfToday() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
   },
 
   startOfWeek(date) {
@@ -17609,14 +17799,532 @@ const PIPELINE = {
     return d;
   },
 
+  isOverdue(deal) {
+    const row = deal && deal.billing ? deal : this.normalizeDeal(deal);
+    const due = this.parseDate(row.billing && row.billing.dueDate);
+    return row.status === 'Invoice Sent' && !!due && due < this.startOfToday();
+  },
+
+  readJson(key, fallback) {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+      return parsed == null ? fallback : parsed;
+    } catch (err) {
+      return fallback;
+    }
+  },
+
+  migrateLegacyRows(rows) {
+    const now = this.nowIso();
+    const accounts = [];
+    const deals = [];
+    const history = {};
+    const byName = {};
+    (rows || []).forEach((raw, index) => {
+      const legacy = raw && typeof raw === 'object' ? raw : {};
+      const name = String(legacy.name || `Account ${index + 1}`).trim();
+      const key = name.toLowerCase();
+      let account = byName[key];
+      if (!account) {
+        account = this.normalizeAccount({
+          id: `acc-${legacy.id || index + 1}`,
+          name,
+          contactInfo: legacy.contact || '',
+          sector: legacy.sector || legacy.niche || '',
+          website: legacy.websitePitch || legacy.website || '',
+          driveFolderUrl: (legacy.production && legacy.production.driveUrl) || '',
+          notes: '',
+          createdAt: now,
+          updatedAt: now
+        });
+        accounts.push(account);
+        byName[key] = account;
+        history[account.id] = [{
+          id: this.uid('evt'),
+          type: 'account_created',
+          summary: 'Account created',
+          createdAt: now
+        }];
+      }
+      const deal = this.normalizeDeal({
+        ...legacy,
+        id: `deal-${legacy.id || index + 1}`,
+        accountId: account.id,
+        title: legacy.title || '',
+        direction: this.directionOf(legacy),
+        estValue: legacy.profit || legacy.estValue || '',
+        followUpDate: legacy.dueDate || legacy.followUpDate || '',
+        createdAt: now,
+        updatedAt: now
+      });
+      deals.push(deal);
+      history[account.id].unshift({
+        id: this.uid('evt'),
+        type: 'deal_created',
+        dealId: deal.id,
+        dealTitle: deal.title || account.name,
+        summary: `Created new contract: ${deal.title || account.name}${deal.estValue ? ` (${this.formatMoney(deal.estValue) || deal.estValue})` : ''}`,
+        createdAt: now
+      });
+    });
+    return { accounts, deals, history };
+  },
+
+  seedStore() {
+    return this.migrateLegacyRows(this.seed);
+  },
+
+  loadStore() {
+    let accounts = this.readJson(this.accountsKey, null);
+    let deals = this.readJson(this.dealsKey, null);
+    let history = this.readJson(this.historyKey, null);
+    if (Array.isArray(accounts) && Array.isArray(deals)) {
+      const store = {
+        accounts: accounts.map((row) => this.normalizeAccount(row)),
+        deals: deals.map((row) => this.normalizeDeal(row)),
+        history: history && typeof history === 'object' ? history : {},
+        contacts: this.loadContacts()
+      };
+      const before = store.accounts.length;
+      this.mergeBillingClients(store);
+      const contactsChanged = this.ensureContacts(store);
+      if (store.accounts.length !== before || contactsChanged) this.saveStore(store, { skipCloud: true });
+      return store;
+    }
+    const legacy = this.readJson(this.legacyKey, null);
+    const migrated = Array.isArray(legacy) && legacy.length
+      ? this.migrateLegacyRows(legacy)
+      : this.seedStore();
+    this.saveStore(migrated, { skipCloud: true });
+    localStorage.setItem(this.migratedKey, '1');
+    this.mergeBillingClients(migrated);
+    migrated.contacts = this.loadContacts();
+    this.ensureContacts(migrated);
+    this.saveStore(migrated, { skipCloud: true });
+    return migrated;
+  },
+
+  mergeBillingClients(store) {
+    let clients = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem('dimad_invoices_data') || 'null');
+      clients = parsed && Array.isArray(parsed.clients) ? parsed.clients : [];
+    } catch (err) {
+      clients = [];
+    }
+    if (!clients.length && typeof INVOICES !== 'undefined' && Array.isArray(INVOICES.clients)) clients = INVOICES.clients;
+    clients.forEach((client) => {
+      const name = String(client.company || client.name || '').trim();
+      if (!name) return;
+      const exists = store.accounts.find((row) => row.name.toLowerCase() === name.toLowerCase() || String(row.id) === String(client.id));
+      if (exists) {
+        exists.contactInfo = exists.contactInfo || client.email || '';
+        exists.currency = exists.currency || client.currency || 'USD';
+        exists.defaultTerms = exists.defaultTerms || client.defaultTerms || 'Net 15';
+        exists.location = exists.location || client.location || '';
+        exists.timezone = exists.timezone || client.timezone || '';
+        return;
+      }
+      store.accounts.push(this.normalizeAccount({
+        id: String(client.id),
+        name,
+        contactInfo: client.email || '',
+        createdInBilling: true,
+        currency: client.currency,
+        defaultTerms: client.defaultTerms,
+        location: client.location,
+        timezone: client.timezone,
+        createdAt: this.nowIso(),
+        updatedAt: this.nowIso()
+      }));
+    });
+    return store;
+  },
+
+  saveStore(store, opts) {
+    localStorage.setItem(this.accountsKey, JSON.stringify(store.accounts.map((row) => this.normalizeAccount(row))));
+    localStorage.setItem(this.dealsKey, JSON.stringify(store.deals.map((row) => this.normalizeDeal(row))));
+    localStorage.setItem(this.historyKey, JSON.stringify(store.history || {}));
+    if (Array.isArray(store.contacts)) localStorage.setItem(this.contactsKey, JSON.stringify(store.contacts.map((row) => this.normalizeContact(row))));
+    const joined = store.deals.map((deal) => this.joinDeal(deal, store.accounts.find((acct) => String(acct.id) === String(deal.accountId))));
+    localStorage.setItem(this.legacyKey, JSON.stringify(joined));
+    if (!(opts && opts.skipCloud)) this.pushCloud(store);
+  },
+
+  joinDeal(deal, account) {
+    const d = this.normalizeDeal(deal);
+    const a = this.normalizeAccount(account || { id: d.accountId, name: 'Account' });
+    return {
+      ...d,
+      name: a.name,
+      contact: a.contactInfo,
+      sector: a.sector,
+      websitePitch: a.website,
+      origin: this.originOf(d.direction),
+      profit: d.estValue,
+      dueDate: d.followUpDate,
+      account: a,
+      isOverdue: this.isOverdue(d)
+    };
+  },
+
+  load() {
+    const store = this.loadStore();
+    return store.deals.map((deal) => this.joinDeal(deal, store.accounts.find((acct) => String(acct.id) === String(deal.accountId))));
+  },
+
+  persist(rows) {
+    const store = this.loadStore();
+    (rows || []).forEach((row) => {
+      const deal = this.normalizeDeal(row);
+      if (!deal.id) return;
+      const idx = store.deals.findIndex((item) => String(item.id) === String(deal.id));
+      if (idx >= 0) store.deals[idx] = { ...store.deals[idx], ...deal, updatedAt: this.nowIso() };
+      if (row && (row.name || row.contact || row.sector || row.websitePitch) && deal.accountId) {
+        const aidx = store.accounts.findIndex((item) => String(item.id) === String(deal.accountId));
+        if (aidx >= 0) {
+          store.accounts[aidx] = this.normalizeAccount({
+            ...store.accounts[aidx],
+            name: row.name || store.accounts[aidx].name,
+            contactInfo: row.contact || store.accounts[aidx].contactInfo,
+            sector: row.sector || store.accounts[aidx].sector,
+            website: row.websitePitch || store.accounts[aidx].website,
+            updatedAt: this.nowIso()
+          });
+        }
+      }
+    });
+    this.saveStore(store);
+  },
+
+  accounts() {
+    return this.loadStore().accounts;
+  },
+
+  accountById(id) {
+    return this.accounts().find((row) => String(row.id) === String(id)) || null;
+  },
+
+  dealById(id) {
+    return this.loadStore().deals.find((row) => String(row.id) === String(id)) || null;
+  },
+
+  dealsForAccount(accountId) {
+    return this.loadStore().deals.filter((row) => String(row.accountId) === String(accountId));
+  },
+
+  findAccountByName(name) {
+    const needle = String(name || '').trim().toLowerCase();
+    if (!needle) return null;
+    return this.accounts().find((row) => row.name.toLowerCase() === needle) || null;
+  },
+
+  nextInvoiceRef() {
+    const refs = this.loadStore().deals.map((deal) => String(deal.billing.invoiceRef || ''));
+    if (typeof INVOICES !== 'undefined') {
+      try {
+        INVOICES.load();
+        (INVOICES.invoices || []).forEach((inv) => refs.push(String(inv.number || '')));
+      } catch (err) { /* ignore */ }
+    }
+    let max = 0;
+    refs.forEach((ref) => {
+      const match = String(ref).match(/INV-(\d+)/i);
+      if (match) max = Math.max(max, Number(match[1]));
+    });
+    return `INV-${String(max + 1).padStart(3, '0')}`;
+  },
+
+  lifetimeRevenue(accountId) {
+    return this.dealsForAccount(accountId)
+      .filter((deal) => deal.status === 'Paid' || (deal.status === 'Closed' && deal.financialStatus === 'Paid'))
+      .reduce((sum, deal) => sum + this.parseMoney(deal.billing.amount || deal.estValue), 0);
+  },
+
+  accountKind(account) {
+    const deals = this.dealsForAccount(account.id);
+    if (deals.some((deal) => this.billingStatuses.includes(deal.status))) return 'partners';
+    return 'leads';
+  },
+
+  billingVisibleAccounts() {
+    return this.accounts();
+  },
+
+  asBillingClient(account) {
+    const contact = account.contactInfo || '';
+    const emailMatch = contact.match(/[^\s\/,|]+@[^\s\/,|]+/);
+    return {
+      id: account.id,
+      name: account.name,
+      company: account.name,
+      email: emailMatch ? emailMatch[0] : contact,
+      currency: account.currency || 'USD',
+      location: account.location || 'Remote',
+      timezone: account.timezone || 'UTC',
+      defaultTerms: account.defaultTerms || 'Net 15'
+    };
+  },
+
+  loadHistory(accountId) {
+    const store = this.loadStore();
+    const rows = store.history[accountId];
+    return Array.isArray(rows) ? rows.slice() : [];
+  },
+
+  logAccountEvent(accountId, event) {
+    if (!accountId || !event) return;
+    const store = this.loadStore();
+    const list = Array.isArray(store.history[accountId]) ? store.history[accountId] : [];
+    const row = {
+      id: this.uid('evt'),
+      type: event.type || 'note_added',
+      dealId: event.dealId || '',
+      dealTitle: event.dealTitle || '',
+      summary: String(event.summary || '').trim(),
+      meta: event.meta || {},
+      createdAt: event.createdAt || this.nowIso()
+    };
+    if (!row.summary) return;
+    list.unshift(row);
+    store.history[accountId] = list;
+    this.saveStore(store);
+    this.pushHistoryCloud(accountId, row);
+  },
+
+  async cloudCtx() {
+    const fb = window.DIMAD_FIREBASE;
+    if (!fb || !fb.auth || !fb.db || !fb.auth.currentUser) return null;
+    try {
+      const fs = await import('firebase/firestore');
+      return { uid: fb.auth.currentUser.uid, db: fb.db, fs };
+    } catch (err) {
+      return null;
+    }
+  },
+
+  async pushCloud(store) {
+    const ctx = await this.cloudCtx();
+    if (!ctx) return;
+    const { fs, db, uid } = ctx;
+    try {
+      await Promise.all((store.accounts || []).map((account) => fs.setDoc(fs.doc(db, 'users', uid, 'accounts', account.id), account, { merge: true })));
+      await Promise.all((store.deals || []).map((deal) => fs.setDoc(fs.doc(db, 'users', uid, 'deals', deal.id), deal, { merge: true })));
+      await Promise.all((store.contacts || []).map((contact) => fs.setDoc(fs.doc(db, 'users', uid, 'contacts', contact.id), contact, { merge: true })));
+    } catch (err) {
+      console.warn('Pipeline cloud save skipped', err);
+    }
+  },
+
+  async pushHistoryCloud(accountId, event) {
+    const ctx = await this.cloudCtx();
+    if (!ctx) return;
+    try {
+      await ctx.fs.setDoc(ctx.fs.doc(ctx.db, 'users', ctx.uid, 'accounts', accountId, 'history', event.id), event);
+    } catch (err) {
+      console.warn('Account history cloud save skipped', err);
+    }
+  },
+
+  async hydrateCloud() {
+    if (this.cloudReady) return;
+    const ctx = await this.cloudCtx();
+    if (!ctx) return;
+    try {
+      const [accountSnap, dealSnap, contactSnap] = await Promise.all([
+        ctx.fs.getDocs(ctx.fs.collection(ctx.db, 'users', ctx.uid, 'accounts')),
+        ctx.fs.getDocs(ctx.fs.collection(ctx.db, 'users', ctx.uid, 'deals')),
+        ctx.fs.getDocs(ctx.fs.collection(ctx.db, 'users', ctx.uid, 'contacts'))
+      ]);
+      this.cloudReady = true;
+      if (accountSnap.empty && dealSnap.empty) {
+        this.pushCloud(this.loadStore());
+        return;
+      }
+      const local = this.loadStore();
+      const accounts = accountSnap.docs.map((docSnap) => this.normalizeAccount({ id: docSnap.id, ...docSnap.data() }));
+      const deals = dealSnap.docs.map((docSnap) => this.normalizeDeal({ id: docSnap.id, ...docSnap.data() }));
+      const contacts = contactSnap.empty ? (local.contacts || []) : contactSnap.docs.map((docSnap) => this.normalizeContact({ id: docSnap.id, ...docSnap.data() }));
+      const history = { ...local.history };
+      for (const account of accounts) {
+        try {
+          const histSnap = await ctx.fs.getDocs(ctx.fs.collection(ctx.db, 'users', ctx.uid, 'accounts', account.id, 'history'));
+          const remote = histSnap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+          const merged = [...remote, ...(history[account.id] || [])];
+          const seen = new Set();
+          history[account.id] = merged.filter((row) => {
+            if (seen.has(row.id)) return false;
+            seen.add(row.id);
+            return true;
+          }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        } catch (err) { /* keep local history */ }
+      }
+      const next = {
+        accounts: accounts.length ? accounts : local.accounts,
+        deals: deals.length ? deals : local.deals,
+        history,
+        contacts
+      };
+      this.ensureContacts(next);
+      this.saveStore(next, { skipCloud: true });
+      this.render();
+    } catch (err) {
+      console.warn('Pipeline cloud hydrate skipped', err);
+    }
+  },
+
+  upsertAccount(payload, opts) {
+    const store = this.loadStore();
+    const name = String(payload && payload.name || '').trim();
+    if (!name) return null;
+    const now = this.nowIso();
+    let account = payload.id ? store.accounts.find((row) => String(row.id) === String(payload.id)) : this.findAccountByName(name);
+    if (account) {
+      const prev = { ...account };
+      account = this.normalizeAccount({ ...account, ...payload, name, updatedAt: now });
+      const idx = store.accounts.findIndex((row) => String(row.id) === String(account.id));
+      store.accounts[idx] = account;
+      this.saveStore(store);
+      if (account.contactInfo) this.upsertContact({ accountId: account.id, ...this.parseContactInfo(account.contactInfo) });
+      if (!(opts && opts.silent)) this.logAccountFieldChanges(prev, account);
+      this.syncBillingAccounts();
+      return this.accountById(account.id);
+    }
+    account = this.normalizeAccount({
+      ...payload,
+      id: payload.id || this.uid('acc'),
+      name,
+      createdAt: now,
+      updatedAt: now
+    });
+    store.accounts.unshift(account);
+    store.history[account.id] = store.history[account.id] || [];
+    this.saveStore(store);
+    if (account.contactInfo) this.upsertContact({ accountId: account.id, ...this.parseContactInfo(account.contactInfo) });
+    this.logAccountEvent(account.id, { type: 'account_created', summary: 'Account created' });
+    this.syncBillingAccounts();
+    return this.accountById(account.id);
+  },
+
+  syncBillingAccounts() {
+    if (typeof INVOICES === 'undefined' || !INVOICES.syncAccountsFromPipeline) return;
+    INVOICES.load();
+    INVOICES.syncAccountsFromPipeline();
+    if (INVOICES.persist) INVOICES.persist();
+  },
+
+  logAccountFieldChanges(prev, next) {
+    const notes = [];
+    if ((prev.contactInfo || '') !== (next.contactInfo || '')) notes.push('Updated contact info');
+    if ((prev.driveFolderUrl || '') !== (next.driveFolderUrl || '') && next.driveFolderUrl) notes.push('Added dimDrive folder');
+    if ((prev.website || '') !== (next.website || '')) notes.push('Updated website');
+    if ((prev.sector || '') !== (next.sector || '')) notes.push('Updated sector');
+    if ((prev.notes || '') !== (next.notes || '')) notes.push('Updated notes');
+    if ((prev.name || '') !== (next.name || '')) notes.push(`Renamed account to ${next.name}`);
+    notes.forEach((summary) => this.logAccountEvent(next.id, { type: 'account_updated', summary }));
+  },
+
+  saveDealRecord(deal, opts) {
+    const store = this.loadStore();
+    const now = this.nowIso();
+    const next = this.normalizeDeal({ ...deal, updatedAt: now, createdAt: deal.createdAt || now });
+    if (!next.id) next.id = this.uid('deal');
+    const idx = store.deals.findIndex((row) => String(row.id) === String(next.id));
+    const created = idx < 0;
+    if (created) store.deals.unshift(next);
+    else store.deals[idx] = next;
+    this.saveStore(store);
+    return { deal: next, created };
+  },
+
+  isClosed(row) {
+    return row && (row.status === 'Cancelled' || row.status === 'Lost' || row.status === 'Closed');
+  },
+
+  isSettled(row) {
+    return row && this.settledStatuses.includes(row.status);
+  },
+
+  isJob(row) {
+    return row && (row.status === 'Active' || row.status === 'Invoice Sent' || row.status === 'Booked' || row.status === 'Delivered');
+  },
+
+  statusBadgeClass(status) {
+    const map = {
+      Pitched: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+      Active: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+      'Invoice Sent': 'bg-amber-500/20 text-amber-200 border-amber-500/40',
+      Paid: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40',
+      Cancelled: 'bg-slate-600/20 text-slate-400 border-slate-600/30',
+      Closed: 'bg-slate-500/20 text-slate-300 border-slate-500/40',
+      Overdue: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+    };
+    return map[status] || 'bg-white/5 text-slate-300 border-white/10';
+  },
+
+  tabClass(on) {
+    return on
+      ? 'px-3 py-1.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35'
+      : 'px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200';
+  },
+
+  formatPitchDate(value) {
+    const d = this.parseDate(value);
+    if (!d) return '—';
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  },
+
+  formatHistoryWhen(value) {
+    const d = value ? new Date(value) : null;
+    if (!d || Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  },
+
+  formatHistorySummary(summary) {
+    return String(summary || '')
+      .replace(/\bCreated new deal\b/gi, 'Created new contract')
+      .replace(/\bCancelled deal\b/gi, 'Cancelled contract')
+      .replace(/\s*(?:→|->|➜|➔)\s*/g, ' to ');
+  },
+
+  historyForAccount(accountId) {
+    const stored = this.loadHistory(accountId);
+    const derived = this.billingHistoryForAccount(accountId).filter((evt) => {
+      const ref = evt.meta && evt.meta.invoiceRef;
+      if (!ref) return !stored.some((row) => row.summary === evt.summary);
+      return !stored.some((row) => String(row.summary || '').includes(ref) || (row.meta && row.meta.invoiceRef === ref));
+    });
+    return stored.concat(derived).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  },
+
+  billingHistoryForAccount(accountId) {
+    if (typeof INVOICES === 'undefined') return [];
+    if (INVOICES.load) INVOICES.load();
+    const invoices = Array.isArray(INVOICES.invoices) ? INVOICES.invoices : [];
+    return invoices
+      .filter((inv) => String(inv.clientId) === String(accountId))
+      .map((inv) => {
+        const status = inv.status || 'Sent';
+        const verb = status === 'Paid' ? 'marked Paid' : status === 'Draft' ? 'saved as Draft' : status === 'Overdue' ? 'marked Overdue' : 'sent';
+        return {
+          id: `bill-${inv.id}`,
+          type: 'billing',
+          dealId: inv.pipelineDealId || '',
+          dealTitle: inv.title || '',
+          summary: `Invoice ${inv.number || inv.id} ${verb}${inv.total != null ? ` (${this.formatMoney(inv.total) || inv.total})` : ''}`,
+          meta: { invoiceRef: inv.number || inv.id, invoiceId: inv.id, status },
+          createdAt: inv.paidAt || inv.issueDate || inv.dueDate || ''
+        };
+      });
+  },
+
   matchesDue(row, filter) {
     if (filter === 'all') return true;
-    const due = this.parseDate(row.dueDate);
+    if (filter === 'overdue') return this.isOverdue(row);
+    const due = this.parseDate(row.dueDate || row.followUpDate);
     if (filter === 'none') return !due;
     if (!due) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (filter === 'overdue') return due < today;
+    const today = this.startOfToday();
     if (filter === 'week') {
       const start = this.startOfWeek(today);
       const end = new Date(start);
@@ -17624,51 +18332,45 @@ const PIPELINE = {
       return due >= start && due < end;
     }
     if (filter === 'month') return due.getFullYear() === today.getFullYear() && due.getMonth() === today.getMonth();
-    if (filter === 'year') return due.getFullYear() === today.getFullYear();
     return true;
   },
 
-  filtered() {
-    const brands = this.load();
+  filteredDeals() {
     const status = document.getElementById('pl-filter-status')?.value || 'all';
-    const sector = document.getElementById('pl-filter-sector')?.value || 'all';
-    const website = document.getElementById('pl-filter-website')?.value || 'all';
     const origin = document.getElementById('pl-filter-origin')?.value || 'all';
     const due = document.getElementById('pl-filter-due')?.value || 'all';
-    const siteQ = (document.getElementById('pl-filter-site')?.value || '').trim().toLowerCase();
-    return brands.filter((row) => {
-      const closed = this.isClosed(row);
-      if (this.showClosed ? !closed : closed) return false;
-      if (this.showJobs && !this.isJob(row)) return false;
+    const q = (document.getElementById('pl-filter-site')?.value || '').trim().toLowerCase();
+    return this.load().filter((row) => {
+      if (this.listTab === 'leads' && row.status !== 'Pitched') return false;
+      if (this.listTab === 'contracts' && row.status === 'Pitched') return false;
+      if (this.listTab === 'contracts' && status === 'all' && this.isSettled(row)) return false;
       if (status !== 'all' && row.status !== status) return false;
-      if (sector !== 'all' && row.sector !== sector) return false;
-      const hasSite = !!(row.websitePitch || '').trim();
-      if (website === 'has' && !hasSite) return false;
-      if (website === 'none' && hasSite) return false;
       if (origin !== 'all' && row.origin !== origin) return false;
       if (!this.matchesDue(row, due)) return false;
-      if (siteQ && !(row.websitePitch || '').toLowerCase().includes(siteQ)) return false;
+      const category = document.getElementById('pl-filter-category')?.value || 'all';
+      if (category !== 'all' && String(row.category || '') !== category) return false;
+      if (q) {
+        const contactHay = this.contactsForAccount(row.accountId).map((item) => `${item.name} ${item.email} ${item.phone}`).join(' ');
+        const hay = `${row.name} ${row.title} ${row.websitePitch} ${row.contact} ${row.category} ${contactHay}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
   },
 
-  fillFilters(brands) {
+  fillFilters() {
     const statusEl = document.getElementById('pl-filter-status');
-    const sectorEl = document.getElementById('pl-filter-sector');
-    if (statusEl) {
-      const current = statusEl.value || 'all';
-      const opts = this.showClosed ? this.closedStatuses : this.openStatuses;
-      statusEl.innerHTML = this.showClosed
-        ? '<option value="Lost">Lost</option>'
-        : `<option value="all">All statuses</option>${opts.map((s) => `<option value="${this.escape(s)}">${this.escape(s)}</option>`).join('')}`;
-      statusEl.value = opts.includes(current) || current === 'all' ? current : (this.showClosed ? 'Lost' : 'all');
-      if (this.showClosed) statusEl.value = 'Lost';
-    }
-    if (sectorEl) {
-      const current = sectorEl.value || 'all';
-      const sectors = [...new Set(brands.map((b) => b.sector).filter(Boolean))].sort();
-      sectorEl.innerHTML = `<option value="all">All sectors</option>${sectors.map((s) => `<option value="${this.escape(s)}">${this.escape(s)}</option>`).join('')}`;
-      sectorEl.value = sectors.includes(current) || current === 'all' ? current : 'all';
+    if (!statusEl) return;
+    const current = statusEl.value || 'all';
+    const opts = this.listTab === 'leads' ? ['Pitched'] : this.contractStatuses;
+    statusEl.innerHTML = `<option value="all">${this.listTab === 'contracts' ? 'Open' : 'All Statuses'}</option>${opts.map((s) => `<option value="${this.escape(s)}">${this.escape(this.displayStatus(s))}</option>`).join('')}`;
+    statusEl.value = opts.includes(current) || current === 'all' ? current : 'all';
+    const categoryEl = document.getElementById('pl-filter-category');
+    if (categoryEl) {
+      const currentCat = categoryEl.value || 'all';
+      const cats = Array.from(new Set(this.loadStore().deals.map((row) => String(row.category || '').trim()).filter(Boolean)));
+      categoryEl.innerHTML = `<option value="all">All Types</option>${cats.map((cat) => `<option value="${this.escape(cat)}">${this.escape(cat)}</option>`).join('')}`;
+      categoryEl.value = cats.includes(currentCat) ? currentCat : 'all';
     }
   },
 
@@ -17686,9 +18388,9 @@ const PIPELINE = {
     if (!key) return rows;
     const dir = this.sortDir === 'desc' ? -1 : 1;
     return [...rows].sort((a, b) => {
-      if (key === 'pitchDate' || key === 'dueDate') {
-        const av = a[key] || '';
-        const bv = b[key] || '';
+      if (key === 'dueDate' || key === 'pitchDate') {
+        const av = a.dueDate || a.followUpDate || '';
+        const bv = b.dueDate || b.followUpDate || '';
         if (!av && !bv) return 0;
         if (!av) return 1;
         if (!bv) return -1;
@@ -17702,12 +18404,6 @@ const PIPELINE = {
     });
   },
 
-  formatPitchDate(value) {
-    const d = this.parseDate(value);
-    if (!d) return '—';
-    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-  },
-
   syncSortMarks() {
     document.querySelectorAll('[data-pl-sort]').forEach((el) => {
       const key = el.getAttribute('data-pl-sort');
@@ -17715,132 +18411,598 @@ const PIPELINE = {
     });
   },
 
-  tabClass(on) {
-    return on
-      ? 'px-3 py-1.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35'
-      : 'px-3 py-1.5 rounded-full text-[10px] font-bold text-slate-400 ring-1 ring-white/[0.06] hover:bg-white/[0.04] hover:text-slate-200';
-  },
-
-  showAllJobs() {
-    this.showClosed = false;
-    this.showJobs = false;
-    const statusEl = document.getElementById('pl-filter-status');
-    if (statusEl) statusEl.value = 'all';
+  setListTab(tab) {
+    this.listTab = tab === 'leads' || tab === 'accounts' ? tab : 'contracts';
     this.render();
   },
 
-  toggleClosedFolder() {
-    this.showClosed = true;
-    this.showJobs = false;
-    const statusEl = document.getElementById('pl-filter-status');
-    if (statusEl) statusEl.value = 'Lost';
-    this.render();
-  },
-
-  toggleJobsFilter() {
-    this.showJobs = true;
-    this.showClosed = false;
-    const statusEl = document.getElementById('pl-filter-status');
-    if (statusEl) statusEl.value = 'all';
-    this.render();
-  },
-
-  renderJobsPanel(rows) {
-    const panel = document.getElementById('pl-jobs-panel');
-    const list = document.getElementById('pl-jobs-list');
-    const count = document.getElementById('pl-jobs-count');
-    const btn = document.getElementById('pl-jobs-btn');
-    const allBtn = document.getElementById('pl-all-btn');
-    const closedBtn = document.getElementById('pl-closed-btn');
-    const onAll = !this.showJobs && !this.showClosed;
-    if (allBtn) allBtn.className = this.tabClass(onAll);
-    if (btn) btn.className = this.tabClass(this.showJobs);
-    if (closedBtn) closedBtn.className = this.tabClass(this.showClosed);
-    if (!panel || !list) return;
-    panel.classList.toggle('hidden', !this.showJobs);
-    if (!this.showJobs) return;
-    const jobs = rows.filter((row) => this.isJob(row));
-    if (count) count.textContent = `${jobs.length} job${jobs.length === 1 ? '' : 's'}`;
-    if (!jobs.length) {
-      list.innerHTML = '<p class="text-[11px] text-slate-500">No active jobs yet. Move a deal to Active to open the job workspace.</p>';
+  renderStudio() {
+    const root = document.getElementById('cs-pipeline-list');
+    if (!root) return;
+    const rows = this.load().filter((row) => !this.isClosed(row)).slice(0, 5);
+    if (!rows.length) {
+      root.innerHTML = '<p class="text-slate-500 px-1 py-2">No open pipeline contracts.</p>';
       return;
     }
-    list.innerHTML = jobs.map((row) => {
-      const production = this.normalizeProduction(row.production);
-      const openItems = production.deliverables.filter((item) => !item.done).length;
-      const needsDate = production.deliverables.filter((item) => !item.due).length;
-      return `<button type="button" onclick="PIPELINE.openDetail(${Number(row.id)})" class="w-full flex items-center justify-between gap-2 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] px-3 py-2 text-left hover:bg-white/[0.05] hover:ring-amber-500/30">
+    root.innerHTML = rows.map((row) => `
+      <button type="button" onclick="switchTab('creator-pipeline')" class="w-full flex items-center justify-between gap-2 bg-brand-black/50 border border-brand-border rounded px-2 py-1.5 text-left hover:border-brand-gold/40 transition">
         <span class="min-w-0">
-          <span class="block text-[12px] font-semibold text-white truncate">${this.escape(row.name)}</span>
-          <span class="block text-[10px] text-slate-500">${this.escape(row.status)} · ${openItems} open deliverable${openItems === 1 ? '' : 's'}${needsDate ? ` · ${needsDate} need a date` : ''}</span>
+          <span class="block text-[11px] font-semibold text-slate-100 truncate">${this.escape(row.name)}</span>
+          <span class="block text-[9px] text-slate-500 truncate">${this.escape(row.title || row.sector || row.contact || '')}</span>
         </span>
-        <span class="text-[10px] text-amber-300 font-mono">${this.escape(row.profit || '')}</span>
-      </button>`;
-    }).join('');
+        <span class="text-right shrink-0">
+          <span class="block text-[9px] font-bold text-brand-mint">${this.escape(row.status)}</span>
+          <span class="block text-[9px] text-brand-gold">${this.escape(row.profit || '')}</span>
+        </span>
+      </button>
+    `).join('');
+  },
+
+  renderDash() {
+    const root = document.getElementById('cc-pipeline-list');
+    if (!root) return;
+    const status = document.getElementById('cc-pipeline-status')?.value || 'all';
+    let rows = this.load();
+    if (status === 'all') rows = rows.filter((row) => !this.isClosed(row));
+    else rows = rows.filter((row) => row.status === this.mapLegacyStatus(status, row.origin) || row.status === status);
+    rows = this.sorted(rows).slice(0, 8);
+    if (!rows.length) {
+      root.innerHTML = '<p class="text-slate-500 px-1 py-2">No pipeline contracts for this status.</p>';
+      return;
+    }
+    root.innerHTML = rows.map((row) => `
+      <button type="button" onclick="PIPELINE.openFromDash(${this.js(row.id)})" class="w-full flex items-start justify-between gap-2 bg-white/[0.03] border border-white/10 rounded-lg px-2 py-1.5 text-left hover:border-gold-soft transition">
+        <span class="min-w-0">
+          <span class="block text-[11px] font-semibold text-slate-100 leading-snug break-words">${this.escape(row.name)}</span>
+          <span class="block text-[9px] text-slate-500 leading-snug break-words">${this.escape(row.title || row.sector || row.contact || '—')}</span>
+        </span>
+        <span class="text-right shrink-0 space-y-0.5">
+          <span class="inline-flex items-center text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full border ${this.statusBadgeClass(row.isOverdue ? 'Overdue' : row.status)}">${this.escape(row.isOverdue ? 'Overdue' : row.status)}</span>
+          <span class="block text-[9px] text-brand-gold font-mono tabular-nums">${this.escape(row.profit || '')}</span>
+        </span>
+      </button>
+    `).join('');
+  },
+
+  openFromDash(id) {
+    if (typeof switchTab === 'function') switchTab('creator-pipeline');
+    window.setTimeout(() => {
+      if (typeof this.mount === 'function') this.mount();
+      this.openDetail(id);
+    }, 80);
+  },
+
+  pipelineValue(rows) {
+    return rows.reduce((acc, curr) => acc + this.parseMoney(curr.profit || curr.estValue), 0);
   },
 
   mount() {
-    const statusSelect = document.getElementById('pl-status');
-    if (statusSelect) {
-      statusSelect.innerHTML = this.statuses.map((s) => `<option value="${this.escape(s)}">${this.escape(s)}</option>`).join('');
-    }
+    this.loadStore();
+    this.hydrateCloud();
     this.render();
+    if (this.drawer.dealId || this.drawer.mode) this.paintDrawer();
   },
 
   render() {
-    const body = document.getElementById('pl-rows');
-    const metrics = document.getElementById('pl-metrics');
     const all = this.load();
-    const openRows = all.filter((row) => !this.isClosed(row));
-    const closedRows = all.filter((row) => this.isClosed(row));
-    if (body) {
-      this.fillFilters(all);
-      const rows = this.sorted(this.filtered());
-      this.syncSortMarks();
-      this.renderJobsPanel(all);
-      const heading = document.getElementById('pl-heading');
-      const subhead = document.getElementById('pl-subhead');
-      const closedBtn = document.getElementById('pl-closed-btn');
-      if (heading) heading.textContent = this.showClosed ? 'Closed outreach' : 'Creator Pipeline';
-      if (subhead) {
-        subhead.textContent = this.showClosed
-          ? 'Lost folder. Change status on a record to move it back into the live pipeline.'
-          : 'One deal record from first pitch through paid. Click a business to open the job.';
-      }
-      if (closedBtn) {
-        closedBtn.textContent = closedRows.length ? `View Closed (${closedRows.length})` : 'View Closed';
-      }
-      if (metrics) {
-        const metricRows = this.showClosed ? closedRows : openRows;
-        const statusHtml = (this.showClosed ? this.closedStatuses : this.openStatuses).map((status) => {
-          const n = all.filter((row) => row.status === status).length;
-          return `<div class="pl-kpi">
-            <div class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">${this.escape(status)}</div>
-            <div class="text-lg font-bold text-slate-50 tracking-tight mt-1">${n}</div>
-          </div>`;
-        }).join('');
-        metrics.innerHTML = `<div class="pl-kpi">
-              <div class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.14em]">${this.showClosed ? 'Closed Value' : 'Total Pipeline'}</div>
-              <div id="pl-total" class="text-lg font-bold text-amber-100 tracking-tight mt-1">$${this.pipelineValue(metricRows).toLocaleString()}</div>
-            </div>${statusHtml}`;
-      }
-      if (!rows.length) {
-        body.innerHTML = `<tr><td colspan="3" class="px-3 py-10 text-center text-slate-500 text-xs">${this.showClosed ? 'No closed outreach yet.' : 'No businesses match these filters.'}</td></tr>`;
+    const heading = document.getElementById('pl-heading');
+    const subhead = document.getElementById('pl-subhead');
+    if (heading) heading.textContent = this.listTab === 'accounts' ? 'Accounts' : this.listTab === 'leads' ? 'Leads' : 'Contracts';
+    if (subhead) {
+      subhead.textContent = this.listTab === 'accounts'
+        ? 'Saved companies. Open an account to see its leads and contracts.'
+        : this.listTab === 'leads'
+          ? 'Open reach-outs. Start a contract when the other side responds.'
+          : 'Active work on an account. Open a contract to continue the job.';
+    }
+    const leadsBtn = document.getElementById('pl-leads-btn');
+    const contractsBtn = document.getElementById('pl-contracts-btn');
+    const accountsBtn = document.getElementById('pl-accounts-btn');
+    if (leadsBtn) leadsBtn.className = this.tabClass(this.listTab === 'leads');
+    if (contractsBtn) contractsBtn.className = this.tabClass(this.listTab === 'contracts');
+    if (accountsBtn) accountsBtn.className = this.tabClass(this.listTab === 'accounts');
+    ['pl-filter-status-wrap', 'pl-filter-type-wrap', 'pl-filter-origin-wrap', 'pl-filter-due-wrap'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden', this.listTab === 'accounts' || (this.listTab === 'leads' && id === 'pl-filter-status-wrap'));
+    });
+    const metrics = document.getElementById('pl-metrics');
+    if (metrics) {
+      if (this.listTab === 'leads') {
+        const leads = all.filter((row) => row.status === 'Pitched');
+        const due = leads.filter((row) => row.followUpDate && row.followUpDate <= this.todayKey()).length;
+        metrics.innerHTML = `<div class="pl-kpi"><div class="text-[9px] font-bold text-slate-400 tracking-[0.14em]">Open Leads</div><div class="text-lg font-bold text-slate-50 tracking-tight mt-1">${leads.length}</div></div><div class="pl-kpi"><div class="text-[9px] font-bold text-slate-400 tracking-[0.14em]">Follow-Up Due</div><div class="text-lg font-bold text-amber-100 tracking-tight mt-1">${due}</div></div>`;
+      } else if (this.listTab === 'accounts') {
+        metrics.innerHTML = `<div class="pl-kpi"><div class="text-[9px] font-bold text-slate-400 tracking-[0.14em]">Accounts</div><div class="text-lg font-bold text-slate-50 tracking-tight mt-1">${this.accounts().length}</div></div>`;
       } else {
-        body.innerHTML = rows.map((row) => {
-          return `<tr onclick="PIPELINE.openDetail(${Number(row.id)})" class="hover:bg-white/[0.03] cursor-pointer">
-            <td class="py-2.5 px-3 text-slate-50 font-bold whitespace-nowrap">${this.escape(row.name)}</td>
-            <td class="py-2.5 px-3 text-amber-300 whitespace-nowrap">${this.escape(row.status)}</td>
-            <td class="py-2.5 px-3 text-slate-400 whitespace-nowrap font-mono text-[10px]">${this.escape(this.formatPitchDate(row.dueDate || row.pitchDate))}</td>
-          </tr>`;
-        }).join('');
+        const open = all.filter((row) => row.status === 'Active' || row.status === 'Invoice Sent');
+        const overdue = all.filter((row) => row.isOverdue).length;
+        metrics.innerHTML = `<div class="pl-kpi"><div class="text-[9px] font-bold text-slate-400 tracking-[0.14em]">Open Contracts</div><div class="text-lg font-bold text-slate-50 tracking-tight mt-1">${open.length}</div></div><div class="pl-kpi"><div class="text-[9px] font-bold text-slate-400 tracking-[0.14em]">Open Value</div><div class="text-lg font-bold text-amber-100 tracking-tight mt-1">$${this.pipelineValue(open).toLocaleString()}</div></div>${overdue ? `<div class="pl-kpi"><div class="text-[9px] font-bold text-rose-300 tracking-[0.14em]">Overdue</div><div class="text-lg font-bold text-rose-200 tracking-tight mt-1">${overdue}</div></div>` : ''}`;
       }
     }
-    if (typeof this.renderDash === 'function') this.renderDash();
-    if (typeof this.renderStudio === 'function') this.renderStudio();
+    this.paintListHead();
+    if (this.listTab === 'accounts') this.renderAccounts();
+    else this.renderDeals();
+    this.renderDash();
+    this.renderStudio();
+    if (typeof TASK_MANAGER !== 'undefined' && TASK_MANAGER.render) TASK_MANAGER.render();
+    const billingView = document.getElementById('view-ent-invoices');
+    if (typeof INVOICES !== 'undefined' && billingView && !billingView.classList.contains('hidden') && INVOICES.render) {
+      INVOICES.render();
+    }
   },
 
-  setOrigin(origin, opts) {
+  paintListHead() {
+    const head = document.getElementById('pl-head');
+    if (!head) return;
+    if (this.listTab === 'accounts') {
+      head.innerHTML = `<th class="py-2.5 px-3 font-semibold">Account</th><th class="py-2.5 px-3 font-semibold">Contact</th><th class="py-2.5 px-3 font-semibold">Leads</th><th class="py-2.5 px-3 font-semibold">Contracts</th><th class="py-2.5 px-3 font-semibold text-right">Paid</th>`;
+      return;
+    }
+    if (this.listTab === 'leads') {
+      head.innerHTML = `<th class="py-2.5 px-3 font-semibold w-[42%]"><button type="button" onclick="PIPELINE.sortBy('name')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Account <span data-pl-sort="name" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold">Direction</th><th class="py-2.5 px-3 font-semibold"><button type="button" onclick="PIPELINE.sortBy('dueDate')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Follow-Up <span data-pl-sort="dueDate" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold text-right">Value</th>`;
+      return;
+    }
+    head.innerHTML = `<th class="py-2.5 px-3 font-semibold w-[34%]"><button type="button" onclick="PIPELINE.sortBy('title')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Contract <span data-pl-sort="title" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold"><button type="button" onclick="PIPELINE.sortBy('name')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Account <span data-pl-sort="name" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold w-[18%]"><button type="button" onclick="PIPELINE.sortBy('status')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Status <span data-pl-sort="status" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold"><button type="button" onclick="PIPELINE.sortBy('dueDate')" class="inline-flex items-center gap-1.5 tracking-wider hover:text-amber-200">Follow-Up <span data-pl-sort="dueDate" class="text-amber-400/80 font-mono text-[10px]"></span></button></th><th class="py-2.5 px-3 font-semibold text-right">Value</th>`;
+  },
+
+  renderDeals() {
+    const body = document.getElementById('pl-rows');
+    if (!body) return;
+    this.fillFilters();
+    const rows = this.sorted(this.filteredDeals());
+    this.syncSortMarks();
+    const cols = this.listTab === 'leads' ? 4 : 5;
+    if (!rows.length) {
+      body.innerHTML = `<tr><td colspan="${cols}" class="px-3 py-10 text-center text-slate-500 text-xs">${this.listTab === 'leads' ? 'No open leads. Add a reach-out to start.' : 'No contracts in this list. Start a contract from a lead when they respond.'}</td></tr>`;
+      return;
+    }
+    if (this.listTab === 'leads') {
+      body.innerHTML = rows.map((row) => `<tr class="hover:bg-white/[0.03] cursor-pointer" onclick="PIPELINE.openDetail(${this.js(row.id)})">
+        <td class="py-2.5 px-3">
+          <div class="text-slate-50 font-bold">${this.escape(row.name)}</div>
+          <div class="text-[10px] text-slate-500">${this.escape(row.title || row.contact || 'Reach-out')}</div>
+        </td>
+        <td class="py-2.5 px-3 text-slate-400">${this.escape(row.direction === 'inbound' ? 'Inbound' : 'Outbound')}</td>
+        <td class="py-2.5 px-3 text-slate-400 whitespace-nowrap font-mono text-[10px]">${this.escape(this.formatPitchDate(row.dueDate || row.followUpDate))}</td>
+        <td class="py-2.5 px-3 text-right text-amber-200 font-mono text-[10px]">${this.escape(row.profit || '—')}</td>
+      </tr>`).join('');
+      return;
+    }
+    body.innerHTML = rows.map((row) => {
+      const overdue = row.isOverdue ? `<span class="ml-1 text-[10px] text-rose-300">Overdue</span>` : '';
+      return `<tr class="hover:bg-white/[0.03]">
+        <td class="py-2.5 px-3 cursor-pointer" onclick="PIPELINE.openDetail(${this.js(row.id)})">
+          <div class="text-slate-50 font-bold">${this.escape(row.title || 'Untitled contract')}</div>
+        </td>
+        <td class="py-2.5 px-3 cursor-pointer text-slate-300" onclick="PIPELINE.openAccount(${this.js(row.accountId)})">${this.escape(row.name)}</td>
+        <td class="py-2.5 px-3 whitespace-nowrap" onclick="event.stopPropagation()">
+          <select onchange="PIPELINE.changeStatus(${this.js(row.id)}, this.value)" class="bg-transparent rounded-full px-2 py-0.5 text-[10px] font-bold cursor-pointer border ${this.statusBadgeClass(row.status)}">
+            ${this.contractStatuses.map((status) => `<option value="${this.escape(status)}" ${row.status === status ? 'selected' : ''}>${this.escape(this.displayStatus(status))}</option>`).join('')}
+          </select>${overdue}
+        </td>
+        <td class="py-2.5 px-3 text-slate-400 whitespace-nowrap font-mono text-[10px] cursor-pointer" onclick="PIPELINE.openDetail(${this.js(row.id)})">${this.escape(this.formatPitchDate(row.dueDate || row.followUpDate))}</td>
+        <td class="py-2.5 px-3 text-right text-amber-200 font-mono text-[10px] cursor-pointer" onclick="PIPELINE.openDetail(${this.js(row.id)})">${this.escape(row.profit || '—')}</td>
+      </tr>`;
+    }).join('');
+  },
+
+  renderAccounts() {
+    const body = document.getElementById('pl-rows');
+    if (!body) return;
+    const q = (document.getElementById('pl-filter-site')?.value || '').trim().toLowerCase();
+    let rows = this.accounts();
+    if (q) rows = rows.filter((account) => `${account.name} ${account.contactInfo} ${account.website}`.toLowerCase().includes(q));
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="5" class="px-3 py-10 text-center text-slate-500 text-xs">No accounts saved yet.</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map((account) => {
+      const deals = this.dealsForAccount(account.id);
+      const leads = deals.filter((deal) => deal.status === 'Pitched').length;
+      const contracts = deals.filter((deal) => deal.status !== 'Pitched').length;
+      const revenue = this.lifetimeRevenue(account.id);
+      return `<tr class="hover:bg-white/[0.03] cursor-pointer" onclick="PIPELINE.openAccount(${this.js(account.id)})">
+        <td class="py-2.5 px-3 text-slate-50 font-bold">${this.escape(account.name)}</td>
+        <td class="py-2.5 px-3 text-slate-400">${this.escape(account.contactInfo || '—')}</td>
+        <td class="py-2.5 px-3 text-slate-300">${leads}</td>
+        <td class="py-2.5 px-3 text-slate-300">${contracts}</td>
+        <td class="py-2.5 px-3 text-right text-amber-200 font-mono text-[10px]">${revenue ? this.formatMoney(revenue) : '—'}</td>
+      </tr>`;
+    }).join('');
+  },
+
+  openCreate(accountId) {
+    this.closeLeadMail();
+    this.leadMail = { open: false, to: '', subject: '', body: '', status: '' };
+    this.drawer = { mode: 'create', dealId: '', accountId: accountId || '', focus: '', pendingCancel: false, editSection: '', accountMenu: false, historyMenu: false };
+    this.paintDrawer();
+  },
+
+  openDetail(id) {
+    const deal = this.dealById(id) || this.load().find((row) => String(row.id) === String(id));
+    if (!deal) return;
+    this.drawer = { mode: 'record', dealId: deal.id, accountId: deal.accountId, focus: '', pendingCancel: false, editSection: '', accountMenu: false, historyMenu: false };
+    this.draftDeliverables = this.normalizeProduction(deal.production).deliverables.map((item) => ({ ...item }));
+    this.paintDrawer();
+  },
+
+  openAccount(accountId) {
+    if (!accountId) return;
+    this.closeDetail();
+    if (typeof WORKSPACE !== 'undefined' && WORKSPACE.openAccount) WORKSPACE.openAccount(accountId);
+    else this.openCreate(accountId);
+  },
+
+  attachAccountMedia(accountId, fileId, label) {
+    const account = this.accountById(accountId);
+    if (!account || !fileId) return;
+    const mediaIds = Array.isArray(account.mediaIds) ? account.mediaIds.map(String) : [];
+    if (!mediaIds.includes(String(fileId))) mediaIds.push(String(fileId));
+    const mediaLabels = { ...(account.mediaLabels || {}) };
+    const nextLabel = String(label || '').trim();
+    if (nextLabel) mediaLabels[String(fileId)] = nextLabel;
+    this.upsertAccount({ ...account, mediaIds, mediaLabels }, { silent: true });
+  },
+
+  removeAccountMedia(accountId, fileId) {
+    const account = this.accountById(accountId);
+    if (!account) return;
+    const mediaLabels = { ...(account.mediaLabels || {}) };
+    delete mediaLabels[String(fileId)];
+    this.upsertAccount({ ...account, mediaIds: (account.mediaIds || []).filter((item) => String(item) !== String(fileId)), mediaLabels }, { silent: true });
+  },
+
+  setAccountMediaLabel(accountId, fileId, label) {
+    const account = this.accountById(accountId);
+    if (!account || !fileId) return;
+    const mediaLabels = { ...(account.mediaLabels || {}) };
+    const nextLabel = String(label || '').trim();
+    if (nextLabel) mediaLabels[String(fileId)] = nextLabel;
+    else delete mediaLabels[String(fileId)];
+    this.upsertAccount({ ...account, mediaLabels }, { silent: true });
+  },
+
+  closeDetail() {
+    this.closeLeadMail();
+    this.drawer = { mode: '', dealId: '', accountId: '', focus: '', pendingCancel: false, editSection: '', accountMenu: false, historyMenu: false };
+    const drawer = document.getElementById('pl-drawer');
+    if (drawer) {
+      drawer.classList.add('hidden');
+      drawer.classList.remove('is-compose');
+      drawer.style.right = '';
+      drawer.style.left = '';
+    }
+  },
+
+  paintDrawer() {
+    const drawer = document.getElementById('pl-drawer');
+    if (!drawer) return;
+    drawer.classList.remove('hidden');
+    if (this.drawer.mode === 'create') this.paintCreateDrawer();
+    else {
+      this.closeLeadMail();
+      this.paintRecordDrawer();
+    }
+    this.syncLeadMailLayout();
+  },
+
+  paintCreateDrawer() {
+    const header = document.getElementById('pl-drawer-header');
+    const body = document.getElementById('pl-drawer-body');
+    const foot = document.getElementById('pl-drawer-foot');
+    const account = this.drawer.accountId ? this.accountById(this.drawer.accountId) : null;
+    if (header) {
+      header.innerHTML = `<div class="flex items-center justify-between gap-2">
+        <div>
+          <p class="text-[9px] font-bold tracking-[0.14em] text-amber-300">New Lead</p>
+          <h2 class="text-sm font-black text-slate-50">${account ? this.escape(account.name) : 'New Lead'}</h2>
+        </div>
+        <button type="button" onclick="PIPELINE.closeDetail()" class="text-slate-400 hover:text-white">✕</button>
+      </div>`;
+    }
+    if (body) {
+      body.innerHTML = `
+        <label class="space-y-1 block relative">
+          <span class="block text-[11px] text-slate-400">Account</span>
+          <input id="pl-name" type="text" value="${this.escape(account ? account.name : '')}" oninput="PIPELINE.onAccountTypeahead(this.value)" onfocus="PIPELINE.onAccountTypeahead(this.value)" placeholder="Brand or company" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
+          <div id="pl-account-suggest" class="hidden absolute z-10 left-0 right-0 mt-1 rounded-xl ring-1 ring-white/[0.08] bg-[#060A13] p-1 max-h-40 overflow-y-auto"></div>
+        </label>
+        <label class="space-y-1 block">
+          <span class="block text-[11px] text-slate-400">Contact Info</span>
+          <input id="pl-contact" type="text" value="${this.escape(account ? account.contactInfo : '')}" placeholder="name@brand.com / @handle" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-amber-500/40">
+        </label>
+        <div class="space-y-1">
+          <span class="block text-[11px] text-slate-400">Direction</span>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.03] ring-1 ring-white/[0.08]">
+            <button type="button" id="pl-origin-we" onclick="PIPELINE.setOrigin('we')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35">We pitched them</button>
+            <button type="button" id="pl-origin-them" onclick="PIPELINE.setOrigin('them')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200">They pitched us</button>
+          </div>
+          <input id="pl-origin" type="hidden" value="we">
+        </div>
+        <label class="space-y-1 block">
+          <span class="block text-[11px] text-slate-400">Est. Value <span class="text-slate-500">(optional)</span></span>
+          <input id="pl-profit" type="text" inputmode="decimal" placeholder="Leave blank if unknown" onblur="PIPELINE.formatValueField()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
+        </label>
+        <input id="pl-status" type="hidden" value="Pitched">
+        <label class="space-y-1 block">
+          <span class="block text-[11px] text-slate-400">Follow-Up Date</span>
+          <input id="pl-due" type="date" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200 [color-scheme:dark]">
+        </label>
+        <details id="pl-more" class="rounded-xl ring-1 ring-white/[0.06] bg-white/[0.02] px-3 py-2">
+          <summary class="cursor-pointer text-xs font-semibold text-amber-300 select-none">More Details</summary>
+          <div class="grid grid-cols-1 gap-3 pt-3">
+            <label class="space-y-1"><span class="block text-[11px] text-slate-400">Company Sector</span><input id="pl-sector" type="text" value="${this.escape(account ? account.sector : '')}" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200"></label>
+            <label class="space-y-1"><span class="block text-[11px] text-slate-400">Website Pitch</span><input id="pl-website" type="text" value="${this.escape(account ? account.website : '')}" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200"></label>
+            <label class="space-y-1"><span class="block text-[11px] text-slate-400">Lead Title</span><input id="pl-title" type="text" placeholder="July Summer Drop" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200"></label>
+            <label class="space-y-1"><span class="block text-[11px] text-slate-400">Type</span><input id="pl-category" type="text" placeholder="Sponsorship, freelance, consulting…" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200"></label>
+            <label class="space-y-1"><span class="block text-[11px] text-slate-400">Pitch Description</span><textarea id="pl-description" rows="3" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200"></textarea></label>
+          </div>
+        </details>
+        <input id="pl-account-id" type="hidden" value="${this.escape(account ? account.id : '')}">
+        <p id="pl-handoff-note" class="hidden text-[11px] text-amber-300"></p>
+      `;
+    }
+    if (foot) {
+      foot.innerHTML = `<div class="flex justify-end gap-2">
+        <button type="button" onclick="PIPELINE.closeDetail()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
+        <button type="button" onclick="PIPELINE.openLeadMail()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Send Email</button>
+        <button type="button" onclick="PIPELINE.saveCreate()" class="px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save Lead</button>
+      </div>`;
+    }
+  },
+
+  emailFromContact(value) {
+    const match = String(value || '').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    return match ? match[0] : '';
+  },
+
+  persistCreate() {
+    const name = (document.getElementById('pl-name')?.value || '').trim();
+    const note = document.getElementById('pl-handoff-note');
+    if (!name) {
+      if (note) { note.textContent = 'Add an account name.'; note.classList.remove('hidden'); }
+      return null;
+    }
+    this.formatValueField();
+    const existing = this.drawer.dealId ? this.dealById(this.drawer.dealId) : null;
+    const accountId = document.getElementById('pl-account-id')?.value || this.drawer.accountId;
+    const account = this.upsertAccount({
+      id: accountId || undefined,
+      name,
+      contactInfo: (document.getElementById('pl-contact')?.value || '').trim(),
+      sector: (document.getElementById('pl-sector')?.value || '').trim(),
+      website: (document.getElementById('pl-website')?.value || '').trim()
+    });
+    if (!account) return null;
+    const origin = document.getElementById('pl-origin')?.value || 'we';
+    const estValue = this.formatMoney(document.getElementById('pl-profit')?.value || '') || (document.getElementById('pl-profit')?.value || '');
+    const { deal, created } = this.saveDealRecord({
+      ...(existing || {}),
+      id: existing ? existing.id : '',
+      accountId: account.id,
+      title: (document.getElementById('pl-title')?.value || '').trim(),
+      direction: origin === 'them' ? 'inbound' : 'outbound',
+      status: existing ? existing.status : 'Pitched',
+      estValue,
+      followUpDate: document.getElementById('pl-due')?.value || '',
+      description: (document.getElementById('pl-description')?.value || '').trim(),
+      contactIds: this.contactsForAccount(account.id).map((row) => row.id),
+      category: (document.getElementById('pl-category')?.value || '').trim(),
+      kind: existing && existing.kind ? existing.kind : 'opportunity'
+    });
+    this.drawer.accountId = account.id;
+    this.drawer.dealId = deal.id;
+    const idInput = document.getElementById('pl-account-id');
+    if (idInput) idInput.value = account.id;
+    return { account, deal, created };
+  },
+
+  ensureLeadMailDrawer() {
+    let mail = document.getElementById('pl-mail-drawer');
+    if (mail) return mail;
+    const host = document.getElementById('view-creator-pipeline') || document.body;
+    host.insertAdjacentHTML('beforeend', `<aside id="pl-mail-drawer" class="hidden fixed top-[7.25rem] right-0 z-[360] h-[calc(100%-12.25rem)] w-full max-w-[420px] border-l border-white/[0.08] flex flex-col text-slate-200" aria-label="Reach email" style="background:#060A13;box-shadow:-24px 0 48px rgba(0,0,0,0.45)">
+      <div class="shrink-0 border-b border-white/[0.06] px-4 py-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[9px] font-bold tracking-[0.14em] text-amber-300">Reach Email</p>
+            <h2 class="text-sm font-black text-slate-50">New Message</h2>
+          </div>
+          <button type="button" onclick="PIPELINE.closeLeadMail()" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+      </div>
+      <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
+        <label class="space-y-1 block">
+          <span class="block text-[11px] text-slate-400">To</span>
+          <input id="pl-mail-to" type="text" placeholder="name@brand.com" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
+        </label>
+        <label class="space-y-1 block">
+          <span class="block text-[11px] text-slate-400">Subject</span>
+          <input id="pl-mail-subject" type="text" placeholder="Subject" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
+        </label>
+        <label class="space-y-1 block">
+          <span class="block text-[11px] text-slate-400">Message</span>
+          <textarea id="pl-mail-body" rows="10" placeholder="Write the reach-out" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200"></textarea>
+        </label>
+        <p id="pl-mail-status" class="text-[11px] text-slate-400">Sends from the connected Gmail or Outlook account.</p>
+      </div>
+      <div class="shrink-0 border-t border-white/[0.06] px-4 py-3">
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="PIPELINE.closeLeadMail()" class="px-3 py-1.5 rounded-full bg-white/[0.03] ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-300">Cancel</button>
+          <button type="button" onclick="PIPELINE.sendLeadMail()" class="px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Send</button>
+        </div>
+      </div>
+    </aside>`);
+    return document.getElementById('pl-mail-drawer');
+  },
+
+  syncLeadMailLayout() {
+    const drawer = document.getElementById('pl-drawer');
+    const mail = this.ensureLeadMailDrawer();
+    const open = !!(this.leadMail && this.leadMail.open && this.drawer.mode === 'create');
+    if (drawer) {
+      drawer.classList.toggle('is-compose', open);
+      drawer.style.right = open ? 'auto' : '';
+      drawer.style.left = open ? 'max(1rem, calc(50% - 230px))' : '';
+    }
+    if (mail) {
+      mail.classList.toggle('hidden', !open);
+      mail.style.display = open ? 'flex' : 'none';
+    }
+  },
+
+  captureLeadMail() {
+    const to = document.getElementById('pl-mail-to');
+    const subject = document.getElementById('pl-mail-subject');
+    const body = document.getElementById('pl-mail-body');
+    if (to) this.leadMail.to = to.value;
+    if (subject) this.leadMail.subject = subject.value;
+    if (body) this.leadMail.body = body.value;
+  },
+
+  paintLeadMail() {
+    const to = document.getElementById('pl-mail-to');
+    const subject = document.getElementById('pl-mail-subject');
+    const body = document.getElementById('pl-mail-body');
+    const status = document.getElementById('pl-mail-status');
+    if (to) to.value = this.leadMail.to || '';
+    if (subject) subject.value = this.leadMail.subject || '';
+    if (body) body.value = this.leadMail.body || '';
+    if (status) status.textContent = this.leadMail.status || 'Sends from the connected Gmail or Outlook account.';
+  },
+
+  openLeadMail() {
+    if (this.drawer.mode !== 'create') this.openCreate();
+    this.ensureLeadMailDrawer();
+    const name = (document.getElementById('pl-name')?.value || '').trim();
+    const contact = (document.getElementById('pl-contact')?.value || '').trim();
+    const title = (document.getElementById('pl-title')?.value || '').trim();
+    this.leadMail.open = true;
+    this.leadMail.to = this.leadMail.to || this.emailFromContact(contact);
+    this.leadMail.subject = this.leadMail.subject || title || name;
+    this.leadMail.status = '';
+    this.paintLeadMail();
+    this.syncLeadMailLayout();
+    const to = document.getElementById('pl-mail-to');
+    if (to) to.focus();
+  },
+
+  closeLeadMail() {
+    if (this.leadMail && this.leadMail.open) this.captureLeadMail();
+    this.leadMail.open = false;
+    this.syncLeadMailLayout();
+  },
+
+  async sendLeadMail() {
+    this.captureLeadMail();
+    const status = document.getElementById('pl-mail-status');
+    const to = String(this.leadMail.to || '').trim();
+    if (!to) {
+      this.leadMail.status = 'Add a recipient before sending.';
+      if (status) status.textContent = this.leadMail.status;
+      return;
+    }
+    const saved = this.persistCreate();
+    if (!saved) {
+      this.leadMail.status = 'Add an account name on the lead before sending.';
+      if (status) status.textContent = this.leadMail.status;
+      const nameField = document.getElementById('pl-name');
+      if (nameField) nameField.focus();
+      return;
+    }
+    if (saved.created) {
+      this.logAccountEvent(saved.account.id, {
+        type: 'deal_created',
+        dealId: saved.deal.id,
+        dealTitle: saved.deal.title,
+        summary: `Created new lead: ${saved.deal.title || saved.account.name}${saved.deal.estValue ? ` (${saved.deal.estValue})` : ''}`
+      });
+    }
+    this.leadMail.status = 'Sending…';
+    if (status) status.textContent = this.leadMail.status;
+    try {
+      if (typeof WORKSPACE === 'undefined') throw new Error('Email is not available.');
+      const token = await WORKSPACE.token();
+      const res = await fetch(`${WORKSPACE.apiBase()}/api/email/send`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to,
+          subject: this.leadMail.subject,
+          body: this.leadMail.body
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) throw new Error(data.error || 'Send failed.');
+      const sent = data.sent || {};
+      const threadId = String(sent.threadId || sent.id || `local-${Date.now()}`);
+      WORKSPACE.upsertConversation({
+        threadId,
+        dealId: saved.deal.id,
+        accountId: saved.account.id,
+        contactId: (saved.deal.contactIds && saved.deal.contactIds[0]) || '',
+        subject: this.leadMail.subject,
+        unread: false,
+        message: {
+          id: String(sent.id || `out-${Date.now()}`),
+          threadId,
+          subject: this.leadMail.subject,
+          snippet: String(this.leadMail.body || '').slice(0, 160),
+          body: this.leadMail.body,
+          from: { name: 'Me', address: '' },
+          to: [{ name: '', address: to }],
+          receivedAt: new Date().toISOString(),
+          unread: false,
+          direction: 'outbound'
+        }
+      });
+      this.logAccountEvent(saved.account.id, { type: 'email_sent', dealId: saved.deal.id, summary: `Email sent: ${this.leadMail.subject || 'Reach email'}` });
+      this.leadMail = { open: false, to, subject: '', body: '', status: '' };
+      this.syncLeadMailLayout();
+      const note = document.getElementById('pl-handoff-note');
+      if (note) {
+        note.textContent = 'Reach email sent. The lead is saved.';
+        note.classList.remove('hidden');
+      }
+      this.listTab = 'leads';
+      this.render();
+    } catch (err) {
+      const raw = (err && err.message) || '';
+      this.leadMail.status = /not_connected|not_signed_in/i.test(raw)
+        ? 'Connect Gmail or Outlook to send this email. The lead is saved.'
+        : (raw || 'Could not send email. Connect Gmail or Outlook first.');
+      if (status) status.textContent = this.leadMail.status;
+    }
+  },
+
+  onAccountTypeahead(value) {
+    const box = document.getElementById('pl-account-suggest');
+    if (!box) return;
+    const q = String(value || '').trim().toLowerCase();
+    const matches = this.accounts().filter((account) => !q || account.name.toLowerCase().includes(q)).slice(0, 8);
+    if (!matches.length) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = matches.map((account) => `<button type="button" onclick="PIPELINE.pickAccount(${this.js(account.id)})" class="w-full text-left px-2 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-white/[0.04]">${this.escape(account.name)}<span class="block text-[10px] text-slate-500">${this.escape(account.contactInfo || '')}</span></button>`).join('');
+  },
+
+  pickAccount(id) {
+    const account = this.accountById(id);
+    if (!account) return;
+    this.drawer.accountId = account.id;
+    const set = (elId, value) => { const el = document.getElementById(elId); if (el) el.value = value || ''; };
+    set('pl-name', account.name);
+    set('pl-contact', account.contactInfo);
+    set('pl-sector', account.sector);
+    set('pl-website', account.website);
+    set('pl-account-id', account.id);
+    const box = document.getElementById('pl-account-suggest');
+    if (box) box.classList.add('hidden');
+  },
+
+  setOrigin(origin) {
     const next = origin === 'them' ? 'them' : 'we';
     const hidden = document.getElementById('pl-origin');
     if (hidden) hidden.value = next;
@@ -17850,12 +19012,6 @@ const PIPELINE = {
     const off = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200';
     if (we) we.className = next === 'we' ? on : off;
     if (them) them.className = next === 'them' ? on : off;
-    const statusEl = document.getElementById('pl-status');
-    const id = document.getElementById('pl-id')?.value;
-    if (statusEl && !id && !(opts && opts.keepStatus)) {
-      statusEl.value = next === 'them' ? 'Inbound' : 'Pitched';
-    }
-    this.syncDrawerSections();
   },
 
   formatValueField() {
@@ -17865,234 +19021,304 @@ const PIPELINE = {
     if (formatted) el.value = formatted;
   },
 
-  formatInvoiceAmount() {
-    const el = document.getElementById('pl-inv-amount');
-    if (!el) return;
-    const formatted = this.formatMoney(el.value);
-    if (formatted) el.value = formatted;
-  },
-
-  pipelineClientDraft() {
-    const company = (document.getElementById('pl-name')?.value || '').trim();
-    const contact = (document.getElementById('pl-contact')?.value || '').trim();
-    const parts = contact.split(/[\/,|]/).map((part) => part.trim()).filter(Boolean);
-    const emailMatch = contact.match(/[^\s\/,|]+@[^\s\/,|]+/);
-    const email = emailMatch ? emailMatch[0] : '';
-    const name = parts.find((part) => !/@/.test(part)) || company;
-    return {
-      name: name || company,
-      company,
-      email,
-      location: '',
-      timezone: '',
-      currency: 'USD',
-      defaultTerms: 'Net 15'
-    };
-  },
-
-  matchClient(dealName, clientId) {
-    if (typeof INVOICES === 'undefined') return null;
-    INVOICES.load();
-    if (clientId) {
-      const saved = INVOICES.clients.find((row) => String(row.id) === String(clientId));
-      if (saved) return saved;
+  saveCreate() {
+    const saved = this.persistCreate();
+    if (!saved) return;
+    if (saved.created) {
+      this.logAccountEvent(saved.account.id, {
+        type: 'deal_created',
+        dealId: saved.deal.id,
+        dealTitle: saved.deal.title,
+        summary: `Created new lead: ${saved.deal.title || saved.account.name}${saved.deal.estValue ? ` (${saved.deal.estValue})` : ''}`
+      });
     }
-    const needle = String(dealName || '').trim().toLowerCase();
-    if (!needle) return null;
-    return INVOICES.clients.find((row) => String(row.company || '').toLowerCase() === needle || String(row.name || '').toLowerCase() === needle) || null;
+    this.closeLeadMail();
+    this.listTab = 'leads';
+    this.render();
+    this.openDetail(saved.deal.id);
   },
 
-  clientSearchText(client) {
-    return [client && client.company, client && client.name, client && client.email]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .replace(/\s+/g, ' ');
+  currentDeal() {
+    return this.drawer.dealId ? this.dealById(this.drawer.dealId) : null;
   },
 
-  clientMatchesQuery(client, query) {
-    const needle = String(query || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    if (!needle) return true;
-    return this.clientSearchText(client).includes(needle);
+  isEditing(section) {
+    return this.drawer.editSection === section;
   },
 
-  clientOptionLabel(client) {
-    const company = client.company || client.name || 'Client';
-    return client.company && client.name && client.company !== client.name ? `${company} · ${client.name}` : company;
+  toggleAccountMenu() {
+    this.drawer.accountMenu = !this.drawer.accountMenu;
+    this.drawer.historyMenu = false;
+    this.paintDrawer();
   },
 
-  bindClientMenu() {
-    if (this.clientMenuBound) return;
-    this.clientMenuBound = true;
-    document.addEventListener('click', (event) => {
-      const wrap = document.getElementById('pl-inv-client-wrap');
-      if (!wrap || wrap.contains(event.target)) return;
-      this.closeClientMenu();
-    });
+  toggleHistoryMenu() {
+    this.drawer.historyMenu = !this.drawer.historyMenu;
+    this.drawer.accountMenu = false;
+    this.paintDrawer();
   },
 
-  closeClientMenu() {
-    const menu = document.getElementById('pl-inv-client-menu');
-    if (menu) menu.classList.add('hidden');
+  startEdit(section) {
+    this.drawer.editSection = section;
+    this.drawer.accountMenu = false;
+    this.drawer.historyMenu = false;
+    this.paintDrawer();
   },
 
-  toggleClientMenu(event) {
-    if (event) event.stopPropagation();
-    this.bindClientMenu();
-    const menu = document.getElementById('pl-inv-client-menu');
-    if (!menu) return;
-    const opening = menu.classList.contains('hidden');
-    menu.classList.toggle('hidden', !opening);
-    if (opening) {
-      const search = document.getElementById('pl-inv-client-search');
-      if (search) search.focus();
+  cancelEdit() {
+    const deal = this.currentDeal();
+    if (deal) this.draftDeliverables = this.normalizeProduction(deal.production).deliverables.map((item) => ({ ...item }));
+    this.drawer.editSection = '';
+    this.paintDrawer();
+  },
+
+  saveEdit() {
+    const section = this.drawer.editSection;
+    const deal = this.currentDeal();
+    const account = deal ? this.accountById(deal.accountId) : null;
+    if (!deal || !account) return;
+    if (section === 'overview') {
+      this.upsertAccount({
+        ...account,
+        name: (document.getElementById('pl-edit-name')?.value || account.name).trim() || account.name,
+        contactInfo: (document.getElementById('pl-edit-contact')?.value || '').trim(),
+        website: (document.getElementById('pl-edit-link')?.value || '').trim(),
+        notes: (document.getElementById('pl-edit-note')?.value || '').trim(),
+        driveFolderUrl: (document.getElementById('pl-edit-drive-folder')?.value || '').trim()
+      });
+      this.saveDealRecord({
+        ...deal,
+        title: (document.getElementById('pl-edit-title')?.value || '').trim(),
+        estValue: this.formatMoney(document.getElementById('pl-edit-value')?.value || '') || (document.getElementById('pl-edit-value')?.value || '').trim(),
+        followUpDate: document.getElementById('pl-edit-follow')?.value || ''
+      });
     }
-  },
-
-  chooseClient(id) {
-    const select = document.getElementById('pl-inv-client');
-    if (select) select.value = id || '';
-    const search = document.getElementById('pl-inv-client-search');
-    if (search) search.value = '';
-    this.closeClientMenu();
-    this.fillClients(id || '__keep_empty__');
-    this.onClientChange();
-  },
-
-  filterClients() {
-    const select = document.getElementById('pl-inv-client');
-    this.fillClients(select ? (select.value || '__keep_empty__') : '');
-  },
-
-  clientToggleLabel(current, clients) {
-    if (current === '__new__') return '+ New Client';
-    const selected = (clients || []).find((client) => String(client.id) === String(current));
-    return selected ? this.clientOptionLabel(selected) : 'Select...';
-  },
-
-  fillClients(selectedId) {
-    const select = document.getElementById('pl-inv-client');
-    const list = document.getElementById('pl-inv-client-list');
-    const label = document.getElementById('pl-inv-client-label');
-    const note = document.getElementById('pl-inv-client-note');
-    if (!select || !list) return;
-    this.bindClientMenu();
-    if (typeof INVOICES !== 'undefined') INVOICES.load();
-    const clients = (typeof INVOICES !== 'undefined' && Array.isArray(INVOICES.clients)) ? INVOICES.clients : [];
-    const dealName = (document.getElementById('pl-name')?.value || '').trim();
-    const keepEmpty = selectedId === '__keep_empty__';
-    const matched = this.matchClient(dealName, selectedId === '__new__' || keepEmpty ? '' : selectedId);
-    let current = keepEmpty ? '' : selectedId;
-    if (!keepEmpty && current !== '__new__' && !(current && clients.some((client) => String(client.id) === String(current)))) {
-      current = matched ? matched.id : '';
+    if (section === 'job') {
+      this.saveDealRecord({
+        ...deal,
+        production: this.collectProduction(),
+        publishing: this.normalizePublishing({
+          ...deal.publishing,
+          goLiveDate: document.getElementById('pl-golive')?.value || '',
+          platform: document.getElementById('pl-platform')?.value || ''
+        })
+      });
+      if (typeof SCHEDULER !== 'undefined' && SCHEDULER.render) SCHEDULER.render();
     }
-    select.value = current || '';
-    if (label) label.textContent = this.clientToggleLabel(current, clients);
-    const query = document.getElementById('pl-inv-client-search')?.value || '';
-    const matches = clients.filter((client) => this.clientMatchesQuery(client, query));
-    list.innerHTML = matches.length
-      ? matches.map((client) => `<button type="button" onclick="PIPELINE.chooseClient('${this.escape(client.id)}')" class="w-full text-left px-2 py-1 rounded-md text-xs leading-tight ${String(client.id) === String(current) ? 'bg-amber-500/15 text-amber-200' : 'text-slate-200 hover:bg-white/[0.04]'}">${this.escape(this.clientOptionLabel(client))}</button>`).join('')
-      : `<p class="px-2 py-1 text-[11px] text-slate-500">${clients.length ? 'No clients match that search.' : 'No Billing clients yet.'}</p>`;
-    if (note) {
-      if (!clients.length) {
-        note.textContent = 'No Billing clients yet. Use + New Client — the invoice cannot be generated until the client is saved.';
-      } else if (query.trim() && !matches.length) {
-        note.textContent = 'No clients match that search. Try consecutive letters from the name or company.';
-      } else {
-        note.textContent = 'Select a saved Billing client, or use + New Client.';
-      }
+    if (section === 'invoice') this.commitBilling();
+    this.drawer.editSection = '';
+    this.paintDrawer();
+    this.render();
+  },
+
+  sectionChrome(title, section) {
+    const editing = this.isEditing(section);
+    return `<div class="flex items-center justify-between gap-2">
+      <h3 class="text-xs font-semibold text-amber-300">${title}</h3>
+      ${editing
+        ? `<div class="flex items-center gap-1">
+            <button type="button" onclick="PIPELINE.cancelEdit()" class="px-2 py-1 rounded-full text-[10px] font-bold text-slate-400">Cancel</button>
+            <button type="button" onclick="PIPELINE.saveEdit()" class="px-2 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Save</button>
+          </div>`
+        : `<button type="button" onclick="PIPELINE.startEdit('${section}')" class="px-2 py-1 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200 hover:text-amber-200">Edit</button>`}
+    </div>`;
+  },
+
+  lockedValue(label, value, type) {
+    const shown = type === 'date' ? (value ? this.formatPitchDate(value) : '—') : (value || '—');
+    return `<div class="space-y-1"><span class="block text-[11px] text-slate-400">${label}</span><p class="text-sm text-slate-200 break-words">${this.escape(shown)}</p></div>`;
+  },
+
+  editField(id, label, value, type) {
+    const inputType = type === 'date' ? 'date' : 'text';
+    return `<label class="space-y-1 block"><span class="block text-[11px] text-slate-400">${label}</span>
+      <input id="${id}" type="${inputType}" value="${this.escape(value || '')}" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-1.5 text-sm text-slate-200 [color-scheme:dark]">
+    </label>`;
+  },
+
+  paintRecordDrawer() {
+    const deal = this.currentDeal();
+    const account = deal ? this.accountById(deal.accountId) : this.accountById(this.drawer.accountId);
+    if (!deal || !account) return;
+    const header = document.getElementById('pl-drawer-header');
+    const body = document.getElementById('pl-drawer-body');
+    const foot = document.getElementById('pl-drawer-foot');
+    const overdue = this.isOverdue(deal);
+    const contacts = this.contactsForAccount(account.id);
+    const primary = contacts[0];
+    const history = this.historyForAccount(account.id).slice(0, 4);
+    if (header) {
+      header.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[9px] font-bold tracking-[0.14em] text-amber-300">${deal.status === 'Pitched' ? 'Lead' : 'Contract'}</p>
+            <h2 class="text-base font-black text-slate-50 truncate">${this.escape(deal.title || account.name || 'Untitled')}</h2>
+            <p class="text-[11px] text-slate-400 truncate">${this.escape(account.name)}</p>
+          </div>
+          <button type="button" onclick="PIPELINE.closeDetail()" class="text-slate-400 hover:text-white px-1">✕</button>
+        </div>
+      `;
     }
-    this.onClientChange(true);
-  },
-
-  resetNewClientForm() {
-    ['pl-cli-name', 'pl-cli-company', 'pl-cli-email', 'pl-cli-location', 'pl-cli-tz'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.value = '';
-    });
-    const currency = document.getElementById('pl-cli-currency');
-    const terms = document.getElementById('pl-cli-terms');
-    if (currency) currency.value = 'USD';
-    if (terms) terms.value = 'Net 15';
-  },
-
-  fillNewClientForm() {
-    const draft = this.pipelineClientDraft();
-    const set = (id, value) => {
-      const el = document.getElementById(id);
-      if (el && !el.value) el.value = value || '';
-    };
-    set('pl-cli-name', draft.name);
-    set('pl-cli-company', draft.company);
-    set('pl-cli-email', draft.email);
-    set('pl-cli-currency', draft.currency);
-    set('pl-cli-terms', draft.defaultTerms);
-  },
-
-  onClientChange(keepForm) {
-    const select = document.getElementById('pl-inv-client');
-    const box = document.getElementById('pl-new-client');
-    const creating = select && select.value === '__new__';
-    if (box) box.classList.toggle('hidden', !creating);
-    if (creating) this.fillNewClientForm();
-  },
-
-  savePipelineClient() {
-    const note = document.getElementById('pl-handoff-note');
-    if (typeof INVOICES === 'undefined' || typeof INVOICES.saveClientRecord !== 'function') return;
-    const payload = {
-      name: (document.getElementById('pl-cli-name')?.value || '').trim(),
-      company: (document.getElementById('pl-cli-company')?.value || '').trim(),
-      email: (document.getElementById('pl-cli-email')?.value || '').trim(),
-      location: (document.getElementById('pl-cli-location')?.value || '').trim() || 'Remote',
-      timezone: (document.getElementById('pl-cli-tz')?.value || '').trim() || 'UTC',
-      currency: document.getElementById('pl-cli-currency')?.value || 'USD',
-      defaultTerms: document.getElementById('pl-cli-terms')?.value || 'Net 15'
-    };
-    if (!payload.name) {
-      if (note) {
-        note.textContent = 'Add a client name before saving.';
-        note.classList.remove('hidden');
-      }
-      return;
+    if (body) {
+      body.innerHTML = `
+        ${this.drawer.pendingCancel ? `<div class="rounded-xl ring-1 ring-white/[0.08] bg-white/[0.03] p-3 space-y-2">
+          <p class="text-[11px] text-slate-300">Reason / note for history — optional</p>
+          <input id="pl-cancel-note" type="text" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200" placeholder="Budget cut">
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="PIPELINE.drawer.pendingCancel=false; PIPELINE.paintDrawer()" class="px-3 py-1 rounded-full text-[10px] font-bold text-slate-400">Keep contract</button>
+            <button type="button" onclick="PIPELINE.confirmCancel()" class="px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Cancel contract</button>
+          </div>
+        </div>` : ''}
+        ${deal.status === 'Pitched' ? '' : `<div class="flex items-center gap-2">
+          <select onchange="PIPELINE.changeStatus(${this.js(deal.id)}, this.value)" class="flex-1 bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-2 py-1.5 text-[11px] text-slate-200">
+            ${this.contractStatuses.map((status) => `<option value="${this.escape(status)}" ${deal.status === status ? 'selected' : ''}>${this.escape(this.displayStatus(status))}</option>`).join('')}
+          </select>
+          ${overdue ? `<span class="text-[10px] text-rose-300">Overdue</span>` : ''}
+        </div>`}
+        ${this.lockedValue('Contact', primary ? ((primary.email && primary.name && primary.name !== primary.email) ? `${primary.name} · ${primary.email}` : (primary.email || primary.name)) : account.contactInfo)}
+        <label class="space-y-1 block">
+          <span class="block text-[11px] text-slate-400">Est. Value <span class="text-slate-500">(optional)</span></span>
+          <input id="pl-lead-value" type="text" inputmode="decimal" value="${this.escape(deal.estValue || '')}" placeholder="Leave blank if unknown" onblur="PIPELINE.saveLeadValue()" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200">
+        </label>
+        ${this.lockedValue('Follow-Up', deal.followUpDate, 'date')}
+        ${deal.status === 'Pitched' ? '' : `${this.lockedValue('Project', deal.projectStatus || 'Not Started')}${this.lockedValue('Payment', deal.financialStatus || 'Unbilled')}`}
+        <label class="space-y-1 block">
+          <span class="block text-[11px] text-slate-400">Quick Note</span>
+          <textarea id="pl-quick-note" rows="2" class="w-full bg-white/[0.03] ring-1 ring-white/[0.08] rounded-xl px-3 py-2 text-sm text-slate-200" placeholder="Add a note">${this.escape(account.notes || '')}</textarea>
+        </label>
+        <div class="space-y-1">
+          <p class="text-[11px] text-slate-400">Recent Activity</p>
+          ${history.length ? history.map((evt) => `<p class="text-[11px] text-slate-300"><span class="text-slate-500">${this.escape(this.formatHistoryWhen(evt.createdAt))}</span> · ${this.escape(this.formatHistorySummary(evt.summary))}</p>`).join('') : '<p class="text-[11px] text-slate-500">No activity yet.</p>'}
+        </div>
+      `;
     }
-    const client = INVOICES.saveClientRecord(payload);
-    const search = document.getElementById('pl-inv-client-search');
-    if (search) search.value = '';
-    this.fillClients(client.id);
-    if (note) {
-      note.textContent = `Client saved: ${client.company || client.name}. Invoice handoff can now create the Billing invoice.`;
-      note.classList.remove('hidden');
+    if (foot) {
+      foot.innerHTML = `<div class="flex gap-2">
+        <button type="button" onclick="PIPELINE.saveQuickNote()" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Save Note</button>
+        <button type="button" onclick="WORKSPACE.openAccount(${this.js(account.id)})" class="px-3 py-1.5 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Account</button>
+        ${deal.status === 'Pitched'
+          ? `<button type="button" onclick="PIPELINE.startContract(${this.js(deal.id)})" class="flex-1 px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Start Contract</button>`
+          : `<button type="button" onclick="WORKSPACE.open(${this.js(deal.id)})" class="flex-1 px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Open Contract</button>`}
+      </div>`;
     }
   },
 
-  fillAccounts(selectedId) {
+  saveLeadValue() {
+    const deal = this.currentDeal();
+    if (!deal) return;
+    const raw = (document.getElementById('pl-lead-value')?.value || '').trim();
+    const estValue = raw ? (this.formatMoney(raw) || raw) : '';
+    if (String(deal.estValue || '') === String(estValue)) return;
+    this.saveDealRecord({ ...deal, estValue });
+    this.render();
+    this.paintDrawer();
+  },
+
+  saveQuickNote() {
+    const deal = this.currentDeal();
+    if (!deal) return;
+    const account = this.accountById(deal.accountId);
+    if (!account) return;
+    const notes = (document.getElementById('pl-quick-note')?.value || '').trim();
+    this.upsertAccount({ ...account, notes });
+    this.logAccountEvent(account.id, { type: 'note_added', dealId: deal.id, dealTitle: deal.title, summary: notes ? `Note: ${notes}` : 'Cleared note' });
+    this.paintDrawer();
+  },
+
+  inlineField(label, value, onblur, type) {
+    return this.lockedValue(label, value, type);
+  },
+
+  fillPaymentAccounts(selectedId) {
     const select = document.getElementById('pl-inv-account');
     if (!select) return;
-    const current = selectedId !== undefined ? selectedId : (select.value || '');
     const accounts = (typeof INVOICES !== 'undefined' && INVOICES.paymentAccounts) ? INVOICES.paymentAccounts() : [];
-    select.innerHTML = `<option value="">${accounts.length ? 'Select account (optional)' : 'No saved accounts yet'}</option>${accounts.map((acct) => `<option value="${this.escape(acct.id)}">${this.escape(acct.name)}${acct.descriptor ? ` · ${this.escape(acct.descriptor)}` : ''}</option>`).join('')}<option value="__new_client__">+ Create new client</option>`;
-    select.value = current === '__new_client__' ? '' : current;
+    select.innerHTML = `<option value="">${accounts.length ? 'Select account (optional)' : 'No saved payment accounts yet'}</option>${accounts.map((acct) => `<option value="${this.escape(acct.id)}" ${String(acct.id) === String(selectedId || '') ? 'selected' : ''}>${this.escape(acct.name)}</option>`).join('')}`;
   },
 
-  onAccountChange() {
-    const select = document.getElementById('pl-inv-account');
-    if (!select || select.value !== '__new_client__') return;
-    select.value = '';
-    this.chooseClient('__new__');
-    this.resetNewClientForm();
-    this.onClientChange();
+  commitAccountField(field, value) {
+    const deal = this.currentDeal();
+    if (!deal) return;
+    const account = this.accountById(deal.accountId);
+    if (!account) return;
+    const next = String(value || '').trim();
+    if (String(account[field] || '') === next) return;
+    this.upsertAccount({ ...account, [field]: next });
+    this.paintDrawer();
+    this.render();
   },
 
-  openBillingSetup() {
-    this.closeDetail();
-    if (typeof switchTab === 'function') switchTab('ent-invoices');
-    window.setTimeout(() => {
-      if (typeof INVOICES !== 'undefined') {
-        INVOICES.mount();
-        INVOICES.setTab('accounts');
-      }
-    }, 80);
+  commitDealField(field, value) {
+    const deal = this.currentDeal();
+    if (!deal) return;
+    const next = String(value || '').trim();
+    if (String(deal[field] || '') === next) return;
+    this.saveDealRecord({ ...deal, [field]: next });
+    this.paintDrawer();
+    this.render();
+  },
+
+  collectProduction() {
+    const rows = Array.from(document.querySelectorAll('#pl-deliverables > div')).map((row, index) => {
+      const inputs = row.querySelectorAll('input');
+      const prev = (this.draftDeliverables || [])[index] || {};
+      return {
+        id: prev.id || `d-${index + 1}`,
+        text: (inputs[1] && inputs[1].value) || prev.text || '',
+        due: (inputs[2] && inputs[2].value) || prev.due || '',
+        done: !!(inputs[0] && inputs[0].checked)
+      };
+    });
+    this.draftDeliverables = rows;
+    return this.normalizeProduction({
+      hooks: document.getElementById('pl-hooks')?.value || '',
+      driveUrl: (document.getElementById('pl-drive')?.value || '').trim(),
+      deliverables: rows.filter((item) => String(item.text || '').trim())
+    });
+  },
+
+  commitProduction() {
+    const deal = this.currentDeal();
+    if (!deal) return;
+    this.saveDealRecord({ ...deal, production: this.collectProduction() });
+  },
+
+  commitPublishing() {
+    const deal = this.currentDeal();
+    if (!deal) return;
+    this.saveDealRecord({
+      ...deal,
+      publishing: this.normalizePublishing({
+        ...deal.publishing,
+        goLiveDate: document.getElementById('pl-golive')?.value || '',
+        platform: document.getElementById('pl-platform')?.value || ''
+      })
+    });
+    if (typeof SCHEDULER !== 'undefined' && SCHEDULER.render) SCHEDULER.render();
+  },
+
+  commitBilling() {
+    const deal = this.currentDeal();
+    if (!deal) return;
+    const billing = this.normalizeBilling({
+      ...deal.billing,
+      invoiceRef: (document.getElementById('pl-inv-ref')?.value || '').trim(),
+      amount: (document.getElementById('pl-inv-amount')?.value || '').trim(),
+      paymentLink: (document.getElementById('pl-inv-link')?.value || '').trim(),
+      dueDate: document.getElementById('pl-inv-due')?.value || '',
+      billingAccountId: document.getElementById('pl-inv-account')?.value || '',
+      accountId: document.getElementById('pl-inv-account')?.value || ''
+    });
+    const saved = this.saveDealRecord({ ...deal, billing }).deal;
+    if (saved.status === 'Invoice Sent' || saved.status === 'Paid') this.syncInvoice(saved);
+    this.logAccountEvent(saved.accountId, {
+      type: 'invoice_updated',
+      dealId: saved.id,
+      dealTitle: saved.title,
+      summary: `Invoice ${billing.invoiceRef || saved.title || 'details'} updated${billing.amount ? ` (${billing.amount})` : ''}`,
+      meta: { invoiceRef: billing.invoiceRef, amount: billing.amount }
+    });
+    this.render();
   },
 
   renderDeliverables() {
@@ -18103,18 +19329,24 @@ const PIPELINE = {
       root.innerHTML = '<p class="text-[10px] text-slate-500">No deliverables yet.</p>';
       return;
     }
-    root.innerHTML = rows.map((item, index) => `
+    const editing = this.isEditing('job');
+    root.innerHTML = rows.map((item, index) => editing ? `
       <div class="flex flex-wrap items-center gap-2 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] px-2 py-1.5">
         <input type="checkbox" ${item.done ? 'checked' : ''} onchange="PIPELINE.toggleDeliverable(${index})" class="accent-amber-500">
         <input value="${this.escape(item.text)}" oninput="PIPELINE.updateDeliverable(${index}, 'text', this.value)" placeholder="Deliverable" class="flex-1 min-w-[8rem] bg-transparent text-[12px] text-white outline-none">
         <input type="date" value="${this.escape(item.due || '')}" onchange="PIPELINE.updateDeliverable(${index}, 'due', this.value)" class="bg-white/[0.03] ring-1 ring-white/[0.08] rounded-lg px-2 py-1 text-[11px] text-slate-200 [color-scheme:dark]">
-        <span class="text-[9px] uppercase tracking-wide ${item.due ? 'text-slate-500' : 'text-amber-300'}">${item.due ? 'Dated' : 'Needs Date'}</span>
         <button type="button" onclick="PIPELINE.removeDeliverable(${index})" class="text-slate-500 hover:text-rose-300 text-[11px]">✕</button>
+      </div>
+    ` : `
+      <div class="flex items-center justify-between gap-2 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] px-2 py-1.5">
+        <span class="text-[12px] ${item.done ? 'text-slate-500 line-through' : 'text-white'}">${this.escape(item.text)}</span>
+        <span class="text-[10px] text-slate-500 font-mono">${this.escape(item.due ? this.formatPitchDate(item.due) : 'No date')}</span>
       </div>
     `).join('');
   },
 
   addDeliverable() {
+    if (!this.isEditing('job')) return;
     this.draftDeliverables = this.draftDeliverables || [];
     this.draftDeliverables.push({ id: `d-${Date.now()}`, text: '', due: '', done: false });
     this.renderDeliverables();
@@ -18137,160 +19369,146 @@ const PIPELINE = {
     this.renderDeliverables();
   },
 
-  collectProduction() {
-    const rows = Array.from(document.querySelectorAll('#pl-deliverables > div')).map((row, index) => {
-      const inputs = row.querySelectorAll('input');
-      const prev = (this.draftDeliverables || [])[index] || {};
-      return {
-        id: prev.id || `d-${index + 1}`,
-        text: (inputs[1] && inputs[1].value) || prev.text || '',
-        due: (inputs[2] && inputs[2].value) || prev.due || '',
-        done: !!(inputs[0] && inputs[0].checked)
+  startContract(dealId) {
+    this.changeStatus(dealId, 'Active');
+  },
+
+  changeStatus(dealId, nextStatus) {
+    const deal = this.dealById(dealId);
+    if (!deal) return;
+    const next = this.mapLegacyStatus(nextStatus, this.originOf(deal.direction));
+    if (deal.status === next) return;
+    if (next === 'Cancelled') {
+      this.openDetail(deal.id);
+      this.drawer.pendingCancel = true;
+      this.paintDrawer();
+      return;
+    }
+    this.applyStatus(deal, next);
+  },
+
+  confirmCancel() {
+    const deal = this.currentDeal();
+    if (!deal) return;
+    const note = (document.getElementById('pl-cancel-note')?.value || '').trim();
+    this.drawer.pendingCancel = false;
+    this.applyStatus(deal, 'Cancelled', { note });
+  },
+
+  applyStatus(deal, next, opts) {
+    const prev = deal.status;
+    const account = this.accountById(deal.accountId);
+    let billing = this.normalizeBilling(deal.billing);
+    if (next === 'Invoice Sent') {
+      billing.invoiceRef = billing.invoiceRef || this.nextInvoiceRef();
+      billing.amount = billing.amount || deal.estValue || '';
+    }
+    if (next === 'Paid') billing.paidAt = billing.paidAt || this.todayKey();
+    if (prev === 'Paid' && next !== 'Paid') billing.paidAt = '';
+    const saved = this.saveDealRecord({
+      ...deal,
+      status: next,
+      billing,
+      kind: next === 'Pitched' ? 'opportunity' : next === 'Cancelled' ? (deal.kind || 'opportunity') : 'engagement',
+      projectStatus: next === 'Closed' ? 'Closed' : (prev === 'Closed' && next === 'Active') ? 'Active' : next === 'Active' && (!deal.projectStatus || deal.projectStatus === 'Not Started') ? 'Active' : deal.projectStatus,
+      financialStatus: (next === 'Closed' || next === 'Cancelled') ? (deal.financialStatus || this.defaultFinancialStatus(deal)) : this.defaultFinancialStatus({ ...deal, status: next, billing })
+    }).deal;
+    const titleBit = saved.title ? `${saved.title}: ` : '';
+    if (next === 'Cancelled') {
+      this.logAccountEvent(deal.accountId, {
+        type: 'cancelled',
+        dealId: saved.id,
+        dealTitle: saved.title,
+        summary: opts && opts.note ? `Cancelled contract: ${opts.note}` : `Cancelled contract${saved.title ? `: ${saved.title}` : ''}`,
+        meta: { from: prev, to: next, reason: (opts && opts.note) || '' }
+      });
+    } else if (next === 'Closed') {
+      this.logAccountEvent(deal.accountId, {
+        type: 'stage_changed',
+        dealId: saved.id,
+        dealTitle: saved.title,
+        summary: `${titleBit}Moved from ${this.displayStatus(prev)} to Closed`.replace(/^: /, ''),
+        meta: { from: prev, to: next }
+      });
+    } else if (next === 'Paid') {
+      this.logAccountEvent(deal.accountId, {
+        type: 'payment_received',
+        dealId: saved.id,
+        dealTitle: saved.title,
+        summary: `Marked ${billing.invoiceRef || saved.title || (account && account.name) || 'invoice'} as Paid`,
+        meta: { from: prev, to: next, amount: billing.amount || saved.estValue, invoiceRef: billing.invoiceRef }
+      });
+    } else if (next === 'Invoice Sent') {
+      this.logAccountEvent(deal.accountId, {
+        type: 'invoice_sent',
+        dealId: saved.id,
+        dealTitle: saved.title,
+        summary: `Invoice ${billing.invoiceRef} sent (${billing.amount || saved.estValue || 'amount TBD'})`,
+        meta: { from: prev, to: next, amount: billing.amount, invoiceRef: billing.invoiceRef }
+      });
+    } else {
+      this.logAccountEvent(deal.accountId, {
+        type: 'stage_changed',
+        dealId: saved.id,
+        dealTitle: saved.title,
+        summary: `${titleBit}Moved from ${prev} to ${next}`.replace(/^: /, ''),
+        meta: { from: prev, to: next }
+      });
+    }
+    if (!this._syncingFromBilling && (next === 'Invoice Sent' || next === 'Paid' || prev === 'Invoice Sent' || prev === 'Paid')) this.syncInvoice(saved);
+    if (!this._syncingFromBilling && typeof INVOICES !== 'undefined') {
+      if (next === 'Paid' && INVOICES.markPaidFromPipeline) INVOICES.markPaidFromPipeline(this.joinDeal(saved, account));
+      if (prev === 'Paid' && next !== 'Paid' && INVOICES.markUnpaidFromPipeline) INVOICES.markUnpaidFromPipeline(this.joinDeal(saved, account));
+    }
+    this.listTab = next === 'Pitched' ? 'leads' : 'contracts';
+    this.render();
+    const needsDrawer = next === 'Active' || next === 'Invoice Sent' || next === 'Cancelled' || next === 'Closed';
+    if (needsDrawer || this.drawer.mode === 'record') {
+      this.drawer = {
+        mode: 'record',
+        dealId: saved.id,
+        accountId: saved.accountId,
+        focus: next === 'Active' ? 'job' : next === 'Invoice Sent' ? 'invoice' : '',
+        pendingCancel: false,
+        editSection: '',
+        accountMenu: false,
+        historyMenu: false
       };
-    });
-    this.draftDeliverables = rows;
-    return this.normalizeProduction({
-      hooks: document.getElementById('pl-hooks')?.value || '',
-      driveUrl: (document.getElementById('pl-drive')?.value || '').trim(),
-      deliverables: rows.filter((item) => String(item.text || '').trim())
-    });
-  },
-
-  collectPublishing(prev) {
-    const base = this.normalizePublishing(prev);
-    return {
-      ...base,
-      goLiveDate: document.getElementById('pl-golive')?.value || '',
-      draftDue: document.getElementById('pl-draft-due')?.value || '',
-      platform: document.getElementById('pl-platform')?.value || ''
-    };
-  },
-
-  collectBilling(prev) {
-    const base = this.normalizeBilling(prev);
-    return {
-      ...base,
-      amount: (document.getElementById('pl-inv-amount')?.value || '').trim(),
-      invoiceRef: (document.getElementById('pl-inv-ref')?.value || '').trim(),
-      paymentLink: (document.getElementById('pl-inv-link')?.value || '').trim(),
-      accountId: document.getElementById('pl-inv-account')?.value || '',
-      dueDate: document.getElementById('pl-inv-due')?.value || '',
-      clientId: document.getElementById('pl-inv-client')?.value === '__new__' ? '' : (document.getElementById('pl-inv-client')?.value || '')
-    };
-  },
-
-  syncDrawerSections() {
-    const status = document.getElementById('pl-status')?.value || 'Pitched';
-    const job = document.getElementById('pl-active-job');
-    const invoice = document.getElementById('pl-invoice');
-    if (job) job.classList.toggle('hidden', !this.jobStatuses.includes(status) && status !== 'Invoiced' && status !== 'Paid');
-    const showInvoice = status === 'Delivered' || status === 'Invoiced' || status === 'Paid';
-    if (invoice) invoice.classList.toggle('hidden', !showInvoice);
-    if (showInvoice) {
-      const clientEl = document.getElementById('pl-inv-client');
-      this.fillClients(clientEl ? (clientEl.value || '__keep_empty__') : '');
-      this.fillAccounts();
-      const amount = document.getElementById('pl-inv-amount');
-      if (amount && !amount.value) amount.value = document.getElementById('pl-profit')?.value || '';
-      const due = document.getElementById('pl-inv-due');
-      if (due && !due.value) due.value = document.getElementById('pl-due')?.value || '';
+      this.draftDeliverables = saved.production.deliverables.map((item) => ({ ...item }));
+      this.paintDrawer();
     }
+    if (typeof SCHEDULER !== 'undefined' && SCHEDULER.render) SCHEDULER.render();
   },
 
-  onStatusChange() {
-    this.syncDrawerSections();
-  },
-
-  fillForm(row) {
-    const rec = this.normalize(row);
-    const set = (id, value) => {
-      const el = document.getElementById(id);
-      if (el) el.value = value || '';
-    };
-    set('pl-id', rec.id);
-    set('pl-name', rec.name);
-    set('pl-status', rec.status || (rec.origin === 'them' ? 'Inbound' : 'Pitched'));
-    set('pl-sector', rec.sector);
-    set('pl-contact', rec.contact);
-    set('pl-profit', rec.profit);
-    set('pl-website', rec.websitePitch);
-    set('pl-description', rec.description);
-    set('pl-pitch', rec.pitchDate);
-    set('pl-start', rec.startDate);
-    set('pl-end', rec.endDate);
-    set('pl-due', rec.dueDate);
-    set('pl-hooks', rec.production.hooks);
-    set('pl-drive', rec.production.driveUrl);
-    set('pl-draft-due', rec.publishing.draftDue);
-    set('pl-golive', rec.publishing.goLiveDate);
-    set('pl-platform', rec.publishing.platform);
-    set('pl-inv-amount', rec.billing.amount || rec.profit);
-    const legacyLink = /^https?:\/\//i.test(rec.billing.invoiceRef) ? rec.billing.invoiceRef : '';
-    set('pl-inv-ref', legacyLink ? '' : rec.billing.invoiceRef);
-    set('pl-inv-link', rec.billing.paymentLink || legacyLink);
-    set('pl-inv-due', rec.billing.dueDate);
-    this.draftDeliverables = rec.production.deliverables.map((item) => ({ ...item }));
-    this.renderDeliverables();
-    this.setOrigin(rec.origin, { keepStatus: true });
-    const statusEl = document.getElementById('pl-status');
-    if (statusEl) statusEl.value = rec.status;
-    this.resetNewClientForm();
-    const clientSearch = document.getElementById('pl-inv-client-search');
-    if (clientSearch) clientSearch.value = '';
-    this.fillClients(rec.billing.clientId);
-    this.fillAccounts(rec.billing.accountId);
-    const title = document.getElementById('pl-detail-title');
-    if (title) title.textContent = rec.id ? rec.name || 'Business record' : 'New reach-out';
-    const more = document.getElementById('pl-more');
-    if (more) more.open = !!(rec.id && (rec.sector || rec.websitePitch || rec.description));
-    const media = document.getElementById('pl-media');
-    if (media && typeof MEDIA_VAULT !== 'undefined') {
-      media.innerHTML = MEDIA_VAULT.chipsHtml(rec.mediaIds, `PIPELINE.removeMedia('${rec.id}'`) || '<span class="text-[10px] text-slate-500">Nothing attached yet.</span>';
+  syncInvoice(deal) {
+    if (typeof INVOICES === 'undefined' || !INVOICES.upsertFromPipeline) return;
+    const joined = this.joinDeal(deal, this.accountById(deal.accountId));
+    const synced = INVOICES.upsertFromPipeline(joined);
+    if (synced && !synced.error) {
+      this.saveDealRecord({ ...deal, billing: this.normalizeBilling({ ...deal.billing, ...synced, invoiceId: synced.invoiceId }) });
     }
-    const note = document.getElementById('pl-handoff-note');
-    if (note) {
-      note.textContent = '';
-      note.classList.add('hidden');
-    }
-    this.syncDrawerSections();
-  },
-
-  openDetail(id) {
-    const row = id
-      ? this.load().find((b) => Number(b.id) === Number(id))
-      : this.emptyRecord();
-    if (!row) return;
-    this.fillForm(this.normalize(row));
-    const modal = document.getElementById('pl-detail');
-    if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-  },
-
-  closeDetail() {
-    const modal = document.getElementById('pl-detail');
-    if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
   },
 
   invoiceSummaryText(row) {
-    const rec = this.normalize(row || this.readFormRecord());
-    const billing = rec.billing;
-    const lines = (rec.production.deliverables || []).map((item) => `- ${item.text}${item.due ? ` (due ${item.due})` : ''}`);
+    const source = row && row.id ? row : this.currentDeal();
+    const deal = source && source.accountId ? this.joinDeal(source, this.accountById(source.accountId)) : (source && source.name ? source : null);
+    if (!deal) return '';
+    const billing = deal.billing;
+    const lines = (deal.production.deliverables || []).map((item) => `- ${item.text}${item.due ? ` (due ${item.due})` : ''}`);
     return [
-      `Invoice for ${rec.name}`,
-      rec.contact ? `Contact: ${rec.contact}` : '',
-      lines.length ? `Deliverables:\n${lines.join('\n')}` : (rec.description ? `Scope: ${rec.description}` : ''),
-      `Amount: ${billing.amount || rec.profit || 'TBD'}`,
+      `Invoice for ${deal.name}`,
+      deal.contact ? `Contact: ${deal.contact}` : '',
+      lines.length ? `Deliverables:\n${lines.join('\n')}` : (deal.description ? `Scope: ${deal.description}` : ''),
+      `Amount: ${billing.amount || deal.estValue || 'TBD'}`,
       billing.dueDate ? `Due: ${billing.dueDate}` : '',
       billing.invoiceRef ? `Invoice #: ${billing.invoiceRef}` : '',
       billing.paymentLink ? `Payment: ${billing.paymentLink}` : ''
     ].filter(Boolean).join('\n');
   },
 
-  copyInvoiceSummary() {
-    const text = this.invoiceSummaryText();
+  copyInvoiceSummary(dealId) {
+    const deal = dealId ? this.dealById(dealId) : null;
+    const text = this.invoiceSummaryText(deal);
     if (navigator.clipboard) navigator.clipboard.writeText(text);
     const note = document.getElementById('pl-handoff-note');
     if (note) {
@@ -18300,138 +19518,64 @@ const PIPELINE = {
   },
 
   openWriteSpace() {
-    const id = document.getElementById('pl-id')?.value;
-    const row = id ? this.load().find((item) => String(item.id) === String(id)) : null;
-    const docId = row && row.publishing && row.publishing.writeSpaceDocId;
+    const deal = this.currentDeal();
+    const docId = deal && deal.publishing && deal.publishing.writeSpaceDocId;
     if (docId && typeof DIMDRIVE !== 'undefined') {
       const file = DIMDRIVE.get(docId);
       if (file) {
-        this.closeDetail();
         DIMDRIVE.openInWriteSpace(docId);
         return;
       }
     }
-    this.closeDetail();
     if (typeof openCreatorWriteSpace === 'function') openCreatorWriteSpace();
   },
 
-  readFormRecord() {
-    const id = document.getElementById('pl-id')?.value;
-    const prev = id ? this.load().find((b) => String(b.id) === String(id)) : this.emptyRecord();
-    const origin = document.getElementById('pl-origin')?.value || 'we';
-    const status = document.getElementById('pl-status')?.value || (origin === 'them' ? 'Inbound' : 'Pitched');
-    return this.normalize({
-      ...(prev || {}),
-      id,
-      name: (document.getElementById('pl-name')?.value || '').trim(),
-      status,
-      sector: (document.getElementById('pl-sector')?.value || '').trim(),
-      contact: (document.getElementById('pl-contact')?.value || '').trim(),
-      profit: (document.getElementById('pl-profit')?.value || '').trim(),
-      websitePitch: (document.getElementById('pl-website')?.value || '').trim(),
-      origin,
-      description: (document.getElementById('pl-description')?.value || '').trim(),
-      pitchDate: document.getElementById('pl-pitch')?.value || '',
-      startDate: document.getElementById('pl-start')?.value || '',
-      endDate: document.getElementById('pl-end')?.value || '',
-      dueDate: document.getElementById('pl-due')?.value || '',
-      production: this.collectProduction(),
-      publishing: this.collectPublishing(prev && prev.publishing),
-      billing: this.collectBilling(prev && prev.billing)
-    });
-  },
-
-  saveDetail(event) {
-    if (event && event.preventDefault) event.preventDefault();
-    const name = (document.getElementById('pl-name')?.value || '').trim();
-    if (!name) return;
-    this.formatValueField();
-    const record = this.readFormRecord();
-    record.profit = this.formatMoney(record.profit) || record.profit;
-    const brands = this.load();
-    const prev = record.id ? brands.find((b) => String(b.id) === String(record.id)) : null;
-    if (record.id) {
-      if (prev) record.mediaIds = Array.isArray(prev.mediaIds) ? prev.mediaIds : [];
-      const idx = brands.findIndex((b) => String(b.id) === String(record.id));
-      if (idx >= 0) brands[idx] = { ...brands[idx], ...record };
-      else brands.push({ ...record, id: Date.now() });
-    } else {
-      record.id = Date.now();
-      brands.push(record);
-    }
-    if (record.status === 'Invoiced' || record.status === 'Paid') {
-      const selectedClient = document.getElementById('pl-inv-client')?.value || record.billing.clientId;
-      if (selectedClient === '__new__') this.savePipelineClient();
-      record.billing.clientId = document.getElementById('pl-inv-client')?.value || selectedClient || '';
-      if (!record.billing.clientId || record.billing.clientId === '__new__') {
-        record.status = prev && prev.status && prev.status !== 'Invoiced' && prev.status !== 'Paid' ? prev.status : 'Delivered';
-        const idxHold = brands.findIndex((b) => String(b.id) === String(record.id));
-        if (idxHold >= 0) brands[idxHold] = { ...brands[idxHold], ...record };
-        this.persist(brands);
-        this.fillForm(record);
-        const note = document.getElementById('pl-handoff-note');
-        if (note) {
-          note.textContent = 'Save the Billing client first, then save this deal as Invoiced.';
-          note.classList.remove('hidden');
-        }
-        this.render();
+  applyInvoicePaid(invoiceId, paid) {
+    const store = this.loadStore();
+    const events = [];
+    store.deals.forEach((deal, idx) => {
+      if (String(deal.billing && deal.billing.invoiceId) !== String(invoiceId) && String(deal.id) !== String(invoiceId).replace(/^inv-pl-/, '')) return;
+      const billing = { ...deal.billing, paidAt: paid ? (deal.billing.paidAt || this.todayKey()) : '' };
+      if (deal.status === 'Closed' || deal.status === 'Cancelled') {
+        store.deals[idx] = this.normalizeDeal({
+          ...deal,
+          billing,
+          financialStatus: paid ? 'Paid' : (deal.financialStatus || 'Payment Request'),
+          updatedAt: this.nowIso()
+        });
+        events.push({
+          accountId: deal.accountId,
+          type: paid ? 'payment_received' : 'stage_changed',
+          dealId: deal.id,
+          dealTitle: deal.title,
+          summary: paid ? `Marked ${deal.billing.invoiceRef || 'invoice'} as Paid` : `Moved from Paid to Invoice Sent`
+        });
         return;
       }
-      if (typeof INVOICES !== 'undefined' && INVOICES.upsertFromPipeline) {
-        const synced = INVOICES.upsertFromPipeline(record);
-        if (synced && synced.error) {
-          this.persist(brands);
-          this.fillForm(record);
-          const note = document.getElementById('pl-handoff-note');
-          if (note) {
-            note.textContent = synced.error;
-            note.classList.remove('hidden');
-          }
-          this.render();
-          return;
-        }
-        if (synced) record.billing = this.normalizeBilling({ ...record.billing, ...synced });
-        const idx = brands.findIndex((b) => String(b.id) === String(record.id));
-        if (idx >= 0) brands[idx] = { ...brands[idx], ...record };
-      }
-    }
-    if (record.status === 'Paid') {
-      record.billing.paidAt = record.billing.paidAt || new Date().toISOString().slice(0, 10);
-      if (typeof INVOICES !== 'undefined' && INVOICES.markPaidFromPipeline) INVOICES.markPaidFromPipeline(record);
-    } else if (prev && prev.status === 'Paid' && record.status !== 'Paid') {
-      record.billing.paidAt = '';
-      if (typeof INVOICES !== 'undefined' && INVOICES.markUnpaidFromPipeline) INVOICES.markUnpaidFromPipeline(record);
-    }
-    this.persist(brands);
-    if (!(event && event.keepOpen)) this.closeDetail();
-    else this.fillForm(record);
-    if (this.isClosed(record)) {
-      this.showClosed = true;
-      this.showJobs = false;
-    } else if (this.showClosed && !this.isClosed(record)) {
-      this.showClosed = false;
-    }
+      const next = paid ? 'Paid' : 'Invoice Sent';
+      if (deal.status === next) return;
+      store.deals[idx] = this.normalizeDeal({
+        ...deal,
+        status: next,
+        billing,
+        updatedAt: this.nowIso()
+      });
+      events.push({
+        accountId: deal.accountId,
+        type: paid ? 'payment_received' : 'stage_changed',
+        dealId: deal.id,
+        dealTitle: deal.title,
+        summary: paid ? `Marked ${deal.billing.invoiceRef || 'invoice'} as Paid` : 'Moved from Paid to Invoice Sent'
+      });
+    });
+    if (!events.length) return;
+    this.saveStore(store);
+    events.forEach((event) => this.logAccountEvent(event.accountId, event));
     this.render();
-    if (typeof SCHEDULER !== 'undefined' && SCHEDULER.render) SCHEDULER.render();
-    if (typeof DIMAD_CAL !== 'undefined' && DIMAD_CAL.renderFull) DIMAD_CAL.renderFull();
   },
 
-  applyInvoicePaid(invoiceId, paid) {
-    const brands = this.load();
-    let changed = false;
-    brands.forEach((row) => {
-      if (String(row.billing && row.billing.invoiceId) !== String(invoiceId)) return;
-      row.status = paid ? 'Paid' : 'Invoiced';
-      row.billing = this.normalizeBilling({
-        ...row.billing,
-        paidAt: paid ? (row.billing.paidAt || new Date().toISOString().slice(0, 10)) : ''
-      });
-      changed = true;
-    });
-    if (changed) {
-      this.persist(brands);
-      this.render();
-    }
+  overdueDeals() {
+    return this.load().filter((row) => row.isOverdue);
   },
 
   calendarItems() {
@@ -18439,12 +19583,13 @@ const PIPELINE = {
     this.load().forEach((row) => {
       const publishing = this.normalizePublishing(row.publishing);
       const production = this.normalizeProduction(row.production);
+      const label = row.title ? `${row.name} · ${row.title}` : row.name;
       if (publishing.goLiveDate) {
         items.push({
           id: `deal-live-${row.id}`,
           kind: 'deal',
           dealId: row.id,
-          title: row.name,
+          title: label,
           platform: publishing.platform || 'Deal',
           date: publishing.goLiveDate,
           time: '12:00',
@@ -18456,30 +19601,13 @@ const PIPELINE = {
           reminder: 'Go-live'
         });
       }
-      if (publishing.draftDue) {
-        items.push({
-          id: `deal-draft-${row.id}`,
-          kind: 'deal-draft',
-          dealId: row.id,
-          title: `${row.name} draft due`,
-          platform: publishing.platform || 'Deal',
-          date: publishing.draftDue,
-          time: '09:00',
-          caption: production.hooks || '',
-          driveUrl: production.driveUrl,
-          writeSpaceDocId: publishing.writeSpaceDocId,
-          posted: false,
-          sponsored: true,
-          reminder: 'Draft due'
-        });
-      }
       production.deliverables.forEach((item) => {
         if (!item.due) return;
         items.push({
           id: `deal-del-${row.id}-${item.id}`,
           kind: 'deliverable',
           dealId: row.id,
-          title: `${row.name}: ${item.text}`,
+          title: `${label}: ${item.text}`,
           platform: 'Deliverable',
           date: item.due,
           time: '10:00',
@@ -18496,102 +19624,94 @@ const PIPELINE = {
 
   ideaItems() {
     return this.load()
-      .filter((row) => this.isJob(row) || row.status === 'Pitched' || row.status === 'Inbound')
-      .filter((row) => {
-        const publishing = this.normalizePublishing(row.publishing);
-        return !publishing.goLiveDate;
-      })
+      .filter((row) => row.status === 'Active' || row.status === 'Pitched' || row.status === 'Invoice Sent')
+      .filter((row) => !this.normalizePublishing(row.publishing).goLiveDate)
       .map((row) => ({
         id: row.id,
         kind: 'deal',
-        title: row.name,
+        title: row.title ? `${row.name} · ${row.title}` : row.name,
         hooks: (row.production && row.production.hooks) || row.description || '',
         status: row.status
       }));
   },
 
   assignGoLive(id, date, platform, caption) {
-    const brands = this.load();
-    const row = brands.find((item) => String(item.id) === String(id));
-    if (!row) return;
-    row.publishing = this.normalizePublishing({
-      ...row.publishing,
-      goLiveDate: date || '',
-      platform: platform || row.publishing.platform || '',
-      caption: caption != null ? caption : row.publishing.caption
+    const deal = this.dealById(id);
+    if (!deal) return;
+    this.saveDealRecord({
+      ...deal,
+      publishing: this.normalizePublishing({
+        ...deal.publishing,
+        goLiveDate: date || '',
+        platform: platform || deal.publishing.platform || '',
+        caption: caption != null ? caption : deal.publishing.caption
+      })
     });
-    this.persist(brands);
     this.render();
   },
 
   togglePosted(id) {
-    const brands = this.load();
-    const row = brands.find((item) => String(item.id) === String(id));
-    if (!row) return;
-    const posted = !(row.publishing && row.publishing.postedAt);
-    row.publishing = this.normalizePublishing({
-      ...row.publishing,
-      postedAt: posted ? new Date().toISOString() : ''
+    const deal = this.dealById(id);
+    if (!deal) return;
+    const posted = !(deal.publishing && deal.publishing.postedAt);
+    this.saveDealRecord({
+      ...deal,
+      publishing: this.normalizePublishing({
+        ...deal.publishing,
+        postedAt: posted ? new Date().toISOString() : ''
+      })
     });
-    this.persist(brands);
   },
 
-  attachMedia(id, fileId) {
-    const brands = this.load();
-    const row = brands.find((item) => String(item.id) === String(id));
-    if (!row || !fileId) return;
-    const mediaIds = Array.isArray(row.mediaIds) ? row.mediaIds.map(String) : [];
+  attachMedia(id, fileId, label) {
+    const deal = this.dealById(id);
+    if (!deal || !fileId) return;
+    const mediaIds = Array.isArray(deal.mediaIds) ? deal.mediaIds.map(String) : [];
     if (!mediaIds.includes(String(fileId))) mediaIds.push(String(fileId));
-    row.mediaIds = mediaIds;
-    this.persist(brands);
+    const mediaLabels = { ...(deal.mediaLabels || {}) };
+    const nextLabel = String(label || '').trim();
+    if (nextLabel) mediaLabels[String(fileId)] = nextLabel;
+    this.saveDealRecord({ ...deal, mediaIds, mediaLabels });
+  },
+
+  setMediaLabel(id, fileId, label) {
+    const deal = this.dealById(id);
+    if (!deal || !fileId) return;
+    const mediaLabels = { ...(deal.mediaLabels || {}) };
+    const nextLabel = String(label || '').trim();
+    if (nextLabel) mediaLabels[String(fileId)] = nextLabel;
+    else delete mediaLabels[String(fileId)];
+    this.saveDealRecord({ ...deal, mediaLabels });
   },
 
   removeMedia(id, fileId) {
-    const brands = this.load();
-    const row = brands.find((item) => String(item.id) === String(id));
-    if (!row) return;
-    row.mediaIds = (row.mediaIds || []).filter((item) => String(item) !== String(fileId));
-    this.persist(brands);
-    this.fillForm(this.normalize(row));
+    const deal = this.dealById(id);
+    if (!deal) return;
+    const mediaLabels = { ...(deal.mediaLabels || {}) };
+    delete mediaLabels[String(fileId)];
+    this.saveDealRecord({ ...deal, mediaIds: (deal.mediaIds || []).filter((item) => String(item) !== String(fileId)), mediaLabels });
+    this.paintDrawer();
     this.render();
   },
 
   pickMedia() {
-    const id = document.getElementById('pl-id')?.value || '';
-    const note = document.getElementById('pl-media-note');
-    const name = (document.getElementById('pl-name')?.value || '').trim();
-    if (!id || !name) {
-      if (note) note.textContent = 'Save this reach-out first, then attach media.';
-      return;
-    }
-    this.saveDetail({ preventDefault() {}, keepOpen: true });
+    const deal = this.currentDeal();
+    if (!deal) return;
     if (typeof MEDIA_VAULT !== 'undefined') {
-      MEDIA_VAULT.openFor({ kind: 'deal', id, returnTab: 'creator-pipeline', label: name });
+      MEDIA_VAULT.openFor({ kind: 'deal', id: deal.id, returnTab: 'creator-pipeline', label: deal.title || 'Deal' });
     }
   },
 
   attachPressKit() {
-    const id = document.getElementById('pl-id')?.value || '';
-    const note = document.getElementById('pl-media-note');
-    if (!id) {
-      if (note) note.textContent = 'Save this reach-out first, then attach the press kit.';
-      return;
-    }
-    if (typeof DIMDRIVE === 'undefined') return;
+    const deal = this.currentDeal();
+    if (!deal || typeof DIMDRIVE === 'undefined') return;
     const ids = DIMDRIVE.mediaFiles().filter((file) => file.folder === 'f-media-press').map((file) => file.id);
-    if (!ids.length) {
-      if (note) note.textContent = 'Press & Sponsor Kit is empty. Add the headshot and rate card there first.';
-      return;
-    }
-    ids.forEach((fileId) => this.attachMedia(id, fileId));
-    const row = this.load().find((item) => String(item.id) === String(id));
-    if (row) this.fillForm(this.normalize(row));
-    if (note) note.textContent = 'Press kit attached.';
-    this.render();
+    ids.forEach((fileId) => this.attachMedia(deal.id, fileId));
   }
 };
 
 window.PIPELINE = PIPELINE;
+
 
 const SCHEDULER = {
   storageKey: 'dimad_content_scheduler',
@@ -22991,6 +24111,13 @@ const MEDIA_VAULT = {
     if (job.kind === 'production' && typeof SCHEDULER !== 'undefined') SCHEDULER.attachProdMedia(job.id, asset.id);
     else if (job.kind === 'post' && typeof SCHEDULER !== 'undefined') SCHEDULER.attachPostMedia(job.id, asset.id);
     else if (job.kind === 'deal' && typeof PIPELINE !== 'undefined') PIPELINE.attachMedia(job.id, asset.id);
+    else if ((job.kind === 'engagement' || job.kind === 'account') && typeof WORKSPACE !== 'undefined') {
+      WORKSPACE.attachMedia(asset.id);
+      this.picking = false;
+      this.pickJob = null;
+      if (typeof switchTab === 'function') switchTab('engagement-workspace');
+      return;
+    }
     else if (job.kind === 'proposal' && typeof INVOICES !== 'undefined') INVOICES.attachProposalMedia(job.id, asset.id);
     this.showToast(`Attached ${asset.title}. Pick another, or go back.`);
   },
@@ -26606,7 +27733,10 @@ const TASK_MANAGER = {
       completed: !!task.completed,
       date,
       completedAt: task.completedAt || (task.completed ? date : ''),
-      pipelineDealId: task.pipelineDealId ? String(task.pipelineDealId) : ''
+      pipelineDealId: task.pipelineDealId ? String(task.pipelineDealId) : '',
+      description: String(task.description || ''),
+      priority: String(task.priority || 'Normal'),
+      contactId: task.contactId ? String(task.contactId) : ''
     };
   },
 
@@ -26701,8 +27831,40 @@ const TASK_MANAGER = {
     }
   },
 
+  syncOverdueAlerts() {
+    if (typeof PIPELINE === 'undefined' || typeof PIPELINE.overdueDeals !== 'function') return;
+    this.ensure();
+    const overdue = PIPELINE.overdueDeals();
+    const keep = new Set(overdue.map((deal) => `overdue-${deal.id}`));
+    const today = this.todayKey();
+    this.state.tasks = this.state.tasks.filter((task) => !String(task.id).startsWith('overdue-') || keep.has(task.id));
+    overdue.forEach((deal) => {
+      const id = `overdue-${deal.id}`;
+      const title = `Invoice ${deal.billing && deal.billing.invoiceRef ? deal.billing.invoiceRef : deal.id} for ${deal.name} is overdue — follow up`;
+      const existing = this.state.tasks.find((task) => task.id === id);
+      if (existing) {
+        existing.title = title;
+        existing.completed = false;
+        existing.completedAt = '';
+        existing.date = today;
+        existing.pipelineDealId = String(deal.id);
+      } else {
+        this.state.tasks.unshift({
+          id,
+          title,
+          completed: false,
+          date: today,
+          completedAt: '',
+          pipelineDealId: String(deal.id)
+        });
+      }
+    });
+    this.persist();
+  },
+
   todayOpen() {
     this.ensure();
+    this.syncOverdueAlerts();
     const today = this.todayKey();
     return this.state.tasks.filter((task) => !task.completed && task.date <= today);
   },
@@ -26747,6 +27909,32 @@ const TASK_MANAGER = {
     this.renderPreview();
   },
 
+  addEngagementTask(dealId, payload) {
+    this.ensure();
+    const title = String(payload && payload.title || '').trim();
+    if (!title || !dealId) return null;
+    const task = this.normalizeTask({
+      id: `t-${Date.now()}`,
+      title,
+      description: payload.description || '',
+      priority: payload.priority || 'Normal',
+      contactId: payload.contactId || '',
+      completed: false,
+      date: payload.date || this.todayKey(),
+      completedAt: '',
+      pipelineDealId: String(dealId)
+    }, this.todayKey());
+    this.state.tasks.push(task);
+    this.persist();
+    this.render();
+    return task;
+  },
+
+  tasksForDeal(dealId) {
+    this.ensure();
+    return this.state.tasks.filter((task) => String(task.pipelineDealId || '') === String(dealId));
+  },
+
   addTask(source) {
     this.ensure();
     if (this.todayOpen().length >= this.maxToday) {
@@ -26783,6 +27971,14 @@ const TASK_MANAGER = {
     task.completedAt = task.completed ? this.todayKey() : '';
     this.persist();
     this.render();
+    if (task.pipelineDealId && typeof PIPELINE !== 'undefined') {
+      PIPELINE.logAccountEvent((PIPELINE.dealById(task.pipelineDealId) || {}).accountId, {
+        type: task.completed ? 'task_completed' : 'task_reopened',
+        dealId: task.pipelineDealId,
+        summary: `${task.completed ? 'Completed' : 'Reopened'} task: ${task.title}`
+      });
+    }
+    if (typeof WORKSPACE !== 'undefined' && WORKSPACE.dealId) WORKSPACE.render();
   },
 
   deleteTask(id) {
@@ -28014,6 +29210,9 @@ const INVOICES = {
   accounts: [],
   editingInvoiceId: null,
   editingClientId: null,
+  editingProposalId: null,
+  proposalDealId: '',
+  proposalReturnTo: '',
 
   seed() {
     return {
@@ -28043,6 +29242,7 @@ const INVOICES = {
         this.proposals = parsed.proposals || [];
         this.clients = parsed.clients || [];
         this.accounts = Array.isArray(parsed.accounts) ? parsed.accounts : [];
+        this.syncAccountsFromPipeline();
         return;
       }
     } catch (err) {}
@@ -28051,6 +29251,12 @@ const INVOICES = {
     this.proposals = seed.proposals;
     this.clients = seed.clients;
     this.accounts = [];
+    this.syncAccountsFromPipeline();
+  },
+
+  syncAccountsFromPipeline() {
+    if (typeof PIPELINE === 'undefined' || typeof PIPELINE.billingVisibleAccounts !== 'function') return;
+    this.clients = PIPELINE.billingVisibleAccounts().map((account) => PIPELINE.asBillingClient(account));
   },
 
   persist() {
@@ -28060,10 +29266,107 @@ const INVOICES = {
       clients: this.clients,
       accounts: this.accounts || []
     }));
+    void this.pushCloud();
+  },
+
+  async cloudCtx() {
+    if (typeof PIPELINE !== 'undefined' && PIPELINE.cloudCtx) return PIPELINE.cloudCtx();
+    return null;
+  },
+
+  async pushCloud() {
+    const ctx = await this.cloudCtx();
+    if (!ctx) return;
+    try {
+      await Promise.all((this.invoices || []).map((invoice) => ctx.fs.setDoc(ctx.fs.doc(ctx.db, 'users', ctx.uid, 'invoices', String(invoice.id)), invoice, { merge: true })));
+      await Promise.all((this.proposals || []).map((proposal) => ctx.fs.setDoc(ctx.fs.doc(ctx.db, 'users', ctx.uid, 'proposals', String(proposal.id)), proposal, { merge: true })));
+    } catch (err) {
+      console.warn('Billing cloud save skipped', err);
+    }
+  },
+
+  async hydrateCloud() {
+    const ctx = await this.cloudCtx();
+    if (!ctx) return;
+    try {
+      const [invoiceSnap, proposalSnap] = await Promise.all([
+        ctx.fs.getDocs(ctx.fs.collection(ctx.db, 'users', ctx.uid, 'invoices')),
+        ctx.fs.getDocs(ctx.fs.collection(ctx.db, 'users', ctx.uid, 'proposals'))
+      ]);
+      if (invoiceSnap.empty && proposalSnap.empty) {
+        void this.pushCloud();
+        return;
+      }
+      this.load();
+      const remoteInvoices = invoiceSnap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+      const remoteProposals = proposalSnap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+      const mergeById = (localRows, remoteRows) => {
+        const map = new Map();
+        (localRows || []).forEach((row) => map.set(String(row.id), row));
+        (remoteRows || []).forEach((row) => map.set(String(row.id), { ...(map.get(String(row.id)) || {}), ...row }));
+        return Array.from(map.values());
+      };
+      this.invoices = mergeById(this.invoices, remoteInvoices);
+      this.proposals = mergeById(this.proposals, remoteProposals);
+      if (typeof PIPELINE !== 'undefined' && PIPELINE.syncFinancialFromInvoices) {
+        this.invoices.forEach((inv) => {
+          if (inv.pipelineDealId) PIPELINE.syncFinancialFromInvoices(inv.pipelineDealId);
+        });
+      }
+      localStorage.setItem(this.storageKey, JSON.stringify({
+        invoices: this.invoices,
+        proposals: this.proposals,
+        clients: this.clients,
+        accounts: this.accounts || []
+      }));
+      this.render();
+      this.renderDash();
+    } catch (err) {
+      console.warn('Billing cloud hydrate skipped', err);
+    }
+  },
+
+  invoiceBalance(inv) {
+    const total = this.parseAmount(inv && inv.total);
+    const paid = this.parseAmount(inv && (inv.amountPaid != null ? inv.amountPaid : (inv && inv.status === 'Paid' ? inv.total : 0)));
+    return { total, paid, remaining: Math.max(0, total - paid) };
+  },
+
+  applyVerifiedPayment(invoiceId, payment) {
+    this.load();
+    const inv = this.invoices.find((row) => String(row.id) === String(invoiceId));
+    if (!inv || !payment) return null;
+    const payments = Array.isArray(inv.payments) ? inv.payments.slice() : [];
+    if (payment.id && payments.some((row) => String(row.id) === String(payment.id))) return inv;
+    payments.push({
+      id: String(payment.id || `pay-${Date.now()}`),
+      amount: this.parseAmount(payment.amount),
+      at: payment.at || new Date().toISOString(),
+      source: payment.source || 'stripe',
+      currency: payment.currency || inv.currency || 'USD'
+    });
+    inv.payments = payments;
+    inv.amountPaid = payments.reduce((sum, row) => sum + this.parseAmount(row.amount), 0);
+    const balance = this.invoiceBalance(inv);
+    inv.status = balance.remaining <= 0.009 ? 'Paid' : 'Sent';
+    if (inv.status === 'Paid') inv.paidAt = String(payment.at || '').slice(0, 10);
+    this.persist();
+    if (inv.pipelineDealId && typeof PIPELINE !== 'undefined' && PIPELINE.syncFinancialFromInvoices) {
+      PIPELINE.syncFinancialFromInvoices(inv.pipelineDealId);
+      PIPELINE.logAccountEvent(inv.clientId, {
+        type: 'payment_received',
+        dealId: inv.pipelineDealId,
+        summary: `Payment received for ${inv.number || inv.id} (${this.formatMoney ? this.formatMoney(payment.amount) : payment.amount})`,
+        meta: { invoiceId: inv.id, paymentId: payment.id, amount: payment.amount }
+      });
+    }
+    this.render();
+    return inv;
   },
 
   mount() {
     this.load();
+    void this.hydrateCloud();
     this.render();
   },
 
@@ -28270,6 +29573,7 @@ const INVOICES = {
   },
 
   render() {
+    this.syncAccountsFromPipeline();
     if (typeof this.renderDash === 'function') this.renderDash();
     if (!document.getElementById('view-ent-invoices')) return;
     this.metrics();
@@ -28288,7 +29592,7 @@ const INVOICES = {
     ['invoices', 'proposals', 'clients', 'accounts'].forEach((tab) => {
       const btn = document.querySelector(`[data-inv-tab="${tab}"]`);
       if (!btn) return;
-      const labels = { invoices: 'Invoices', proposals: 'Proposals', clients: 'Clients', accounts: 'Payment accounts' };
+      const labels = { invoices: 'Invoices', proposals: 'Proposals', clients: 'Accounts', accounts: 'Payment accounts' };
       btn.textContent = `${labels[tab]} (${counts[tab]})`;
     });
     if (this.tab === 'invoices') this.renderInvoices();
@@ -28302,7 +29606,9 @@ const INVOICES = {
     if (!root) return;
     const rows = this.filteredInvoices();
     const filters = ['All', 'Paid', 'Sent', 'Draft', 'Overdue'];
+    const dealLens = this.pipelineBillingLens();
     root.innerHTML = `
+      ${dealLens}
       <div class="flex flex-wrap items-center justify-between gap-2 inv-surface p-2.5">
         <div class="flex items-center gap-1 flex-wrap">
           <span class="text-[10px] text-slate-500 mr-1">Status</span>
@@ -28316,7 +29622,7 @@ const INVOICES = {
             <thead class="bg-white/[0.02] text-slate-400 text-[9px] uppercase tracking-wider border-b border-white/[0.06]">
               <tr>
                 <th class="py-2.5 px-3">ID</th>
-                <th class="py-2.5 px-3">Client</th>
+                <th class="py-2.5 px-3">Account</th>
                 <th class="py-2.5 px-3">Dates</th>
                 <th class="py-2.5 px-3 text-right">Amount</th>
                 <th class="py-2.5 px-3 text-center">Status</th>
@@ -28382,12 +29688,48 @@ const INVOICES = {
     }).join('')}</div>`;
   },
 
+  pipelineBillingLens() {
+    if (typeof PIPELINE === 'undefined') return '';
+    const deals = PIPELINE.load().filter((deal) => PIPELINE.billingStatuses.includes(deal.status));
+    if (!deals.length) return '';
+    return `<div class="inv-surface p-3 space-y-2">
+      <div class="flex items-center justify-between">
+        <h3 class="text-[11px] font-bold tracking-[0.14em] text-slate-400">Contract Billing</h3>
+        <span class="text-[10px] text-slate-500">${deals.length} linked contract${deals.length === 1 ? '' : 's'}</span>
+      </div>
+      ${deals.map((deal) => {
+        const overdue = PIPELINE.isOverdue(deal);
+        const label = deal.status === 'Active' ? 'Unbilled' : deal.status === 'Paid' ? 'Paid / Completed' : (overdue ? 'Overdue' : 'Awaiting Payment');
+        const tone = overdue ? 'text-rose-300' : deal.status === 'Paid' ? 'text-emerald-300' : 'text-amber-300';
+        const action = deal.status === 'Active'
+          ? `<button type="button" onclick="PIPELINE.changeStatus(${PIPELINE.js(deal.id)}, 'Invoice Sent')" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Send Invoice</button>`
+          : deal.status === 'Invoice Sent'
+            ? `<button type="button" onclick="PIPELINE.copyInvoiceSummary(${PIPELINE.js(deal.id)})" class="px-2.5 py-1 rounded-full ring-1 ring-white/[0.08] text-[10px] font-bold text-slate-200">Copy Invoice Summary</button>
+               <button type="button" onclick="PIPELINE.changeStatus(${PIPELINE.js(deal.id)}, 'Paid')" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">Mark Paid</button>`
+            : '';
+        return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl ring-1 ring-white/[0.06] bg-white/[0.03] px-3 py-2">
+          <button type="button" onclick="switchTab('creator-pipeline'); setTimeout(() => PIPELINE.openDetail(${PIPELINE.js(deal.id)}), 80)" class="text-left min-w-0">
+            <div class="text-[12px] font-semibold text-slate-50 truncate">${this.escape(deal.name)}${deal.title ? ` · ${this.escape(deal.title)}` : ''}</div>
+            <div class="text-[10px] ${tone}">${label}${deal.billing && deal.billing.invoiceRef ? ` · ${this.escape(deal.billing.invoiceRef)}` : ''}</div>
+          </button>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-mono text-amber-200">${this.escape(deal.billing && deal.billing.amount || deal.estValue || '')}</span>
+            ${action}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  },
+
   renderClients() {
     const root = document.getElementById('inv-panel-clients');
     if (!root) return;
+    this.syncAccountsFromPipeline();
     const q = this.search.toLowerCase();
     const list = this.clients.filter((c) => !q || c.name.toLowerCase().includes(q) || String(c.company).toLowerCase().includes(q));
-    root.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-3 gap-3">${list.map((client) => `<button type="button" onclick="INVOICES.openClientModal('${client.id}')" class="inv-surface p-4 space-y-3 text-left hover:bg-white/[0.04] transition">
+    root.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-3 gap-3">${list.map((client) => {
+      const revenue = typeof PIPELINE !== 'undefined' ? PIPELINE.lifetimeRevenue(client.id) : 0;
+      return `<button type="button" onclick="INVOICES.openClientModal('${this.escape(client.id)}')" class="inv-surface p-4 space-y-3 text-left hover:bg-white/[0.04] transition">
       <div class="flex items-start justify-between">
         <div class="w-9 h-9 rounded-xl bg-white/[0.04] ring-1 ring-white/[0.08] flex items-center justify-center font-bold text-amber-300 text-[11px]">${this.escape(client.name.slice(0, 2).toUpperCase())}</div>
         <span class="text-[9px] font-mono text-amber-300 bg-amber-500/10 ring-1 ring-amber-500/25 px-1.5 py-0.5 rounded-full">${this.escape(client.currency)}</span>
@@ -28399,16 +29741,22 @@ const INVOICES = {
       </div>
       <div class="pt-2 border-t border-white/[0.06] space-y-1 text-[10px] text-slate-400">
         <div class="flex justify-between"><span>Location</span><span class="text-slate-200">${this.escape(client.location)}</span></div>
-        <div class="flex justify-between"><span>Local time</span><span class="text-amber-300 font-mono">${this.escape(this.clientTime(client.timezone))}</span></div>
+        <div class="flex justify-between"><span>Lifetime revenue</span><span class="text-amber-300 font-mono">${revenue ? this.money(revenue, client.currency) : '—'}</span></div>
         <div class="flex justify-between"><span>Terms</span><span class="text-slate-200">${this.escape(client.defaultTerms)}</span></div>
       </div>
-    </button>`).join('')}</div>`;
+    </button>`;
+    }).join('')}</div>`;
   },
 
   showModal(id) {
     this.closeModals();
     const el = document.getElementById(id);
     if (!el) return;
+    if (el.parentElement !== document.body) {
+      this._modalHome = this._modalHome || {};
+      this._modalHome[id] = el.parentElement;
+      document.body.appendChild(el);
+    }
     el.classList.remove('hidden');
     el.classList.add('flex');
   },
@@ -28419,13 +29767,19 @@ const INVOICES = {
       if (!el) return;
       el.classList.add('hidden');
       el.classList.remove('flex');
+      if (this._modalHome && this._modalHome[id] && el.parentElement === document.body) {
+        this._modalHome[id].appendChild(el);
+      }
     });
   },
 
   fillClientSelect(id) {
     const sel = document.getElementById(id);
     if (!sel) return;
-    sel.innerHTML = this.clients.map((c) => `<option value="${this.escape(c.id)}" style="color:#000;background:#fff">${this.escape(c.name)}</option>`).join('');
+    this.load();
+    this.syncAccountsFromPipeline();
+    const rows = this.clients.length ? this.clients : (typeof PIPELINE !== 'undefined' ? PIPELINE.accounts().map((account) => PIPELINE.asBillingClient(account)) : []);
+    sel.innerHTML = rows.map((c) => `<option value="${this.escape(c.id)}" style="color:#000;background:#fff">${this.escape(c.name)}</option>`).join('');
   },
 
   openInvoiceModal(id) {
@@ -28500,7 +29854,7 @@ const INVOICES = {
     const payload = {
       number: document.getElementById('inv-new-number').value,
       clientId: client ? client.id : '',
-      clientName: client ? client.name : 'Client',
+      clientName: client ? client.name : 'Account',
       title: this.draftLines[0] && this.draftLines[0].description ? this.draftLines[0].description : 'Services',
       issueDate: issue,
       dueDate: due,
@@ -28519,42 +29873,185 @@ const INVOICES = {
       this.invoices.unshift({ id: 'inv-' + Date.now(), ...payload });
       this.toast('Invoice generated');
     }
+    const savedInv = this.editingInvoiceId
+      ? this.invoices.find((row) => row.id === this.editingInvoiceId)
+      : this.invoices[0];
+    const created = !this.editingInvoiceId;
     this.editingInvoiceId = null;
     this.persist();
+    this.syncDealFromInvoice(savedInv);
+    this.logBillingHistory(savedInv, created
+      ? `Invoice ${savedInv.number} generated${savedInv.total != null ? ` (${savedInv.total})` : ''}`
+      : `Invoice ${savedInv.number} updated`);
     this.closeModals();
     this.setTab('invoices');
   },
 
-  openProposalModal() {
+  syncDealFromInvoice(inv) {
+    if (!inv || typeof PIPELINE === 'undefined' || !inv.clientId) return;
+    PIPELINE._syncingFromBilling = true;
+    try {
+      const deals = PIPELINE.dealsForAccount(inv.clientId);
+      let deal = inv.pipelineDealId
+        ? PIPELINE.dealById(inv.pipelineDealId)
+        : deals.find((row) => row.status === 'Active' || row.status === 'Invoice Sent' || row.status === 'Paid');
+      const nextStatus = inv.status === 'Paid' ? 'Paid' : (inv.status === 'Draft' ? (deal && deal.status) || 'Active' : 'Invoice Sent');
+      if (!deal && inv.status !== 'Draft') {
+        deal = PIPELINE.saveDealRecord({
+          accountId: inv.clientId,
+          title: inv.title || '',
+          status: nextStatus,
+          estValue: PIPELINE.formatMoney(inv.total) || String(inv.total || ''),
+          billing: {
+            amount: String(inv.total || ''),
+            invoiceRef: inv.number || '',
+            paymentLink: inv.stripeLink || '',
+            dueDate: inv.dueDate || '',
+            invoiceId: inv.id,
+            paidAt: inv.status === 'Paid' ? PIPELINE.todayKey() : ''
+          }
+        }).deal;
+        PIPELINE.logAccountEvent(inv.clientId, {
+          type: 'deal_created',
+          dealId: deal.id,
+          dealTitle: deal.title,
+          summary: `Created new contract: ${deal.title || inv.clientName}${deal.estValue ? ` (${deal.estValue})` : ''}`
+        });
+      }
+      if (!deal) return;
+      inv.pipelineDealId = deal.id;
+      this.persist();
+      if (deal.status === 'Closed' || deal.status === 'Cancelled') {
+        PIPELINE.saveDealRecord({
+          ...deal,
+          billing: PIPELINE.normalizeBilling({
+            ...deal.billing,
+            amount: String(inv.total || deal.billing.amount || ''),
+            invoiceRef: inv.number || deal.billing.invoiceRef,
+            paymentLink: inv.stripeLink || deal.billing.paymentLink,
+            dueDate: inv.dueDate || deal.billing.dueDate,
+            invoiceId: inv.id,
+            paidAt: inv.status === 'Paid' ? (deal.billing.paidAt || PIPELINE.todayKey()) : ''
+          }),
+          financialStatus: inv.status === 'Paid' ? 'Paid' : (deal.financialStatus || 'Payment Request')
+        });
+      } else if (deal.status !== nextStatus && nextStatus) PIPELINE.applyStatus(deal, nextStatus);
+      else {
+        PIPELINE.saveDealRecord({
+          ...deal,
+          billing: PIPELINE.normalizeBilling({
+            ...deal.billing,
+            amount: String(inv.total || deal.billing.amount || ''),
+            invoiceRef: inv.number || deal.billing.invoiceRef,
+            paymentLink: inv.stripeLink || deal.billing.paymentLink,
+            dueDate: inv.dueDate || deal.billing.dueDate,
+            invoiceId: inv.id,
+            paidAt: inv.status === 'Paid' ? (deal.billing.paidAt || PIPELINE.todayKey()) : ''
+          })
+        });
+      }
+    } finally {
+      PIPELINE._syncingFromBilling = false;
+    }
+  },
+
+  logBillingHistory(inv, summary) {
+    if (!inv || !inv.clientId || typeof PIPELINE === 'undefined' || !PIPELINE.logAccountEvent) return;
+    PIPELINE.logAccountEvent(inv.clientId, {
+      type: 'billing',
+      dealId: inv.pipelineDealId || '',
+      dealTitle: inv.title || '',
+      summary,
+      meta: { invoiceRef: inv.number || inv.id, invoiceId: inv.id, status: inv.status }
+    });
+  },
+
+  openProposalModal(opts) {
+    const options = opts && typeof opts === 'object' && !opts.target ? opts : {};
+    this.load();
+    this.editingProposalId = options.id || null;
+    this.proposalDealId = options.pipelineDealId || '';
+    this.proposalReturnTo = options.returnTo || '';
     this.fillClientSelect('prop-new-client');
-    const title = document.getElementById('prop-new-title');
-    const total = document.getElementById('prop-new-total');
-    if (title) title.value = '';
-    if (total) total.value = '';
+    const existing = this.editingProposalId ? this.proposals.find((row) => String(row.id) === String(this.editingProposalId)) : null;
+    const set = (elId, value) => {
+      const el = document.getElementById(elId);
+      if (el) el.value = value == null ? '' : value;
+    };
+    set('prop-new-client', (existing && existing.clientId) || options.clientId || '');
+    set('prop-new-title', (existing && existing.title) || options.title || '');
+    set('prop-new-total', existing ? existing.total : (options.total != null ? options.total : ''));
+    set('prop-new-currency', (existing && existing.currency) || options.currency || 'USD');
+    set('prop-new-notes', (existing && (existing.notes || existing.description)) || options.notes || '');
+    const heading = document.getElementById('prop-modal-title');
+    const saveBtn = document.getElementById('prop-modal-save');
+    if (heading) heading.textContent = existing ? 'Edit proposal' : 'New proposal';
+    if (saveBtn) saveBtn.textContent = existing ? 'Save changes' : 'Save draft';
     this.showModal('inv-proposal-modal');
   },
 
   saveProposal() {
+    this.load();
     const client = this.clients.find((c) => c.id === document.getElementById('prop-new-client').value);
     const total = Number(document.getElementById('prop-new-total').value || 0);
-    const title = document.getElementById('prop-new-title').value || 'Proposal';
+    const title = (document.getElementById('prop-new-title').value || '').trim() || 'Proposal';
     const currency = document.getElementById('prop-new-currency').value;
-    this.proposals.unshift({
-      id: 'prop-' + Date.now(),
-      number: 'PROP-2026-' + (100 + this.proposals.length + 1),
-      clientId: client ? client.id : '',
-      clientName: client ? client.name : 'Client',
-      title,
-      total,
-      currency,
-      validUntil: new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10),
-      stage: 'Draft',
-      items: [{ description: title, qty: 1, rate: total }]
-    });
+    const notes = (document.getElementById('prop-new-notes')?.value || '').trim();
+    const dealId = this.proposalDealId || '';
+    let proposal = this.editingProposalId ? this.proposals.find((row) => String(row.id) === String(this.editingProposalId)) : null;
+    if (proposal) {
+      proposal.clientId = client ? client.id : proposal.clientId;
+      proposal.clientName = client ? client.name : proposal.clientName;
+      proposal.title = title;
+      proposal.total = total;
+      proposal.currency = currency;
+      proposal.notes = notes;
+      proposal.pipelineDealId = dealId || proposal.pipelineDealId || '';
+      if (Array.isArray(proposal.items) && proposal.items.length === 1) {
+        proposal.items[0] = { description: notes || title, qty: 1, rate: total };
+      }
+    } else {
+      proposal = {
+        id: 'prop-' + Date.now(),
+        number: 'PROP-2026-' + (100 + this.proposals.length + 1),
+        clientId: client ? client.id : '',
+        clientName: client ? client.name : 'Account',
+        title,
+        total,
+        currency,
+        notes,
+        validUntil: new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10),
+        stage: 'Draft',
+        pipelineDealId: dealId,
+        items: [{ description: notes || title, qty: 1, rate: total }]
+      };
+      this.proposals.unshift(proposal);
+    }
     this.persist();
+    if (dealId && typeof PIPELINE !== 'undefined') {
+      const deal = PIPELINE.dealById(dealId);
+      if (deal) {
+        PIPELINE.saveDealRecord({ ...deal, proposalId: proposal.id });
+        PIPELINE.logAccountEvent(deal.accountId, {
+          type: this.editingProposalId ? 'proposal_updated' : 'proposal_created',
+          dealId,
+          summary: `${this.editingProposalId ? 'Proposal updated' : 'Proposal created'}: ${proposal.title}`
+        });
+      }
+    }
+    const returnTo = this.proposalReturnTo;
+    this.editingProposalId = null;
+    this.proposalDealId = '';
+    this.proposalReturnTo = '';
     this.closeModals();
+    if (returnTo === 'engagement-workspace' && typeof WORKSPACE !== 'undefined') {
+      WORKSPACE.section = 'proposals';
+      if (typeof switchTab === 'function') switchTab('engagement-workspace');
+      WORKSPACE.render();
+      return;
+    }
     this.setTab('proposals');
-    this.toast('Proposal saved as draft');
+    this.toast(proposal.stage === 'Draft' ? 'Proposal saved as draft' : 'Proposal updated');
   },
 
   openClientModal(id) {
@@ -28562,8 +30059,8 @@ const INVOICES = {
     const client = id ? this.clients.find((c) => c.id === id) : null;
     const title = document.getElementById('cli-modal-title');
     const saveBtn = document.getElementById('cli-modal-save');
-    if (title) title.textContent = client ? 'Edit client' : 'New client';
-    if (saveBtn) saveBtn.textContent = client ? 'Save changes' : 'Add client';
+    if (title) title.textContent = client ? 'Edit account' : 'New account';
+    if (saveBtn) saveBtn.textContent = client ? 'Save changes' : 'Add account';
     const set = (elId, value) => {
       const el = document.getElementById(elId);
       if (el) el.value = value || '';
@@ -28580,26 +30077,42 @@ const INVOICES = {
 
   saveClientRecord(payload, editingId) {
     this.load();
-    const name = String(payload && payload.name || '').trim();
+    const name = String(payload && payload.name || payload && payload.company || '').trim();
     if (!name) return null;
     const record = {
       name,
-      company: String(payload.company || '').trim(),
+      company: String(payload.company || name).trim(),
       email: String(payload.email || '').trim(),
       location: String(payload.location || '').trim() || 'Remote',
       timezone: String(payload.timezone || '').trim() || 'UTC',
       currency: payload.currency || 'USD',
       defaultTerms: payload.defaultTerms || 'Due on Receipt'
     };
+    if (typeof PIPELINE !== 'undefined' && PIPELINE.upsertAccount) {
+      const account = PIPELINE.upsertAccount({
+        id: editingId || undefined,
+        name: record.company || record.name,
+        contactInfo: record.email,
+        createdInBilling: true,
+        currency: record.currency,
+        defaultTerms: record.defaultTerms,
+        location: record.location,
+        timezone: record.timezone
+      });
+      this.invoices.forEach((inv) => {
+        if (String(inv.clientId) === String(account.id) || String(inv.clientId) === String(editingId)) inv.clientName = account.name;
+      });
+      this.proposals.forEach((prop) => {
+        if (String(prop.clientId) === String(account.id) || String(prop.clientId) === String(editingId)) prop.clientName = account.name;
+      });
+      this.persist();
+      this.syncAccountsFromPipeline();
+      this.render();
+      return PIPELINE.asBillingClient(account);
+    }
     if (editingId) {
       const idx = this.clients.findIndex((c) => c.id === editingId);
       if (idx >= 0) this.clients[idx] = { ...this.clients[idx], ...record };
-      this.invoices.forEach((inv) => {
-        if (inv.clientId === editingId) inv.clientName = name;
-      });
-      this.proposals.forEach((prop) => {
-        if (prop.clientId === editingId) prop.clientName = name;
-      });
       this.persist();
       this.render();
       return this.clients[idx];
@@ -28613,7 +30126,7 @@ const INVOICES = {
 
   saveClient() {
     const name = document.getElementById('cli-name').value.trim();
-    if (!name) return this.toast('Add a client name');
+    if (!name) return this.toast('Add an account name');
     const payload = {
       name,
       company: document.getElementById('cli-company').value.trim(),
@@ -28624,7 +30137,7 @@ const INVOICES = {
       defaultTerms: document.getElementById('cli-terms').value
     };
     this.saveClientRecord(payload, this.editingClientId);
-    this.toast(this.editingClientId ? 'Client updated' : 'Client added');
+    this.toast(this.editingClientId ? 'Account updated' : 'Account added');
     this.editingClientId = null;
     this.closeModals();
     this.render();
@@ -28633,11 +30146,13 @@ const INVOICES = {
   setStatus(id, status) {
     const inv = this.invoices.find((i) => i.id === id);
     if (!inv) return;
+    const prev = inv.status;
     inv.status = status;
     this.persist();
-    this.syncPipelineFromInvoice(inv);
+    this.syncDealFromInvoice(inv);
+    this.logBillingHistory(inv, `Invoice ${inv.number} moved from ${prev} to ${status}`);
     this.render();
-    this.toast(inv.number + ' → ' + status);
+    this.toast(inv.number + ' moved from ' + prev + ' to ' + status);
   },
 
   copyLink(id) {
@@ -28656,10 +30171,11 @@ const INVOICES = {
   toggleStatus(id) {
     const inv = this.invoices.find((i) => i.id === id);
     if (!inv) return;
-    if (inv.status === 'Paid') inv.status = 'Sent';
-    else inv.status = 'Paid';
+    const prev = inv.status;
+    inv.status = inv.status === 'Paid' ? 'Sent' : 'Paid';
     this.persist();
-    this.syncPipelineFromInvoice(inv);
+    this.syncDealFromInvoice(inv);
+    this.logBillingHistory(inv, `Invoice ${inv.number} moved from ${prev} to ${inv.status}`);
     this.render();
   },
 
@@ -28718,16 +30234,25 @@ const INVOICES = {
   upsertFromPipeline(deal) {
     this.load();
     const billing = (deal && deal.billing) || {};
-    const amount = this.parseAmount(billing.amount || deal.profit);
-    let client = billing.clientId ? this.clients.find((row) => String(row.id) === String(billing.clientId)) : null;
+    const amount = this.parseAmount(billing.amount || deal.profit || deal.estValue);
+    let client = deal.accountId ? this.clients.find((row) => String(row.id) === String(deal.accountId)) : null;
+    if (!client && billing.clientId) client = this.clients.find((row) => String(row.id) === String(billing.clientId));
     if (!client) client = this.clients.find((row) => String(row.company || row.name).toLowerCase() === String(deal.name || '').toLowerCase());
+    if (!client && typeof PIPELINE !== 'undefined' && deal.accountId) {
+      const account = PIPELINE.accountById(deal.accountId);
+      if (account) client = PIPELINE.asBillingClient(account);
+    }
+    if (!client && deal.name && typeof PIPELINE !== 'undefined') {
+      const account = PIPELINE.upsertAccount({ name: deal.name, contactInfo: deal.contact || '', createdInBilling: true });
+      client = PIPELINE.asBillingClient(account);
+    }
     if (!client) {
-      return { error: 'Save the Billing client first, then generate the invoice.' };
+      return { error: 'Add the account before generating the invoice.' };
     }
     let inv = billing.invoiceId ? this.invoices.find((row) => String(row.id) === String(billing.invoiceId)) : null;
     if (!inv) inv = this.invoices.find((row) => String(row.pipelineDealId || '') === String(deal.id));
     const number = billing.invoiceRef || (inv && inv.number) || `DIM-PL-${deal.id}`;
-    const dueDate = billing.dueDate || deal.dueDate || '';
+    const dueDate = billing.dueDate || '';
     const payload = {
       clientId: client.id,
       clientName: client.company || client.name || deal.name,
@@ -28784,9 +30309,7 @@ const INVOICES = {
   },
 
   syncPipelineFromInvoice(inv) {
-    if (!inv || typeof PIPELINE === 'undefined' || !PIPELINE.applyInvoicePaid) return;
-    if (!inv.pipelineDealId && !String(inv.id || '').startsWith('inv-pl-')) return;
-    PIPELINE.applyInvoicePaid(inv.id, inv.status === 'Paid');
+    this.syncDealFromInvoice(inv);
   },
 
   attachProposalMedia(id, fileId) {
@@ -28853,6 +30376,9 @@ const INVOICES = {
     });
     prop.stage = 'Closed';
     this.persist();
+    const savedInv = this.invoices[0];
+    this.syncDealFromInvoice(savedInv);
+    this.logBillingHistory(savedInv, `Invoice ${savedInv.number} generated from proposal ${prop.number}`);
     this.setTab('invoices');
     this.toast('Proposal converted to invoice');
   },
@@ -31261,7 +32787,7 @@ window.CREATOR_AI = CREATOR_AI;
 
 const COMMAND_CENTER = {
   storageKey: 'dimad_cc_modules',
-  layoutVersion: 26,
+  layoutVersion: 27,
   retiredApiIds: ['stripe', 'shopify', 'lemon', 'gumroad', 'patreon', 'mailerlite', 'plaid', 'store', 'copilot', 'your-city', 'quote', 'clocks', 'emergency', 'logistics', 'weather'],
   /** Default bento module order (Agenda first = tall 2-row tile; Layout editor updates this). */
   defaultOrder: [
@@ -31271,6 +32797,7 @@ const COMMAND_CENTER = {
     'growth-snapshot',
     'goals',
     'tasks',
+    'attention',
     'pipeline',
     'billing',
     'notepad'
@@ -31294,6 +32821,7 @@ const COMMAND_CENTER = {
     { id: 'notepad', label: 'dimPad', group: 'core' },
     { id: 'goals', label: 'Accountability Log', group: 'core' },
     { id: 'tasks', label: 'Task Manager', group: 'core' },
+    { id: 'attention', label: 'Needs Attention', group: 'core' },
     { id: 'pipeline', label: 'Creator Pipeline', group: 'core' },
     { id: 'billing', label: 'Billing', group: 'core' },
     { id: 'revenue-snapshot', label: 'Revenue Snapshot', group: 'core' },
@@ -31343,6 +32871,7 @@ const COMMAND_CENTER = {
             id !== 'agenda' &&
             id !== 'calendar' &&
             id !== 'pipeline' &&
+            id !== 'attention' &&
             id !== 'billing' &&
             id !== 'dimad-ai' &&
             id !== 'yerevan-header' &&
@@ -31391,6 +32920,7 @@ const COMMAND_CENTER = {
     if (typeof DIM_ENGINE !== 'undefined' && DIM_ENGINE.renderStreakTrack) DIM_ENGINE.renderStreakTrack();
     if (typeof TASK_MANAGER !== 'undefined') TASK_MANAGER.mount();
     if (typeof PIPELINE !== 'undefined' && PIPELINE.renderDash) PIPELINE.renderDash();
+    if (typeof WORKSPACE !== 'undefined' && WORKSPACE.renderDash) WORKSPACE.renderDash();
     if (typeof INVOICES !== 'undefined' && INVOICES.renderDash) {
       if (!INVOICES.invoices.length && !INVOICES.proposals.length) INVOICES.load();
       INVOICES.renderDash();

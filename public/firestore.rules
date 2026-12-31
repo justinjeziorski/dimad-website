@@ -98,6 +98,29 @@ service cloud.firestore {
       match /chart_views/{viewId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
+      match /accounts/{accountId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+        match /history/{eventId} {
+          allow read: if request.auth != null && request.auth.uid == userId;
+          allow create: if request.auth != null && request.auth.uid == userId;
+          allow update, delete: if false;
+        }
+      }
+      match /deals/{dealId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /contacts/{contactId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /invoices/{invoiceId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /proposals/{proposalId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /conversations/{conversationId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
       match /sops/{sopId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
         match /logs/{dateId} {

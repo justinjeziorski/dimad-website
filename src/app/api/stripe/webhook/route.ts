@@ -158,6 +158,40 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
+      case "checkout.session.completed": {
+        const checkout = event.data.object as Stripe.Checkout.Session;
+        const uid = String(checkout.metadata?.firebaseUid || "").trim();
+        const invoiceId = String(checkout.metadata?.dimadInvoiceId || "").trim();
+        if (checkout.metadata?.kind === "client_invoice" && uid && invoiceId && checkout.payment_status === "paid") {
+          const amount = (checkout.amount_total || 0) / 100;
+          const invoiceRef = getAdminDb().collection("users").doc(uid).collection("invoices").doc(invoiceId);
+          const snap = await invoiceRef.get();
+          const current = snap.data() || {};
+          const payments = Array.isArray(current.payments) ? current.payments : [];
+          const paymentId = String(checkout.payment_intent || checkout.id);
+          if (!payments.some((row: { id?: string }) => String(row.id) === paymentId)) {
+            payments.push({
+              id: paymentId,
+              amount,
+              at: new Date().toISOString(),
+              source: "stripe",
+              currency: String(checkout.currency || current.currency || "usd").toUpperCase(),
+              stripeEventId: event.id
+            });
+            const amountPaid = payments.reduce((sum: number, row: { amount?: number }) => sum + Number(row.amount || 0), 0);
+            const total = Number(current.total || 0);
+            await invoiceRef.set({
+              ...current,
+              id: invoiceId,
+              payments,
+              amountPaid,
+              status: amountPaid + 0.009 >= total && total > 0 ? "Paid" : "Sent",
+              paidAt: amountPaid + 0.009 >= total && total > 0 ? new Date().toISOString().slice(0, 10) : current.paidAt || ""
+            }, { merge: true });
+          }
+        }
+        break;
+      }
       default:
         break;
     }
