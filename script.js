@@ -59,7 +59,7 @@ const MODE_NAV = {
       { id: 'creator-writespace', label: 'WriteSpace' },
       { id: 'creator-design', label: 'Design Suite', badge: 'Demo' },
       { id: 'creator-pipeline', label: 'Pipeline' },
-      { id: 'creator-scheduler', label: 'Content Calendar' },
+      { id: 'creator-scheduler', label: 'Marketing' },
       { id: 'creator-vault', label: 'Asset & Media Vault' }
     ]
   },
@@ -81,7 +81,7 @@ async function loadViews() {
   const container = document.getElementById('view-container');
   try {
     const fragments = await Promise.all(VIEW_FILES.map(async (id) => {
-      const res = await fetch(new URL(`../views/${id}.html?v=pipeline-title-1`, window.location.href), { cache: 'no-store' });
+      const res = await fetch(new URL(`../views/${id}.html?v=marketing-21`, window.location.href), { cache: 'no-store' });
       if (!res.ok) throw new Error(`Failed to load views/${id}.html (${res.status})`);
       return res.text();
     }));
@@ -2186,6 +2186,11 @@ function switchTab(tabId) {
     switchTab('creator-pipeline');
     return;
   }
+  if (tabId === 'creator-marketing') {
+    try { history.replaceState({}, '', location.pathname + location.search + '#creator-scheduler'); } catch (err) { /* ignore */ }
+    switchTab('creator-scheduler');
+    return;
+  }
   if (typeof markActiveSubNav === 'function') markActiveSubNav(tabId === 'engagement-workspace' ? 'creator-pipeline' : tabId);
   if (tabId === 'settings') {
     openSettingsVaultNav('dim-wallet');
@@ -2300,7 +2305,9 @@ function switchTab(tabId) {
   if (tabId === 'engagement-workspace' && typeof WORKSPACE !== 'undefined') {
     WORKSPACE.mount();
   }
-  if (tabId === 'creator-scheduler' && typeof SCHEDULER !== 'undefined') {
+  if (tabId === 'creator-scheduler' && typeof MARKETING !== 'undefined') {
+    MARKETING.mount();
+  } else if (tabId === 'creator-scheduler' && typeof SCHEDULER !== 'undefined') {
     SCHEDULER.mount();
   }
   if (tabId === 'creator-vault' && typeof MEDIA_VAULT !== 'undefined') {
@@ -5118,7 +5125,8 @@ const CC_DIMAD_AI_FLOAT = {
   },
 
   reply(userText) {
-    this.push('ai', `Working on: “${userText}”. Expand stays floating — drag the header to move this chat anywhere.`);
+    const offer = (typeof MARKETING !== 'undefined' && MARKETING.offerFromElsewhere) ? MARKETING.offerFromElsewhere(userText) : '';
+    this.push('ai', `Working on: “${userText}”. Expand stays floating — drag the header to move this chat anywhere.${offer}`);
   },
 
   startDrag(event) {
@@ -5816,7 +5824,36 @@ function startNewChat(keepExistingIfEmpty) {
   renderChatList();
 }
 
+function marketingHubChats() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('dimad_marketing_v2') || 'null');
+    return ((raw && raw.chats) || []).map((chat) => {
+      const doc = chat.docId && raw.library ? raw.library.find((row) => row.id === chat.docId) : null;
+      return {
+        id: 'mkt-' + chat.id,
+        mode: 'creator',
+        title: (doc && doc.title) || chat.title || 'Marketing chat',
+        updatedAt: Date.parse(chat.updatedAt || chat.createdAt || '') || Date.now(),
+        messages: chat.messages || [],
+        marketingChatId: chat.id,
+        marketingDocId: chat.docId || ''
+      };
+    });
+  } catch (err) {
+    return [];
+  }
+}
+
 function loadChat(chatId) {
+  const marketingChat = marketingHubChats().find((chat) => String(chat.id) === String(chatId))
+    || (DIMAD_AI_STATE.chats || []).find((chat) => String(chat.id) === String(chatId) && (chat.marketingDocId || chat.marketingChatId));
+  if (marketingChat && typeof MARKETING !== 'undefined') {
+    if (typeof closeDimadAiNav === 'function') closeDimadAiNav();
+    if (typeof switchTab === 'function') switchTab('creator-scheduler');
+    if (marketingChat.marketingDocId) MARKETING.openDoc(marketingChat.marketingDocId);
+    else MARKETING.openChat(marketingChat.marketingChatId);
+    return;
+  }
   if (typeof DIMAD_AI_HOST !== 'undefined' && DIMAD_AI_HOST.isOpen()) {
     DIMAD_AI_HOST.openChat(chatId);
     return;
@@ -5836,7 +5873,8 @@ function renderChatList() {
   const count = document.getElementById('chat-count');
   const hosted = typeof DIMAD_AI_HOST !== 'undefined' && DIMAD_AI_HOST.isOpen();
   const engine = hosted ? DIMAD_AI_HOST.active().engine() : null;
-  const chats = hosted && engine && engine.chats ? engine.chats().filter((c) => !c.archived) : DIMAD_AI_STATE.chats;
+  const engineChats = hosted && engine && engine.chats ? engine.chats().filter((c) => !c.archived) : DIMAD_AI_STATE.chats;
+  const chats = marketingHubChats().concat((engineChats || []).filter((chat) => !chat.marketingChatId && !String(chat.id || '').startsWith('mkt-')));
   const activeId = hosted && engine && engine.state ? engine.state().activeChatId : DIMAD_AI_STATE.activeChatId;
   if (count) count.textContent = String((chats || []).length);
   if (!list) return;
@@ -20488,7 +20526,7 @@ const SCHEDULER = {
       return;
     }
     root.innerHTML = items.map((item) => `
-      <button type="button" onclick="switchTab('creator-scheduler')" class="w-full flex items-center justify-between gap-2 bg-brand-black/50 border border-brand-border rounded px-2 py-1.5 text-left hover:border-brand-gold/40 transition">
+      <button type="button" onclick="typeof MARKETING!=='undefined'&&MARKETING.open('calendar');switchTab('creator-scheduler')" class="w-full flex items-center justify-between gap-2 bg-brand-black/50 border border-brand-border rounded px-2 py-1.5 text-left hover:border-brand-gold/40 transition">
         <span class="min-w-0">
           <span class="block text-[11px] font-semibold text-slate-100 truncate">${this.escape(item.title)}</span>
           <span class="block text-[9px] text-slate-500 truncate">${this.escape(item.platform || '')} · ${this.escape(item.date || '')}</span>
@@ -20525,7 +20563,16 @@ const SCHEDULER = {
         sponsored: false,
         reminder: 'Draft'
       }));
-    const legacy = this.filtered().filter((item) => item.date).map((item) => ({
+    const importedLegacy = new Set(
+      (typeof MARKETING !== 'undefined' && MARKETING.load)
+        ? (MARKETING.load().content || []).map((item) => String(item.sourceLegacyId || '')).filter(Boolean)
+        : []
+    );
+    const legacy = this.filtered().filter((item) => {
+      if (!item.date || importedLegacy.has(String(item.id))) return false;
+      if (typeof MARKETING !== 'undefined' && MARKETING.isUnchangedSchedulerSeed && MARKETING.isUnchangedSchedulerSeed(item)) return false;
+      return true;
+    }).map((item) => ({
       id: `sch-${item.id}`,
       kind: 'legacy',
       legacyId: item.id,
@@ -20541,7 +20588,8 @@ const SCHEDULER = {
       reminder: 'Scheduled',
       brand: item.brand || ''
     }));
-    return pipeline.concat(drafts).concat(legacy).filter((item) => {
+    const marketing = (typeof MARKETING !== 'undefined' && MARKETING.calendarItems) ? MARKETING.calendarItems() : [];
+    return pipeline.concat(drafts).concat(legacy).concat(marketing).filter((item) => {
       if (this.selectedPlatform !== 'All' && item.platform && item.platform !== this.selectedPlatform && item.platform !== 'Deal' && item.platform !== 'Deliverable' && item.platform !== 'WriteSpace') {
         if (item.platform !== this.selectedPlatform) return false;
       }
@@ -20644,6 +20692,19 @@ const SCHEDULER = {
         DIMDRIVE.persist(rows);
       }
     }
+    if (kind === 'marketing' && typeof MARKETING !== 'undefined') {
+      const store = MARKETING.load();
+      const marketingId = String(slotId || '').replace(/^mkt-/, '');
+      const row = store.content.find((item) => String(item.id) === marketingId);
+      if (row) {
+        row.status = row.status === 'published' ? 'scheduled' : 'published';
+        if (row.status === 'published') row.publishedAt = new Date().toISOString();
+        row.updatedAt = new Date().toISOString();
+        MARKETING.persist(store);
+        MARKETING.refreshCalendars();
+        return;
+      }
+    }
     this.render();
   },
 
@@ -20660,17 +20721,21 @@ const SCHEDULER = {
               ${item.sponsored ? '<span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Sponsored/Deal</span>' : ''}
               <span class="text-[10px] text-slate-500">${this.escape(item.reminder || '')}</span>
             </div>
-            <h3 class="text-sm font-semibold text-white">${this.escape(item.title)}</h3>
+            ${item.kind === 'marketing' && item.marketingId
+              ? `<button type="button" onclick="MARKETING.openContent('${this.escape(String(item.marketingId))}')" class="text-left text-sm font-semibold text-white hover:text-amber-200">${this.escape(item.title)}</button>`
+              : `<h3 class="text-sm font-semibold text-white">${this.escape(item.title)}</h3>`}
             <p class="text-[11px] text-slate-500 font-mono">${this.escape(item.date)}</p>
           </div>
           <label class="flex items-center gap-1.5 text-[11px] text-slate-300">
-            <input type="checkbox" ${item.posted ? 'checked' : ''} onchange="SCHEDULER.toggleLensPosted('${item.kind}', '${this.escape(String(item.dealId || item.writeSpaceDocId || item.legacyId || ''))}', '${this.escape(String(item.id || ''))}')" class="accent-amber-500">
+            <input type="checkbox" ${item.posted ? 'checked' : ''} onchange="SCHEDULER.toggleLensPosted('${item.kind}', '${this.escape(String(item.dealId || item.writeSpaceDocId || item.legacyId || item.marketingId || ''))}', '${this.escape(String(item.id || ''))}')" class="accent-amber-500">
             Posted
           </label>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick='SCHEDULER.copyCaption(${JSON.stringify(item.caption || item.title)})' class="px-2.5 py-1 rounded-full ring-1 ring-white/10 text-[10px] font-bold text-slate-200">Copy Caption</button>
-          <button type="button" onclick="SCHEDULER.openWriteSpaceDoc('${this.escape(item.writeSpaceDocId || '')}')" class="px-2.5 py-1 rounded-full ring-1 ring-amber-500/35 text-[10px] font-bold text-amber-300">Open in WriteSpace</button>
+          ${item.kind === 'marketing' && item.marketingId
+            ? `<button type="button" onclick="MARKETING.openContent('${this.escape(String(item.marketingId))}')" class="px-2.5 py-1 rounded-full ring-1 ring-amber-500/35 text-[10px] font-bold text-amber-300">Open in Studio</button>`
+            : `<button type="button" onclick="SCHEDULER.openWriteSpaceDoc('${this.escape(item.writeSpaceDocId || '')}')" class="px-2.5 py-1 rounded-full ring-1 ring-amber-500/35 text-[10px] font-bold text-amber-300">Open in WriteSpace</button>`}
           ${item.driveUrl ? `<a href="${this.escape(item.driveUrl)}" target="_blank" rel="noreferrer" class="px-2.5 py-1 rounded-full ring-1 ring-white/10 text-[10px] font-bold text-amber-300">dimDrive asset</a>` : '<span class="text-[10px] text-slate-600 self-center">No asset link</span>'}
         </div>
       </article>
@@ -20899,6 +20964,7 @@ const SCHEDULER = {
       ? CALENDAR_NAV.dateKey(CALENDAR_NAV.anchorDate())
       : this.dateKey(new Date());
     this.viewMode = 'calendar';
+    if (typeof MARKETING !== 'undefined') MARKETING.open('calendar');
     if (typeof switchTab === 'function') switchTab('creator-scheduler');
     window.setTimeout(() => this.openModal({ date }), 0);
   },
@@ -20960,6 +21026,8 @@ const SCHEDULER = {
         if (file.payload) file.payload.goLiveDate = date;
         DIMDRIVE.persist(rows);
       }
+    } else if (typeof MARKETING !== 'undefined' && MARKETING.createScheduledFromCalendar) {
+      MARKETING.createScheduledFromCalendar({ title, date, platform, caption });
     } else {
       const rows = this.load();
       rows.push({
@@ -26049,7 +26117,7 @@ const DIMAD_CAL = {
   findAny(id) {
     const sid = String(id || '');
     if (!sid) return null;
-    if ((sid.startsWith('sch-') || sid.startsWith('deal-') || sid.startsWith('ws-')) && typeof SCHEDULER !== 'undefined') {
+    if ((sid.startsWith('sch-') || sid.startsWith('deal-') || sid.startsWith('ws-') || sid.startsWith('mkt-')) && typeof SCHEDULER !== 'undefined') {
       const item = (SCHEDULER.lensItems ? SCHEDULER.lensItems() : []).find((row) => String(row.id) === sid)
         || (sid.startsWith('sch-') ? SCHEDULER.load().find((row) => String(row.id) === sid.slice(4)) : null);
       if (!item) return null;
@@ -26061,11 +26129,11 @@ const DIMAD_CAL = {
         startTime: item.time || '12:00',
         endTime: this.calculateEndTime(item.time || '12:00'),
         type: 'content',
-        source: 'Content Calendar',
+        source: item.kind === 'marketing' ? 'Marketing Studio' : 'Content Calendar',
         notes: item.caption || item.notes || '',
         cancelled: !!item.cancelled,
         origin: 'scheduler',
-        originId: item.legacyId || item.dealId || item.writeSpaceDocId || item.id
+        originId: item.marketingId || item.legacyId || item.dealId || item.writeSpaceDocId || item.id
       };
     }
     if (sid.startsWith('pcal-') && typeof SCHEDULER !== 'undefined') {
@@ -26188,6 +26256,12 @@ const DIMAD_CAL = {
     this.closeComposer();
     if (!rec) return;
     if (rec.origin === 'scheduler' && typeof switchTab === 'function') {
+      if (typeof MARKETING !== 'undefined' && String(rec.id || '').startsWith('mkt-')) {
+        MARKETING.openContent(String(rec.originId));
+        switchTab('creator-scheduler');
+        return;
+      }
+      if (typeof MARKETING !== 'undefined') MARKETING.open('calendar');
       switchTab('creator-scheduler');
       if (typeof SCHEDULER !== 'undefined') {
         SCHEDULER.expandedId = String(rec.originId);
@@ -26196,6 +26270,7 @@ const DIMAD_CAL = {
       return;
     }
     if (rec.origin === 'production' && typeof switchTab === 'function') {
+      if (typeof MARKETING !== 'undefined') MARKETING.open('calendar');
       switchTab('creator-scheduler');
       if (typeof SCHEDULER !== 'undefined') {
         SCHEDULER.expandedId = String(rec.originId);
@@ -31906,6 +31981,9 @@ const BUSINESS_AI = {
         text: `High-agency loop via ${engine}: pick one ICP, one offer, one channel. This week: 10 outbound, 2 demos, 1 shipped asset. Kill anything that does not feed that loop.`
       };
     }
+    if (typeof MARKETING !== 'undefined' && MARKETING.offerFromElsewhere) {
+      msg.text = String(msg.text || '') + MARKETING.offerFromElsewhere(prompt);
+    }
     s.messages.push(msg);
     const chat = (s.chats || []).find((c) => c.threadId === threadId);
     if (chat) {
@@ -32542,6 +32620,9 @@ const NOMAD_AI = {
         id: 'res-' + Date.now(), sender: 'ai', timestamp: stamp, threadId, type: 'plan',
         text: `High-agency loop via ${engine}: pick one ICP, one offer, one channel. This week: 10 outbound, 2 demos, 1 shipped asset. Kill anything that does not feed that loop.`
       };
+    }
+    if (typeof MARKETING !== 'undefined' && MARKETING.offerFromElsewhere) {
+      msg.text = String(msg.text || '') + MARKETING.offerFromElsewhere(prompt);
     }
     s.messages.push(msg);
     const chat = (s.chats || []).find((c) => c.threadId === threadId);
@@ -33678,6 +33759,9 @@ const CREATOR_AI = {
           isExported: false
         }
       };
+    }
+    if (typeof MARKETING !== 'undefined' && MARKETING.offerFromElsewhere) {
+      msg.text = String(msg.text || '') + MARKETING.offerFromElsewhere(prompt);
     }
     s.messages.push(msg);
     const chat = this.chats().find((c) => c.threadId === threadId);
@@ -34925,7 +35009,7 @@ window.onload = async function() {
   if (typeof DIMAD_GOALS !== 'undefined') DIMAD_GOALS.checkReminders();
   const requestedTab = String(location.hash || '').replace(/^#/, '').split('/')[0];
   if (requestedTab === 'creator-projects' && typeof PIPELINE !== 'undefined') PIPELINE.listTab = 'commitments';
-  const resolvedTab = requestedTab === 'creator-projects' ? 'creator-pipeline' : requestedTab;
+  const resolvedTab = requestedTab === 'creator-projects' ? 'creator-pipeline' : requestedTab === 'creator-marketing' ? 'creator-scheduler' : requestedTab;
   if (requestedTab === 'creator-projects') {
     try { history.replaceState({}, '', location.pathname + location.search + '#creator-pipeline'); } catch (err) { /* ignore */ }
   }
